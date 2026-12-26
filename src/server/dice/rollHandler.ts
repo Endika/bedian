@@ -36,19 +36,12 @@ export type RollHandlerDeps = {
   rng: Rng;
   sha256: Sha256;
   newId(): string;
-  /** The AI asks for these rolls, not the person it plays for. */
   byAi?: boolean;
 };
 
-/** The animation seed is 32 random bits. */
 const SEED_MAX = 2 ** 32 - 1;
 
-/**
- * Rolls dice for a signed-in person. The result comes only from `rng`; the body decides the
- * notation, the visibility and nothing else. The same `requestKey` always gives back the first roll.
- * A physical roll takes its faces from the body and its result from the same domain code; it needs the
- * table's option and is always public. A hidden roll is stored sealed: the row holds the commitment and the result waits in its secret.
- */
+/** The result comes only from `rng`; the same `requestKey` gives the first roll. */
 export function createRollHandler({
   store,
   membership,
@@ -75,9 +68,7 @@ export function createRollHandler({
     const drawn = drawOutcome(request, rng);
     if (!drawn.ok) return drawn;
     const { outcome } = drawn;
-    // The seed is drawn after the dice and from the same source, but it is its own draw: it says
-    // nothing about the result, so a sealed roll can show it without giving anything away.
-    // A physical roll has nothing to throw, so its seed is fixed.
+    // Drawn after the dice, so it tells nothing of a sealed result.
     const animSeed = request.source === 'physical' ? 0 : rng.nextInt(0, SEED_MAX);
     const common = {
       campaign_id: request.campaignId,
@@ -126,7 +117,7 @@ export function createRollHandler({
       return { ok: false, error: 'physical_disabled' };
     }
     if (saved.error !== 'duplicate') return { ok: false, error: saved.error };
-    // Two requests with the same key raced: the other one won, so this answer is its roll.
+    // Two requests with the same key raced: answer with the winner's roll.
     const winner = await store.findByKey(request.campaignId, request.requestKey);
     return winner ? sameActor(winner, userId) : { ok: false, error: 'unavailable' };
   };
@@ -134,7 +125,6 @@ export function createRollHandler({
 
 type Drawn = { ok: true; outcome: RollOutcome } | { ok: false; error: RollError };
 
-/** The outcome of a request: drawn from the generator, or worked out from the faces a person read. */
 function drawOutcome(request: RollBody, rng: Rng): Drawn {
   try {
     const spec = parseDiceSpec(request.spec);

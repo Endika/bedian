@@ -23,13 +23,10 @@ import type {
   TurnStore,
 } from './turnPorts.ts';
 
-/** What was done: the game master's turn (a turn passed on with no model counts), the proposal of the copilot, a companion's turn, or nothing. */
+/** A turn passed on with no model counts as 'gm'. */
 export type AdvanceRan = 'gm' | 'proposal' | 'companion' | 'none';
 
-/**
- * What the caller does next: ask again at once, wait for a retry or for a person, leave it, or `ask` the people of the
- * table whether the combat goes on with none of their characters on its feet.
- */
+/** `ask`: ask the table whether the combat goes on with none of their characters on their feet. */
 export type AdvanceNext = 'run' | 'wait' | 'idle' | 'ask';
 
 export type AdvanceReply =
@@ -43,25 +40,24 @@ export type AdvanceDeps<Tool extends { name: string }> = {
   scenes: SceneSource;
   companions: CompanionSceneSource;
   boards: BoardReader;
-  /** What the game master does to a combat: it passes the turns that the AI has played. */
   combat: AiCombat;
-  /** Walks the townsfolk of a board for the answer the step gives; it throws when it cannot. */
+  /** Throws when it cannot. */
   walkAmbient(boardId: string): Promise<void>;
-  /** Has the notes of the session brought up to date, on their own: the step does not wait for them. */
+  /** The step does not wait for them. */
   takeNotes(ownerId: string, campaignId: string): void;
-  /** The deps of a turn whose rolls are written as the actor. */
+  /** Rolls are written as `actor`. */
   gm(actor: StepActor): GmTurnHandlerDeps<Tool>;
   companion(actor: StepActor): CompanionTurnPlayDeps<Tool>;
   clock: Clock;
-  /** How long a step belongs to whoever claimed it before it counts as lost. */
+  /** After this the step counts as lost. */
   leaseSeconds: number;
-  /** Whether a model is wired: without one every step would fail the same way, so none is tried. */
+  /** Without one every step would fail, so none is tried. */
   modelConfigured: boolean;
-  /** Called with a short fixed code, never with text from a person or a model. */
+  /** Short fixed code, never text from a person or a model. */
   log(code: string): void;
 };
 
-/** `goOn` is a person who wants to see the combat go on although no character of a player is on its feet. */
+/** `goOn`: see the combat go on although no player character is on its feet. */
 const parseAdvanceBody = reader(fields({ campaignId: uuid, goOn: optional(boolean, false) }));
 
 type Outcome =
@@ -78,17 +74,16 @@ const FAILURES: Record<TurnError, StepFailure> = {
   invalid_request: 'not_configured',
 };
 
-/** What may pass with another try: the model failed, not the table. */
+/** The model failed, not the table, so another try may work. */
 const RETRYABLE: readonly StepFailure[] = ['unavailable', 'timeout', 'invalid_reply'];
 
-/** What the caller does next, from where the round stands once the step is over. */
 export function nextOf(position: TurnPosition | null, now: number): AdvanceNext {
   if (position === null || position.phase === 'players') return 'idle';
   if (position.busy || position.retryAt > now) return 'wait';
   return position.phase === 'companions' || position.gmStep === 'ai' ? 'run' : 'wait';
 }
 
-/** Names a step, the same every time it is tried again, so that what it rolls and does is not done twice. */
+/** Same on every retry, so nothing is rolled or done twice. */
 const stepKeyOf = (campaignId: string, claim: TurnClaim): string =>
   [
     'step',
@@ -108,7 +103,7 @@ const ranOf = (claim: TurnClaim): AdvanceRan => {
   return claim.gmMode === 'copiloto' ? 'proposal' : 'gm';
 };
 
-/** What people wrote last, all together: the lines up to the one before that nobody typed. */
+/** Back to the last line nobody typed. */
 function lastWritten(turns: readonly TurnLine[]): string {
   const said: string[] = [];
   for (const { text, written } of [...turns].reverse()) {
@@ -118,14 +113,9 @@ function lastWritten(turns: readonly TurnLine[]): string {
   return said.join(' ');
 }
 
-/**
- * Runs one step of the round of a table: the next one the database hands out, as the owner of the
- * campaign and with their budget, whoever asks. Any member of the campaign may ask for it; the
- * lease in the database makes it one at a time. The step is finished when it went well and failed
- * when it did not, and either way the answer says what the caller does next.
- */
+/** A lease in the database runs one step at a time. */
 export function createAdvanceHandler<Tool extends { name: string }>(deps: AdvanceDeps<Tool>) {
-  /** The tokens of the board the step was played on and, when it took the table to another, of that one too. */
+  /** Includes the board it took the table to. */
   async function tokensAround(campaignId: string, boardId: string): Promise<BoardToken[]> {
     const ids = new Set([boardId, await deps.turns.activeBoard(campaignId)]);
     const boards = await Promise.all(
@@ -145,11 +135,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     return { ok: true, events: eventsOf(reply.blocks, actor, names), proposalId: null };
   };
 
-  /**
-   * The townsfolk walk before the game master reads the scene, so that what it narrates is where they stand. The
-   * database walks them once for each answer, however many times the step is tried. A table can do without it, so
-   * a failure is logged and the step goes on.
-   */
+  /** Walked before the GM reads the scene; a failure only logs. */
   async function walkTownsfolk(boardId: string): Promise<void> {
     try {
       await deps.walkAmbient(boardId);
@@ -237,7 +223,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     }
   }
 
-  /** Passes the turn that a step played on; whether the combat is no longer on it, which is what the step wanted. */
+  /** True when the combat is no longer on that turn. */
   async function passTurn(campaignId: string, combat: ClaimedCombat): Promise<boolean> {
     try {
       const reply = await deps.combat.endTurn(campaignId, turnKeyOf(combat), combat);
@@ -251,11 +237,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     }
   }
 
-  /**
-   * A step of the game master may have begun a combat. Its first turn is entered when the step is over, which settles
-   * nothing, so it is settled here, once the lease is let go (settling it earlier would pass a turn and lose the
-   * narration of the step). Settling is safe to repeat: a turn that can act is left as it is.
-   */
+  /** Settled after the lease is let go, or passing the turn would lose the narration. */
   async function settleNewCombat(campaignId: string, claim: TurnClaim): Promise<boolean> {
     if (claim.step !== 'gm') return false;
     try {
@@ -269,13 +251,13 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     }
   }
 
-  /** Whether the next step is for the people of the table to ask for: not while a step they asked for is under way. */
+  /** Not while a step they asked for is under way. */
   async function waitsForPeople(campaignId: string): Promise<boolean> {
     if (!deps.modelConfigured || !(await deps.combat.playsAlone(campaignId))) return false;
     return (await deps.turns.position(campaignId))?.busy !== true;
   }
 
-  /** Whether the step is the turn of an ally that has nothing to play; a turn that cannot be looked at is played. */
+  /** A turn that cannot be looked at is played. */
   async function isIdle(
     campaignId: string,
     { kind }: ClaimedCombat,
@@ -295,11 +277,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     return { ok: true, ran, next: nextOf(where, deps.clock.now().getTime()) } as const;
   };
 
-  /**
-   * The turn is over, or has nothing to play, and only has to be passed on, with no model. Whatever goes wrong, the lease is let go before the
-   * turn is passed, so another request finds the same `close`; and a pass that did not move the turn answers `wait`,
-   * so that nobody asks again at once.
-   */
+  /** The lease is let go before the pass, so another request finds the same `close`. */
   async function close(campaignId: string, claim: TurnClaim, combat: ClaimedCombat) {
     const finished = await deps.turns.finish(campaignId, claim.leaseId, [], null);
     if (finished === null) return answer('none', null, campaignId);

@@ -6,12 +6,11 @@ import type { EventActor } from '../gamelog/ports.ts';
 import type { Hurt } from './damage.ts';
 import type { CombatEvent } from './ports.ts';
 
-/** Who a line names: the token and its name as the viewer is told it, or null for a creature the viewer cannot see. */
+/** Null for a creature the viewer cannot see. */
 export type Signature = { token_id: string; name: string } | null;
 
-/** What one of the two readers of the record is told of the tokens: the game master the truth, the group what it sees. */
+/** The game master is told the truth, the group what it sees. */
 type View = {
-  /** Whether it is the game master's, which is told the truth. */
   truth: boolean;
   sees(token: BoardToken): boolean;
   nameOf(token: BoardToken): string;
@@ -29,30 +28,25 @@ const GROUP_VIEW: View = {
   nameOf: (token) => clip(shownFace(token).label),
 };
 
-/** The first of the tokens the viewer sees, as a line names it, or null when it sees none. */
+/** Null when it sees none. */
 function whoIn(view: View, tokens: readonly BoardToken[]): Signature {
   const first = tokens.find(view.sees);
   return first ? { token_id: first.id, name: view.nameOf(first) } : null;
 }
 
-/** How many of the tokens the viewer sees, which is how big a group of identical creatures looks to it. */
+/** How big a group of identical creatures looks to the viewer. */
 const countIn = (view: View, tokens: readonly BoardToken[]): number =>
   tokens.filter(view.sees).length;
 
-/** The name of the first of the tokens that the group sees, or null when it sees none. */
+/** Null when the group sees none. */
 export const groupNameOf = (tokens: readonly BoardToken[]): string | null =>
   whoIn(GROUP_VIEW, tokens)?.name ?? null;
 
-/** Whether the group is shown any of the tokens. */
 export const groupSees = (tokens: readonly BoardToken[]): boolean => tokens.some(isShownToPlayers);
 
 type Body = Readonly<Record<string, unknown>>;
 
-/**
- * The lines of the record for something that happened to `involved`: one for everybody when the game
- * master and the group are told the same, two tied by a `twin` when they differ, and only the game
- * master's when the group sees none of those involved.
- */
+/** Two twinned lines when the GM and the group are told differently. */
 async function lines(
   actor: EventActor,
   kind: CombatEvent['kind'],
@@ -75,7 +69,6 @@ async function lines(
   ];
 }
 
-/** The start of the combat, the start of a round or the end of the combat. */
 export function markerLines(
   actor: EventActor,
   marker: {
@@ -96,7 +89,6 @@ export function markerLines(
   ];
 }
 
-/** The turn of a slot: its first creature, and how many of the group the viewer sees when there are several. */
 export function turnLines(
   actor: EventActor,
   combatId: string,
@@ -124,7 +116,6 @@ export function turnLines(
 
 export type RollFacts = { id: string; spec: string; total: number; natural: number };
 
-/** The initiative roll of a creature, or of a group of identical ones. */
 export function initiativeLines(
   actor: EventActor,
   roll: RollFacts,
@@ -153,7 +144,6 @@ export function initiativeLines(
   );
 }
 
-/** The death saving throw of a character at the start of its turn. */
 export function deathSaveLines(
   actor: EventActor,
   roll: RollFacts,
@@ -185,10 +175,7 @@ export type Effect =
   | { what: 'condition_on' | 'condition_off'; conditionId: string }
   | { what: 'action'; actionId?: string };
 
-/**
- * What happened to a creature: it takes damage or recovers, falls, is stable or dead, or gains or loses a condition.
- * `by` is who did it when someone did, and the group is told of them only if it sees them.
- */
+/** The group is told of `by` only if it sees them. */
 export function effectLines(
   actor: EventActor,
   effect: Effect,
@@ -216,7 +203,6 @@ export function effectLines(
   );
 }
 
-/** How a creature is left by the damage it took: what it falls to, and whether it faints or endures. */
 export async function fallLines(
   actor: EventActor,
   { fell, fainted, endured }: Pick<Hurt, 'fell' | 'fainted' | 'endured'>,
@@ -236,25 +222,20 @@ export async function fallLines(
 
 export type AttackFacts = {
   roll: RollFacts;
-  /** The name of the attack, which a creature the group cannot tell for what it is must not give away. */
+  /** A creature the group cannot tell for what it is must not give the name away. */
   label: string;
   range: 'melee' | 'ranged';
-  /** The armour class it was rolled against, when it is known. */
   against: number | null;
-  /** The result, when the attack could be judged: a creature with no armour class or a copy of one cannot. */
+  /** Null when it cannot be judged: no armour class, or a copy. */
   outcome: 'hit' | 'miss' | 'crit' | null;
   damage: { roll: RollFacts; damageTypeId: string } | null;
-  /** The type of the damage of the attack, which a miss has too, or null for an attack that does none. */
+  /** A miss has it too. */
   damageTypeId: string | null;
-  /** Whether the group is told the result, which it is not of a copy: a hit that does nothing would tell it. */
+  /** Not for a copy: a hit that does nothing would tell it. */
   groupKnowsResult: boolean;
 };
 
-/**
- * An attack: the roll to hit and the roll for damage, as one line. The game master is told the whole of it. The group
- * is told who attacks and whom if it sees them, the name of the attack only of a creature that is what it looks, the
- * armour class only of one of the party, and the result only of a creature it sees.
- */
+/** The group learns only what it sees; armour class only of its own. */
 export function attackLines(
   actor: EventActor,
   facts: AttackFacts,
@@ -302,19 +283,13 @@ export function attackLines(
 
 export type AreaFacts = {
   shape: AreaShape;
-  /** The type of the damage the area deals, when it deals any. */
   damageTypeId: string | null;
-  /** Every cell it covers, by number. */
+  /** By `cellCode` number. */
   cells: readonly number[];
-  /** The numbers of the cells that the group sees now. */
   seen: ReadonlySet<number>;
 };
 
-/**
- * The area of an effect, as a line of its own. The game master is told every cell. The group is told only those it
- * sees now, and who casts it as far as it sees them; of an area it sees no cell of there is no line for the group,
- * and no line tells anything of what lies in the cells it does not see.
- */
+/** The group is told only the cells it sees now. */
 export async function areaLines(
   actor: EventActor,
   facts: AreaFacts,
@@ -343,13 +318,13 @@ export async function areaLines(
 
 export type SaveFacts = {
   roll: RollFacts;
-  /** The name of the effect, which a creature the group cannot tell for what it is must not give away. */
+  /** A creature the group cannot tell for what it is must not give the name away. */
   label: string;
   dc: number;
   outcome: 'success' | 'failure';
 };
 
-/** A saving throw of `saver` against an effect of `source`, or of nobody for a trap: told to the group as far as it sees them. */
+/** A null source is a trap. */
 export function saveLines(
   actor: EventActor,
   facts: SaveFacts,
@@ -378,11 +353,7 @@ export function saveLines(
   );
 }
 
-/**
- * A roll a creature makes outside the rules of attacks and saves, such as a check. The game master is told what it
- * was for; the group only when it sees the creature and the creature is what it looks, and never when `secret`, which
- * leaves a line for the game master alone.
- */
+/** The group only when it sees the creature and it is what it looks, never when `secret`. */
 export function checkLines(
   actor: EventActor,
   facts: { roll: RollFacts; label: string; secret: boolean },

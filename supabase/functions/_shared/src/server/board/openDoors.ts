@@ -16,7 +16,7 @@ export type OpenDoors = (
   | { ok: false; error: (typeof BOARD_WRITE_ERRORS)[keyof typeof BOARD_WRITE_ERRORS] }
 >;
 
-/** Opens doors of a board for whoever runs the table, saved with what the party sees through them; answers the version it is at then. */
+/** Answers the new version. */
 export const createOpenDoors =
   (store: MapWriter, visionFor: ByProfile<VisionPolicy>): OpenDoors =>
   async (board, doors) => {

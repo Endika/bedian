@@ -47,7 +47,7 @@ const invalid = { ok: false, error: 'invalid' } as const;
 const isVersion = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) >= 1;
 
-/** What the database holds is read through the same limits as what a person writes; what does not pass is kept as unreadable, with its version. */
+/** Read through the same limits as input; what fails is kept as unreadable, with its version. */
 function toStored(row: DossierRow): StoredDossier | null {
   if (!isVersion(row.version)) return null;
   const parsed = parseDossier(row.data);

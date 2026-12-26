@@ -11,16 +11,16 @@ import { resolveSaves, type SaveResult } from './saveResolution.ts';
 import { isUp } from './standing.ts';
 import { idsFromKey } from './uuidFromKey.ts';
 
-/** The spell a character keeps up, and the level it was cast at, 0 for a cantrip. */
+/** `level` is 0 for a cantrip. */
 export type Concentration = { characterId: string; spellId: string; level: number };
 
 export type ConcentrationStore = {
-  /** What each of the characters concentrates on; one that concentrates on nothing is left out. */
+  /** Characters concentrating on nothing are left out. */
   of(characterIds: readonly string[]): Promise<Concentration[]>;
   end(characterId: string): Promise<void>;
-  /** Ends whatever the creature of a token concentrates on, be it a character or not. */
+  /** Character or not. */
   drop(tokenId: string): Promise<void>;
-  /** Writes the lines of the save that damage asked for, once for each key, and ends the concentration that it did not keep. */
+  /** Once per key; ends the concentration that was not kept. */
   tested(test: {
     campaignId: string;
     requestKey: string;
@@ -39,14 +39,10 @@ export type ConcentrationDeps = {
   combatFor: ByProfile<CombatPolicy>;
   sha256: Sha256;
   log(code: string): void;
-  /** Hears of each spell that breaks. */
   onLost(campaignId: string, spell: string): void;
 };
 
-/**
- * The spells that broke since they were last asked for, by campaign: whoever plays the blow that broke one is told with
- * its result, or goes on telling the spell as if it were there.
- */
+/** Told to the narrator, or the spell is narrated as if it held. */
 export function createLostSpells() {
   const lost = new Map<string, string[]>();
   return {
@@ -61,7 +57,6 @@ export function createLostSpells() {
   };
 }
 
-/** What was just written of the creatures of a board, under the key of its first line. */
 type Written = {
   boardId: string;
   requestKey: string;
@@ -74,14 +69,10 @@ const canAct = (policy: CombatPolicy, { speedFeet, conditions, exhaustion }: Boa
   policy.allowance({ speedFeet, attacksPerAction: 1 }, { conditions, exhaustion, dodging: false })
     .canAct;
 
-/** How a spell is told when no sheet says which it is. */
+/** For when no sheet names the spell. */
 const SOME_SPELL = 'the spell it kept up';
 
-/**
- * Puts to the test the concentration of the creatures that something has just happened to: one that can no longer act
- * loses it, and each blow asks the others for a Constitution save. What happened is written already, so a failure here is
- * logged and the spell goes on.
- */
+/** What happened is already written, so a failure is only logged. */
 export function createConcentrationWatch(deps: ConcentrationDeps) {
   const { store, combats, concentrations, fighters, roller, combatFor, sha256 } = deps;
 
@@ -187,7 +178,6 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
 
 export type ConcentrationWatch = ReturnType<typeof createConcentrationWatch>;
 
-/** The combats, with the concentration of whoever was hurt put to the test after each thing that is written. */
 export const watchedCombats = (combats: CombatStore, watch: ConcentrationWatch): CombatStore => ({
   ...combats,
   async apply(input) {
@@ -202,7 +192,7 @@ export const watchedCombats = (combats: CombatStore, watch: ConcentrationWatch):
   },
 });
 
-/** The boards, with the same test after a walk that provoked attacks. */
+/** Tests concentration after a walk that provoked attacks. */
 export const watchedBoards = (store: BoardStore, watch: ConcentrationWatch): BoardStore => ({
   ...store,
   async moveToken(boardId, tokenId, to, version, sight, spend, ...found) {

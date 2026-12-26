@@ -1,4 +1,4 @@
-/** The text of the body, or null if it is longer than `limit` bytes; it stops reading at the limit. */
+/** In bytes; stops reading at the limit and gives null. */
 export async function readLimited(request: Request, limit: number): Promise<string | null> {
   const declared = Number(request.headers.get('Content-Length') ?? 0);
   if (declared > limit) return null;
@@ -23,7 +23,6 @@ export async function readLimited(request: Request, limit: number): Promise<stri
 
 const BEARER = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/;
 
-/** The JWT of an `Authorization: Bearer` header, or undefined. */
 export const bearerJwt = (request: Request): string | undefined =>
   request.headers.get('Authorization')?.match(BEARER)?.[1];
 
@@ -35,10 +34,6 @@ export function parseJson(text: string): unknown {
   }
 }
 
-/**
- * The answers of a function that only the web app may call from a browser. `extraHeaders` go on
- * every JSON answer, for the functions whose answers must not be cached.
- */
 export function createResponder(allowedOrigin: string, extraHeaders: Record<string, string> = {}) {
   const headers = {
     'Access-Control-Allow-Origin': allowedOrigin,

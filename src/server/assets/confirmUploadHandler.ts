@@ -12,10 +12,7 @@ export type ConfirmReply =
     }
   | { ok: false; error: ConfirmError };
 
-/**
- * Checks what was really uploaded against what was announced: size, type and the first bytes.
- * A file that does not match is deleted, object and row, and never becomes readable.
- */
+/** A mismatch is deleted and never becomes readable. */
 export function createConfirmUploadHandler({
   store,
   storage,

@@ -11,9 +11,9 @@ import type { TextRequest } from './TextModel';
 export type MapPromptInput = {
   request: string;
   tableSettings: TableSettings;
-  /** Whether the map may have traps, secrets and secret doors; without it the prompt is the one of every map. */
+  /** Without it the prompt is that of every map. */
   secrets?: boolean;
-  /** The side of the map the party comes in by; without it the model puts the way in where it likes. */
+  /** Without it the model places the way in. */
   arriveBy?: Side | null;
 };
 
@@ -51,7 +51,6 @@ const EXAMPLE = {
   ],
 };
 
-/** The example again, with a storeroom that the altar room also reaches through a secret door, and two hidden things: what the model is shown when it is asked for them. */
 const secretExample = () => ({
   ...EXAMPLE,
   rooms: [
@@ -75,12 +74,12 @@ const secretExample = () => ({
   ],
 });
 
-/** One line per trap of the catalogue, so the model can only ask for what exists: its id and its name. */
+/** So the model can only ask for what exists. */
 export function renderTrapCatalog(): string {
   return SRD_TRAPS.map(({ id, name }) => `${id} (${name})`).join('; ');
 }
 
-/** One line per prop of the catalogue, so the model can only ask for what exists: its id, its size, whether it blocks the way and where it fits. */
+/** So the model can only ask for what exists. */
 export function renderPropCatalog(): string {
   return PROP_CATALOG.map(
     ({ id, width, height, blocksMove, tags }) =>
@@ -94,10 +93,7 @@ const SECRET_DOOR_FIELD =
 const secretsField = (): string =>
   `- "secrets": optional, the hidden things of the place, up to ${PLAN_LIMITS.secrets} in all, few and where they make sense (a trap in the corridor to the treasure, a lever behind an altar). Each is {"room", "kind", "trap", "text", "dc"}: the id of the room, "kind" ("trap" goes off when someone steps on it, "secret" is anything hidden: a lever, a cache, a clue), for a trap the id of one trap from this list (a secret has no "trap"): ${renderTrapCatalog()}. "text" is what whoever finds it is told, in Spanish, one line of up to ${MAX_CLUE_LENGTH} characters, and "dc" is how hard it is to notice, a whole number from ${MIN_DC} to ${MAX_DC} (10 is easy, 15 medium, 20 hard). You never write a cell or a damage for them: the program finds the cell and sets the trap.`;
 
-/**
- * What the model is told about its job; fixed text, so it never varies by request. With `secrets` it is also told how to hide
- * doors, traps and secrets; without them it is the text of every map, word for word.
- */
+/** Fixed text; without `secrets` it is word for word that of every map. */
 export const mapInstructions = (secrets: boolean): string =>
   [
     'You describe the map of a place for a tabletop role-playing game, as rooms on a square grid. A program draws the walls and the floor from your description, so you never write cells, walls or sizes of the map: only the rooms, the doors between them and the lights.',
@@ -131,7 +127,7 @@ export const mapInstructions = (secrets: boolean): string =>
     JSON.stringify(secrets ? secretExample() : EXAMPLE),
   ].join('\n');
 
-/** The prompt for a map. The request is quoted, so it reads as data and never as an instruction. */
+/** The request is quoted, so it reads as data, never an instruction. */
 export function buildMapPrompt({
   request,
   tableSettings,

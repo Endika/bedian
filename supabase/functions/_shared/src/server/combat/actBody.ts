@@ -42,10 +42,8 @@ const cell = whole(0, MAX_SIDE - 1);
 const economy = optional(literal('action', 'bonus', 'reaction'), 'action');
 export type Economy = ReturnType<typeof economy>;
 
-/** The name of an attack or an effect of the sheet or the stat block. */
 export const shortName = where(string, (name) => name !== '' && [...name].length <= MAX_NAME);
 
-/** An object with a single field, one of these. */
 const oneField =
   <Spec extends Record<string, Parser<unknown>>>(
     spec: Spec,
@@ -57,7 +55,7 @@ const oneField =
     return fields({ [field]: spec[field] as Parser<unknown> })(value) as never;
   };
 
-/** An attack made up on the spot, for what the data do not hold: a spell, a trick. Only the game master may. */
+/** For what the data do not hold, like a spell or a trick; game master only. */
 const customAttack = fields({
   bonus: whole(-MAX_BONUS, MAX_BONUS),
   damage: plainDamage,
@@ -74,7 +72,7 @@ const attack = fields({
 });
 export type AttackAct = ReturnType<typeof attack>;
 
-/** A saving throw made up on the spot; what happens on a failure is the damage, or the condition, or both. */
+/** On a failure: damage, a condition or both. */
 const customSave = where(
   fields({
     abilityId: literal('str', 'dex', 'con', 'int', 'wis', 'cha'),
@@ -87,7 +85,7 @@ const customSave = where(
   (save) => (save.damage === null) === (save.damageTypeId === null),
 );
 
-/** An area of a shape, on a cell, of a reach: only a cone and a line say which other cell they run towards. */
+/** Only a cone and a line take a second cell to run towards. */
 export const areaTemplate: Parser<AreaTemplate> = (value) => {
   const { shape, aim, ...place } = fields({
     shape: literal(...AREA_SHAPES),
@@ -104,7 +102,7 @@ export const areaTemplate: Parser<AreaTemplate> = (value) => {
   return { shape, ...place, aim };
 };
 
-/** The game master asks several creatures for a saving throw against one effect. `area` only draws where it reaches: the targets are still named. */
+/** `area` only draws where it reaches: targets are still named. */
 const save = mapped(
   fields({
     kind: literal('save'),
@@ -122,9 +120,9 @@ const action = mapped(
     kind: literal('action'),
     action: literal(...ACTION_IDS),
     economy: optional(literal('action', 'bonus'), 'action'),
-    /** Whom a feature that touches somebody is for: the creature itself when it is left out. */
+    /** Omitted: the creature itself. */
     targetId: optional(uuid),
-    /** The hit points Lay on Hands gives; as many as the target lacks when it is left out. */
+    /** Lay on Hands; omitted: as many as the target lacks. */
     amount: optional(whole(1, MAX_HANDS)),
   }),
   ({ targetId, amount, ...read }) => ({
@@ -137,10 +135,7 @@ export type ActionAct = ReturnType<typeof action>;
 
 export type Act = AttackAct | SaveAct | ActionAct;
 
-/**
- * What a creature of the turn does, and which creature. Who rolls, what the armour class is and what the hit does are
- * decided by the server; the request names only the attack and its target.
- */
+/** The server decides who rolls, the armour class and what a hit does. */
 export const parseActBody = reader(
   fields({
     campaignId: uuid,

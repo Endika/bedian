@@ -11,13 +11,10 @@ import {
 } from '../../domain/shared/schema';
 import { uuid } from '../body';
 
-/** The most blocks a narration has; the database repeats it. */
+/** The database repeats this limit. */
 const MAX_EDITED_BLOCKS = 40;
 
-/**
- * `texts` is the text of each block as the gm settled on it, in order, or null for a block the gm removed;
- * null instead of the list to publish the proposal as it is.
- */
+/** A null block was removed by the gm; a null list publishes the proposal as it is. */
 export const parseApproveBody = reader(
   mapped(
     fields({

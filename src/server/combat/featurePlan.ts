@@ -26,7 +26,7 @@ import type {
 import { clearLine } from './reach';
 import type { SaveContext } from './savePlan';
 
-/** What using a feature gives in the turn; what a feature that is not here does is for the game master to tell. */
+/** Features not listed are for the game master to tell. */
 const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
   'action-surge': { surged: true },
   'bonus-dash': { dashes: 1 },
@@ -37,7 +37,7 @@ const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
   'adrenaline-rush': { dashes: 1 },
 };
 
-/** What a feature does besides spending: what changes, its lines, and how much of its counter it takes when that depends. */
+/** `uses` of its counter, when that depends. */
 type Done = {
   change?: TokenChange;
   sheet?: SheetChange | null;
@@ -46,13 +46,12 @@ type Done = {
 };
 type DoneReply = { ok: true; done: Done } | { ok: false; error: ActError };
 
-/** What a feature that is for somebody is asked with. */
 export type FeatureAim = { targetId?: string; amount?: number };
 
 const TOUCH_FEET = 5;
 const POISONED = 'poisoned';
 
-/** The creature that is touched, itself unless another is named: beside it, alive and with hit points to count. */
+/** Itself unless another is named: beside it, alive and with hit points. */
 function touched(
   { state, member, role }: ActContext,
   targetId: string,
@@ -131,21 +130,19 @@ async function rage(ctx: ActContext): Promise<DoneReply> {
   };
 }
 
-/** The features that need no line of their own: what they do is one already. */
+/** What they do is already a line. */
 const SAYS_ITSELF: readonly ClassFeatureId[] = ['rage', 'bonus-strike', 'flurry-strike'];
 
-/** What the features that do more than spend come to, each with what is left of its counter. */
 const DOES: Partial<
   Record<ClassFeatureId, (ctx: ActContext, aim: FeatureAim, pool: number) => Promise<DoneReply>>
 > = { rage, 'lay-on-hands': layHands, 'cure-poison': curePoison };
 
-/** How many strikes of a Flurry of Blows are still to be made: none before it is used. */
+/** None before Flurry of Blows is used. */
 function flurryLeft({ strike }: Pick<ClassFeature, 'strike'>, { marks }: CombatantRow): number {
   const made = marks.filter((mark) => mark === 'flurry').length;
   return made === 0 || !strike ? 0 : Math.max(0, strike.times - made);
 }
 
-/** Whether the turn is at a point where the feature may be used, for the ones that depend on what has been done in it. */
 function isDue(feature: Own, row: CombatantRow): boolean {
   if (feature.id === 'flurry-strike') return flurryLeft(feature, row) > 0;
   if (feature.blow) return hasBareBlow(row);
@@ -155,7 +152,7 @@ function isDue(feature: Own, row: CombatantRow): boolean {
   );
 }
 
-/** What is left of the features of a creature, without the ones that its turn does not let it use now. */
+/** Without those the turn does not allow now. */
 export const featuresLeft = (features: readonly Own[], row: CombatantRow): FeatureLeft[] =>
   features
     .filter((feature) => isDue(feature, row))
@@ -173,7 +170,7 @@ export const featuresLeft = (features: readonly Own[], row: CombatantRow): Featu
       };
     });
 
-/** The strike that a feature makes, as any attack but paid for by the feature. */
+/** Paid by the feature. */
 async function strikeWith(
   ctx: ActContext,
   feature: Own,
@@ -205,11 +202,7 @@ async function strikeWith(
   };
 }
 
-/**
- * A feature of the class of a character: it takes the action or the bonus action, spends one of its counter if it has
- * one, and does what the rules of the table can do of it. Action Surge takes neither, but gives the action of the turn
- * back once it is spent, once a turn at most; a Reckless Attack is chosen before the first attack of the turn.
- */
+/** Action Surge takes neither action nor bonus action. */
 export async function planFeature(
   ctx: SaveContext,
   featureId: ClassFeatureId,

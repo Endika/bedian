@@ -21,35 +21,31 @@ import { renderSummaries, renderTurns, type SessionSummary, type Turn } from './
 import type { SceneView } from './SceneView';
 import { estimateTokens, newestThatFit } from './tokenEstimate';
 
-/** Said again at the end of the scene, for the model tends to tell a walk without the call when it is only in the instructions. */
+/** With it only in the instructions, the model tends to tell a walk without the call. */
 export const WALKS_ARE_MOVES =
   'The tokens stand where this scene says until move_token moves them. If your reply tells that somebody walks, goes back or arrives, it must carry the move_token that takes them there.';
 
 export type ContextInput = {
   profile: RuleProfile;
   table: TableSettings;
-  /** `'unreadable'` for a dossier that is stored but cannot be read. */
+  /** `'unreadable'`: stored but cannot be read. */
   dossier: Dossier | 'unreadable' | null;
   party: readonly PartyMember[];
   /** Oldest first. */
   summaries: readonly SessionSummary[];
   scene: SceneView;
-  /** The background characters of the scene, already written; none when left out. */
   ambient?: string;
-  /** The combat that is running as this reader is told it; none when there is no combat. */
+  /** None without a combat. */
   combat?: CombatBrief | null;
   /** Oldest first. */
   turns: readonly Turn[];
 };
 
-/**
- * Estimated tokens. Only the oldest turns and then the oldest summaries are ever dropped; the
- * instructions, the table settings, the rules, the dossier, the sheets and the scene are always sent whole.
- */
+/** Estimated tokens; only the oldest turns, then summaries, are ever dropped. */
 export type ContextBudget = {
   turns: number;
   summaries: number;
-  /** The whole context; what the fixed blocks leave is shared by the summaries and the turns. */
+  /** What the fixed blocks leave is shared by summaries and turns. */
   total: number;
 };
 
@@ -62,7 +58,6 @@ const block = (kind: ContextBlock['kind'], content: string, cacheable: boolean):
   cacheable,
 });
 
-/** What tells the game master that a fight its own words began, or carried on, is not there. */
 const namesOf = (foes: readonly BoardToken[]): string =>
   foes.map((foe) => `${JSON.stringify(shownFace(foe).label)} (${foe.id})`).join(', ');
 
@@ -79,7 +74,7 @@ const stillFighting = (foes: readonly BoardToken[]): string =>
 const isFoeInSight = (token: BoardToken): boolean =>
   token.side === 'foe' && isShownToPlayers(token) && canFight(token);
 
-/** Read after the turns: a game master that has denied a foe goes on denying it when its own words come last. */
+/** After the turns: a model that denied a foe goes on denying it when its own words come last. */
 const foesNow = ({ combat, scene }: ContextInput): string[] => {
   const foes = scene.tokens.filter(isFoeInSight);
   if (foes.length === 0) return [];
@@ -88,7 +83,7 @@ const foesNow = ({ combat, scene }: ContextInput): string[] => {
 
 const A_FALL = /inconscient/i;
 
-/** Read after the turns too: whoever has got up since a fall they tell goes on lying there for the game master. In a combat its own block says who stands. */
+/** After the turns: a fallen one who got up otherwise stays down for the model. */
 const partyNow = ({ combat, party, scene, turns }: ContextInput): string[] => {
   if (combat || !turns.some(({ text }) => A_FALL.test(text))) return [];
   const lying = scene.tokens
@@ -107,7 +102,7 @@ const partyNow = ({ combat, party, scene, turns }: ContextInput): string[] => {
       ];
 };
 
-/** Read after the turns too: what a spell goes on doing is forgotten when it is only on the sheet of its caster. */
+/** After the turns, or what a spell goes on doing is forgotten. */
 const spellsNow = ({ party, scene }: ContextInput): string[] => {
   const played = scene.kept ?? [];
   const byServer = played.map(({ casterId, name, when }) => {
@@ -138,14 +133,7 @@ const spellsNow = ({ party, scene }: ContextInput): string[] => {
   ];
 };
 
-/**
- * What the game master reads, in a fixed order: the stable prefix (instructions, table settings, rules,
- * dossier and the summaries of the sessions before; `cacheable`), then what changes now and then (sheets) and
- * what changes every turn (scene, turns, and out of a combat the other places, who of the party has got up from a fall and the foes in sight, and always the spells that are kept up). The prefix depends only on the profile, the table settings, the dossier
- * and the summaries, which change when a session is closed or corrected, so a provider adapter can put its cache
- * point after the last cacheable block and hit it from the second turn on.
- * Blocks with nothing to say are left out.
- */
+/** Stable `cacheable` blocks come first, so an adapter can cache that prefix. */
 export function buildContext(input: ContextInput, budget: ContextBudget): ContextBlock[] {
   const { profile } = input;
   const prefix = [
@@ -186,7 +174,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const fixedWith = (scene: ContextBlock) =>
     costOf([...prefix, party, scene, ...ambient, ...combat, ...last]);
 
-  // The objects of the scene are the first thing to go when the blocks that are always sent already fill the context.
+  // Scene objects go first when the fixed blocks already fill the context.
   let scene = sceneOf(input.scene);
   let fixed = fixedWith(scene);
   if (fixed > budget.total) {

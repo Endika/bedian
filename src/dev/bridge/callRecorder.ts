@@ -7,7 +7,6 @@ import type {
 } from '../../infrastructure/ai/bridgeCalls';
 import type { RawCapture } from './rawCapture';
 
-/** How many calls the panel can look back on. */
 export const MAX_RECORDED_CALLS = 200;
 
 export const SONNET_MODEL = 'eu.anthropic.claude-sonnet-4-6';
@@ -30,12 +29,11 @@ function resultOf(answer: GameMasterResult): BridgeCallResult {
     : { ok: false, error: answer.error };
 }
 
-/** The last calls of the model, in memory only: nothing is written to disk. */
+/** In memory only, never on disk. */
 export function createCallRecorder(deps: { capture: RawCapture; now(): number; model: string }) {
   let calls: BridgeCall[] = [];
   let nextId = 1;
   return {
-    /** The same game master, noting every call it makes. */
     record(inner: GameMasterAI): GameMasterAI {
       return {
         async takeTurn(request) {

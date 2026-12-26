@@ -16,33 +16,27 @@ import type {
   SpentHitDice,
 } from './ports';
 
-/** A token of a character, and the board it is on. */
 export type Placed = { boardId: string; token: BoardToken };
 
 type Seen = {
   characterId: string;
-  /** What the game master calls the character: the label of its token. */
+  /** The label of its token. */
   name: string;
-  /** Its tokens that are not copies, in the order of the boards. */
+  /** Not copies, in board order. */
   placed: readonly Placed[];
 };
 
-/** A character of the table whose sheet is read: what it says and what the rules look at. */
 export type Readable = Seen & { sheet: RestSheet; sleeper: Sleeper; kind: LongRestKind };
 
-/** A character of the table whose sheet cannot be read, so nothing can be done for it. */
 export type Unreadable = Seen & { sheet: null; sleeper: null; kind: 'unreadable' };
 
 export type Member = Readable | Unreadable;
 
-/** Whether the rest got the member up from the ground, which a night without sleep does not. */
+/** A night without sleep gets nobody up. */
 const gotUp = ({ member, after }: Pick<Rested, 'member' | 'after'>): boolean =>
   member.kind === 'wakes' && after.hitPoints > member.sleeper.hitPoints;
 
-/**
- * A member that rests, how it ends the rest, how its day of food and water ended when the table counts it, how its
- * save after a night without sleep did when the table asks it, and the nights in a row it has gone without a long rest.
- */
+/** `sleeplessNights`: in a row without a long rest. */
 export type Rested = {
   member: Readable;
   after: Sleeper;
@@ -51,23 +45,16 @@ export type Rested = {
   sleeplessNights?: number;
 };
 
-/**
- * How a character stands when its tokens disagree about it, as each keeps its own death saves: by the most
- * serious of them. A character is never `down`, which is how a creature with no death saves stands at 0.
- */
+/** Tokens keep their own death saves, so the most serious wins. */
 const worst = (statuses: readonly VitalStatus[]): VitalStatus =>
   (['dead', 'dying', 'stable'] as const).find((status) => statuses.includes(status)) ?? 'up';
 
-/** The longest name a line of the record holds. */
+/** The longest name a record line holds. */
 const MAX_NAME = 80;
 
 const clip = (name: string): string => Array.from(name).slice(0, MAX_NAME).join('');
 
-/**
- * The characters of the table: those with a token, not a copy, on some board of it, one member for each however
- * many boards they are on, by the order of their ids. A character with no token is not at the table, and neither
- * eats nor rests.
- */
+/** A character with no token on a board is not at the table. */
 export function membersOf(
   policy: RestPolicy,
   boards: readonly RestBoard[],
@@ -109,25 +96,20 @@ function placedByCharacter(boards: readonly RestBoard[]): Map<string, Placed[]> 
   return byCharacter;
 }
 
-/** The ids of the characters that are at the table, as `membersOf` counts them. */
 export const charactersOn = (boards: readonly RestBoard[]): string[] => [
   ...placedByCharacter(boards).keys(),
 ];
 
-/** Whether a member is one the rest can be given to or must wait for: not one that is dead or cannot be read. */
 export const takesPart = (member: Member): member is Readable =>
   member.kind !== 'out' && member.kind !== 'unreadable';
 
-/** Whether a member can start a short rest, which is what lets it spend hit dice. */
+/** Which lets it spend hit dice. */
 export const startsShort =
   (policy: RestPolicy) =>
   (member: Member): member is Readable =>
     member.sleeper !== null && policy.shortRestStarts(member.sleeper.status);
 
-/**
- * Who rests: the members asked for, or all of those that can when none are. Null when somebody asked for cannot,
- * which is not being at the table, being dead or unreadable and, for a short rest, being down.
- */
+/** Null when one asked for cannot rest. */
 export function restersOf(
   members: readonly Member[],
   ids: readonly string[] | null,
@@ -140,7 +122,7 @@ export function restersOf(
     : null;
 }
 
-/** The members that stand in the way of the rest: those that are dying and have to be seen to first. */
+/** Dying members, to be seen to first. */
 export const blockers = (members: readonly Member[]): Member[] =>
   members.filter((member) => member.kind === 'refused');
 
@@ -149,7 +131,7 @@ const sameDice = (a: SpentHitDice, b: SpentHitDice): boolean => {
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 };
 
-/** The changes to the tokens of each board, the sheets and what is spent that a rest makes; `takes` is what leaves each sheet's equipment and `slept` who had a long rest. */
+/** `takes` is what leaves each sheet's equipment; `slept` who had a long rest. */
 export function writesOf(
   boards: readonly RestBoard[],
   rested: readonly Rested[],
@@ -216,21 +198,17 @@ export function writesOf(
   };
 }
 
-/** The token of a member that the players are shown, which is the one the group knows it by. */
 const shownOf = ({ placed }: Member): Placed | undefined =>
   placed.find(({ token }) => isShownToPlayers(token));
 
-/** What the group is told of who is at a short rest: only those it is shown, by the name it knows them by. */
+/** Only those the group is shown, by the names it knows. */
 export const namedLines = (members: readonly Member[]): RestedLine[] =>
   members.flatMap((member): RestedLine[] => {
     const shown = shownOf(member);
     return shown ? [{ name: clip(shownFace(shown.token).label) }] : [];
   });
 
-/**
- * The line of the record for a die a member spent. It names the member as the group knows it, and is the game
- * master's alone when the group is shown none of its tokens.
- */
+/** GM only when the group is shown none of the member's tokens. */
 export function spentLine(
   member: Member,
   sides: number,
@@ -242,7 +220,7 @@ export function spentLine(
   };
 }
 
-/** What a short rest gives back of the counters of each member, by character; one it gives nothing of is left out. */
+/** Members given nothing are left out. */
 export const recoveredBy = (members: readonly Readable[]): ShortRestWrite['recovers'] =>
   Object.fromEntries(
     members.map(({ characterId, sheet: { counters } }) => [
@@ -255,11 +233,10 @@ export const recoveredBy = (members: readonly Readable[]): ShortRestWrite['recov
     ]),
   );
 
-/** Whether a person plays a character: one of the tokens of it that the players are shown is theirs. */
+/** Through a token the players are shown. */
 export const playedBy = (member: Member, userId: string): boolean =>
   member.placed.some(({ token }) => token.ownerId === userId && isShownToPlayers(token));
 
-/** The hit dice of a creature of one size: how many it has and how many it can still spend. */
 export type DiceCount = { sides: number; total: number; left: number };
 
 export const diceOf = (policy: RestPolicy, sleeper: Sleeper): DiceCount[] => {
@@ -271,10 +248,7 @@ export const diceOf = (policy: RestPolicy, sleeper: Sleeper): DiceCount[] => {
   }));
 };
 
-/**
- * The hit die a character that nobody plays spends by rule, or null when it spends none: the biggest it can spend that
- * is no more than what it misses, for its average is what it expects to heal: «(sides + 1) / 2».
- */
+/** The biggest die whose average is no more than what it misses; null for none. */
 export function dieToSpend(policy: RestPolicy, sleeper: Sleeper): number | null {
   const missing = sleeper.maxHitPoints - sleeper.hitPoints;
   const sizes = diceOf(policy, sleeper)
@@ -287,11 +261,11 @@ export function dieToSpend(policy: RestPolicy, sleeper: Sleeper): number | null 
   );
 }
 
-/** How many hit dice a character has spent in all, which tells apart each die it spends one after another. */
+/** Tells apart the dice it spends one after another. */
 export const spentCount = ({ spentHitDice }: Sleeper): number =>
   Object.values(spentHitDice).reduce((total, spent) => total + spent, 0);
 
-/** What the group is told of who rested: only those it is shown, by the name it knows them by; `journey` for more than one night. */
+/** Only those the group is shown; `journey` is more than one night. */
 export function restedLines(rested: readonly Rested[], journey: boolean): RestedLine[] {
   return rested.flatMap(({ member, after, day, sleepless }): RestedLine[] => {
     const shown = shownOf(member);

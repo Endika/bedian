@@ -9,11 +9,7 @@ export type BoardTurnsDeps = {
   combatFor: ByProfile<CombatPolicy>;
 };
 
-/**
- * Where a token stands in the combat of its board, for a move: what it has left to walk is what the rules give
- * its turn (speed, and as much again for each Dash) less what it has walked. A creature that is not on its feet
- * has none.
- */
+/** Speed again per Dash, less what was walked; none for a creature not on its feet. */
 export function createCombatTurns({ combats, combatFor }: BoardTurnsDeps): CombatTurns {
   return {
     async standing(board, token) {

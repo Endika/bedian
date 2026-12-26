@@ -16,7 +16,6 @@ import type { Fall } from '../combat/damage.ts';
 import type { ToolCall } from './gmPorts.ts';
 import { fail, type ResultData, succeed, type ToolContext, type ToolResult } from './toolResult.ts';
 
-/** What a move answers to the tools: what the browser is told and, when the walk ended short, where and why. */
 export type Walked =
   | (Pick<Extract<MoveReply, { ok: true }>, 'ok' | 'version' | 'cost'> & {
       stopped?: Stopped | null;
@@ -25,15 +24,14 @@ export type Walked =
   | Extract<MoveReply, { ok: false }>;
 
 export type MoveToolDeps = {
-  /** The move use case, which decides alone whether a move is allowed. */
   move(userId: string, body: unknown, key?: string): Promise<Walked>;
   movementFor: ByProfile<MovementPolicy>;
   openDoors: OpenDoors;
-  /** The combat that runs at the table, if any: nobody opens then a door they do not reach. */
+  /** During a combat nobody opens a door they do not reach. */
   combats: { current(campaignId: string): Promise<unknown> };
 };
 
-/** Where a walk ended short, and why when everybody saw why. */
+/** `why` only when everybody saw it. */
 const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
   !stopped
     ? {}
@@ -44,7 +42,6 @@ const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
         ...(stopped.why === null ? {} : { stoppedBecause: stopped.why }),
       };
 
-/** Where a walk ended because the token had no movement left, or nothing for one that got there. */
 const outOfMovement = (end: Cell, short: boolean): ResultData =>
   short
     ? { stopped: true, stoppedAtX: end.x, stoppedAtY: end.y, stoppedBecause: 'no_movement_left' }
@@ -61,7 +58,7 @@ const ATTACKS_TOO = 'narrate these attacks too';
 const FELL_ON_THE_WAY =
   'narrate these attacks too, and that they bring down whoever walked: it lies at 0 hit points where it stopped and does nothing more in this turn';
 
-/** The attacks the walk provoked, as the table reads them, so that they are told: they have happened already. */
+/** Attacks the walk provoked have already happened, and are reported so they get told. */
 function provokedData(events: MoveAttack['events'] | undefined): ResultData {
   const attacks = events
     ?.filter(({ kind, visibility }) => kind === 'combat_roll' && visibility === 'all')
@@ -89,7 +86,6 @@ const contextOf = (board: LoadedBoard, token: BoardToken) => ({
   occupants: occupantsFor(board.tokens, allegianceOf(token.side)),
 });
 
-/** The cells taken by the token or the object of the board that has the id. */
 function boxOf({ tokens, map }: LoadedBoard, id: unknown): Box | null {
   const token = tokens.find((one) => one.id === id);
   if (token) return { x: token.x, y: token.y, width: token.size, height: token.size };
@@ -97,7 +93,6 @@ function boxOf({ tokens, map }: LoadedBoard, id: unknown): Box | null {
   return prop ? propBox(prop) : null;
 }
 
-/** The way of `token` to the cell or next to the token or the object the call names, or why there is none to walk. */
 function routeFor(
   { args }: ToolCall,
   board: LoadedBoard,
@@ -133,10 +128,7 @@ const refusal = (call: ToolCall, reply: Extract<Walked, { ok: false }>): ToolRes
     ? fail(call, reply.error, { reason: reply.reason, step: reply.step })
     : fail(call, reply.error);
 
-/**
- * Walks a token along the way it finds, opening the doors it comes to, or puts it on a cell when the call says `free`.
- * One that has no movement left to get there walks as far as it gets.
- */
+/** Without `free`, a token short of movement walks as far as it gets. */
 export function createMoveTool({ move, movementFor, openDoors, combats }: MoveToolDeps) {
   return async (
     context: ToolContext,

@@ -2,11 +2,9 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Monster } from '../../domain/rules/RuleProfile';
 import { formatChallengeRating } from '../compendium/format';
 
-/** The bestiary creature a token was made from, or null for a generic token or one of an unknown creature. */
 const creatureOf = (token: BoardToken, monsters: readonly Monster[]): Monster | null =>
   monsters.find(({ id }) => id === token.monsterId) ?? null;
 
-/** What a creature understands, and whether it can say it. */
 export interface CreatureTongue {
   readonly languageIds: readonly string[];
   readonly speaks: boolean;
@@ -19,7 +17,7 @@ export const tongueOfCreature = ({ languages }: Monster): CreatureTongue => ({
   speaks: languages.languageIds.length > 0 && !languages.description.includes(MUTE_REMARK),
 });
 
-/** The tongue of the creature of a token, or null when it has none known: such a token may speak. */
+/** Null when none is known: such a token may speak. */
 export const tongueOf = (
   token: BoardToken,
   monsters: readonly Monster[],
@@ -28,7 +26,7 @@ export const tongueOf = (
   return monster ? tongueOfCreature(monster) : null;
 };
 
-/** Whether the creature of a token can speak, or null when it is no known creature. */
+/** Null for an unknown creature. */
 export const speaksOf = (token: BoardToken, monsters: readonly Monster[]): boolean | null =>
   tongueOf(token, monsters)?.speaks ?? null;
 

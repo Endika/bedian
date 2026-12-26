@@ -11,17 +11,12 @@ export type GoToMapReply =
 export type GoToMapHandlerDeps = {
   roles: CampaignRoles;
   sources: BoardSources;
-  /** Makes a board from the map, for a person already known to be the game master. */
+  /** The person is already known to be the game master. */
   make(userId: string, request: BoardRequest): Promise<CreateReply>;
   activator: BoardActivator;
 };
 
-/**
- * Takes the table to a map of the game master's library: the newest board of the campaign made from that
- * map, or a new one made from it and named after it when there is none, becomes the board the campaign plays
- * on. The board is never made twice for one map while one is there. Only the game master of the campaign
- * may; anyone else is told the campaign is not there.
- */
+/** A map is never made into a second board. */
 export function createGoToMapHandler({ roles, sources, make, activator }: GoToMapHandlerDeps) {
   return async (userId: string, body: unknown): Promise<GoToMapReply> => {
     const request = parseGoToMapBody(body);

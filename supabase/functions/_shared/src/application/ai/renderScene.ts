@@ -18,7 +18,7 @@ import { renderObjects } from './renderObjects.ts';
 import { renderRolls } from './renderRolls.ts';
 import type { SceneView } from './SceneView.ts';
 
-/** What only the game master knows of the tokens, which the narration must keep from the players. */
+/** GM only: the narration must keep it from players. */
 function renderSecrets(tokens: readonly BoardToken[], monsters: readonly Monster[]): string[] {
   const secrets = tokens.flatMap((t) => [
     ...(t.hidden
@@ -51,7 +51,6 @@ const renderAway = (away: readonly BoardToken[]): string[] =>
         ...away.map((t) => `- ${t.id} ${quote(t.label)} at ${t.x},${t.y}`),
       ];
 
-/** The day of the game, when the table keeps one, and who may spend hit dice while a short rest is open. */
 const renderDay = ({ day, shortRest = [] }: SceneView): string[] => [
   ...(day === undefined ? [] : [`Day of the game: ${day}`]),
   ...(shortRest.length === 0
@@ -88,10 +87,7 @@ function fallenText(token: BoardToken): string {
   return `, dying (death saves: ${failures} of ${DEATH_SAVE_LIMIT} failed, ${successes} of ${DEATH_SAVE_LIMIT} passed)`;
 }
 
-/**
- * `monsters` are the creatures of the rules: a token made from one of them says what it is, unless it
- * wears a disguise, whose truth is for the secrets of the game master.
- */
+/** A disguised token's true creature is left to the GM secrets. */
 export function renderScene(
   scene: SceneView,
   monsters: readonly Monster[],

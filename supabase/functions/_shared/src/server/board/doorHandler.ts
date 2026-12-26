@@ -45,15 +45,7 @@ const REFUSALS = {
   not_secret: 'not_a_secret_door',
 } as const satisfies Record<Extract<DoorResult, { ok: false }>['reason'], DoorError>;
 
-/**
- * Opens or closes a door for a signed-in person: a player needs a token of their own against it, on the
- * active board of the campaign, and
- * nobody works a door that is locked. A secret door answers as the wall that players see, and
- * only once the person stands next to it, so asking from afar tells nothing about the map. A change
- * is saved together with what the party sees through the doors as they now are. Only the game master
- * finds a secret door (`reveal`, or `reveal_open` to open it as well): it becomes a plain door that keeps
- * its state, for everyone, and a player is refused whatever the edge is.
- */
+/** A secret door answers as a wall from afar, so asking tells nothing about the map. */
 export function createDoorHandler({ store, roles, visionFor }: DoorHandlerDeps) {
   return async (userId: string, body: unknown): Promise<DoorReply> => {
     const request = parseDoorBody(body);

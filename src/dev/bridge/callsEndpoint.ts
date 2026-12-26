@@ -3,11 +3,7 @@ import type { CallRecorder } from './callRecorder';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 
-/**
- * Serves the recorded calls at `/calls` (`GET` lists them, newest first; `DELETE` clears them) and
- * hands every other path to the game master handler. It sits behind the guard, so the token and the
- * origin are already checked.
- */
+/** Sits behind the guard, so token and origin are already checked. */
 export function withCallsEndpoint(
   recorder: CallRecorder,
   handle: (request: Request) => Promise<Response>,

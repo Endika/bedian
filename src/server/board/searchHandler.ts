@@ -41,11 +41,7 @@ export type SearchError =
   | 'rate_limited'
   | 'unavailable';
 
-/**
- * What the one who searches is told. `found` is whether the character met the difficulty of something for the first
- * time, which is all it says: a search that fails and one that has nothing to find answer the same, and no answer says
- * what there was, how hard it was or how many things are left. `total` and `natural` are the roll, as the record has it.
- */
+/** A failed search and an empty one answer the same, so players learn nothing. */
 export type SearchReply =
   | {
       ok: true;
@@ -53,7 +49,6 @@ export type SearchReply =
       total: number;
       natural: number;
       found: boolean;
-      /** Set when the same request had been made before, which is not made again. */
       replayed?: true;
     }
   | { ok: false; error: SearchError };
@@ -69,7 +64,7 @@ export type SearchCoreDeps = {
   sha256: Sha256;
 };
 
-/** Who searches and how the lines are signed: a seat that is not the game master's looks only with the tokens it `controls`. */
+/** A seat that is not the game master's looks only with the tokens it `controls`. */
 export type SearchSeat = {
   role: BoardRole;
   actor: EventActor;
@@ -84,12 +79,11 @@ export type SearchHandlerDeps = {
 
 const SEARCH_LABEL = 'Buscar';
 
-/** The most times a search is worked out again because the board moved while it was. */
+/** When the board moves during the search. */
 const ATTEMPTS = 2;
 
 const specOf = (bonus: number): string => `1d20${bonus < 0 ? bonus : bonus > 0 ? `+${bonus}` : ''}`;
 
-/** Where the token stands in the combat of the table: no combat, or the turn it acts in and what a search spends of it. */
 async function turnOf(
   combats: CombatStore,
   policy: CombatPolicy,
@@ -121,7 +115,6 @@ async function turnOf(
   };
 }
 
-/** The token that searches, unless the seat may not look with it or it cannot act. */
 function searcherOf(
   { role, controls }: SearchSeat,
   board: LoadedBoard,
@@ -135,25 +128,13 @@ function searcherOf(
   return isUp(token) ? { ok: true, token } : { ok: false, error: 'cannot_act' };
 }
 
-/**
- * A character looks on purpose for what lies hidden around it. The roll is a d20 plus its Perception, public as every
- * other one and rolled as the owner of the campaign with keys that come from the request, so the same request meets the
- * same roll; it is a line of the record whatever it finds. What the zones near the token make of it is scored with the
- * rules of what a creature notices (the same reach, line and light, and what the clue of a zone says), the best score
- * of each zone is kept as a mark, and a door that touches a zone it found is revealed. All of it, the line, what the
- * action spends of the turn in a combat and the marks, is written once, in one step: asking again with the same key
- * writes nothing and says so, and if the board moved meanwhile the search is worked out again from the start with the
- * same dice.
- *
- * In a combat the creature must be of the slot in turn, and the search takes its action. A search that fails and one
- * that has nothing to find write the same and answer the same.
- */
+/** Dice are keyed by the request, so a retry or a moved board rolls the same. */
 export function createSearchCore(deps: SearchCoreDeps) {
   const { store, searches, combats, roller, notice, visionFor, combatFor, sha256 } = deps;
 
   type Rules = { policy: CombatPolicy; vision: VisionPolicy; perception: PerceptionPolicy };
 
-  /** One search of `token` on the board as it is now, or null when the board moved while it was worked out. */
+  /** Null when the board moved meanwhile. */
   async function searchOnce(
     seat: SearchSeat,
     board: LoadedBoard,
@@ -251,7 +232,7 @@ export function createSearchCore(deps: SearchCoreDeps) {
 
 export type SearchCore = ReturnType<typeof createSearchCore>;
 
-/** A search for a signed-in person: they search with their own characters, and the game master with any token of the board they run. */
+/** Players search with their own characters; the game master with any token of the board. */
 export function createSearchHandler({ store, roles, core }: SearchHandlerDeps) {
   return async (userId: string, body: unknown): Promise<SearchReply> => {
     const request = parseSearchBody(body);
@@ -271,14 +252,13 @@ export function createSearchHandler({ store, roles, core }: SearchHandlerDeps) {
   };
 }
 
-/** The AI that plays the game master looks with any token of the board it runs. */
 export const AI_GM_SEARCH: SearchSeat = {
   role: 'gm',
   actor: { kind: 'ai_gm' },
   controls: () => true,
 };
 
-/** A companion of the party looks as a player does, never with an illusory copy; which token is its own is for the tools it is given. */
+/** Looks as a player does, never with an illusory copy; its tools decide which token is its own. */
 export const companionSearch = (seatId: string): SearchSeat => ({
   role: 'player',
   actor: { kind: 'companion', seatId },

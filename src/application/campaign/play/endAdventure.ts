@@ -5,21 +5,19 @@ import type { CompendiumRepository } from '../../compendium/CompendiumRepository
 import type { SessionGateway } from '../../table/SessionGateway';
 import type { Ending, EndingError, EndingGateway, EndingOutcome } from './EndingGateway';
 
-/** More than any level asks for. */
 export const MAX_ENDING_XP = 400_000;
 
 export type EndingProposal = {
   readonly party: readonly string[];
   readonly beaten: number;
-  /** What each one gets for the creatures beaten, shared out among the party. */
+  /** Each one's share. */
   readonly forCreatures: number;
-  /** What each one gets for finishing: as much as for an encounter of their level. */
+  /** As much as for an encounter of their level. */
   readonly forFinishing: number;
 };
 
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0);
 
-/** The experience to suggest for each character: what the creatures are worth, shared out, and a prize for getting to the end. */
 export function proposedEnding(
   { party, beaten }: Pick<Ending, 'party' | 'beaten'>,
   xpOf: ReadonlyMap<string, number>,
@@ -56,7 +54,6 @@ type Told<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; 
 
 const told = (message: string) => ({ ok: false, message }) as const;
 
-/** What to suggest to whoever ends the adventure, or why it cannot end now, in plain words. */
 export async function proposeEnding(
   { ending, compendium, profiles }: Omit<Deps, 'sessions'>,
   campaignId: string,
@@ -84,7 +81,7 @@ const REFUSED: Record<Exclude<EndingOutcome['kind'], 'done'>, string> = {
   combat_running: COMBAT_RUNNING,
 };
 
-/** Ends the adventure and has the summary of its last session written; says why it did not end, or null. */
+/** Null when it ended. */
 export async function endAdventure(
   { ending, sessions }: Pick<Deps, 'ending' | 'sessions'>,
   campaignId: string,

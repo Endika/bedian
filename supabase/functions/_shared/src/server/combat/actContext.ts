@@ -31,7 +31,7 @@ export type ActError =
   | 'not_poisoned'
   | CombatRollFailure;
 
-/** Everything one act does, to be written in one step: what changes, what it spends, the lines, and what the person is told. */
+/** Written in one step. */
 export type Plan<Result> = {
   tokens: TokenChange[];
   sheets: SheetChange[];
@@ -42,22 +42,19 @@ export type Plan<Result> = {
 
 export type PlanReply<Result> = { ok: true; plan: Plan<Result> } | { ok: false; error: ActError };
 
-/** What an act is worked out with: the combat as it is now, who acts, and the means to roll and to name the lines. */
 export type ActContext = {
   role: BoardRole;
-  /** Whom the lines are written as. */
   actor: EventActor;
   state: State;
-  /** The creature of the turn that acts. */
   member: Member;
   policy: CombatPolicy;
   fighters: Fighters;
-  /** Rolls as the owner of the campaign, under the next key of the action. */
+  /** Rolls as the campaign owner, under the action's next key. */
   roll: RollDice;
-  /** The next id of the action: the same every time the action is made. */
+  /** The same every time the action is made. */
   nextId(): Promise<string>;
 };
 
-/** Whether who acts may bring an effect that no list has: the game master, and a companion with its own spells. */
+/** A companion only with its own spells. */
 export const mayMakeUp = ({ role, actor }: Pick<ActContext, 'role' | 'actor'>): boolean =>
   role === 'gm' || actor.kind === 'companion';

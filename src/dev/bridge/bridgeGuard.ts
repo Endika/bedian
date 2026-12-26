@@ -2,12 +2,12 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { DEV_WEB_ORIGIN } from '../../application/ai/bridgeProtocol';
 import { BRIDGE_TOKEN_HEADER } from '../../infrastructure/ai/bridgeProtocol';
 
-/** The origins of the Vite dev server: the only pages that may talk to the bridge. */
+/** The only pages that may talk to the bridge. */
 export const DEV_ORIGINS: readonly string[] = [DEV_WEB_ORIGIN, 'http://127.0.0.1:5173'];
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest();
 
-/** Compares two secrets in constant time, whatever their lengths. */
+/** Constant time, whatever the lengths. */
 export const sameSecret = (given: string, expected: string): boolean =>
   timingSafeEqual(sha256(given), sha256(expected));
 
@@ -17,10 +17,7 @@ const refuse = (status: number, error: string, headers: Record<string, string> =
     headers: { ...headers, 'Content-Type': 'application/json' },
   });
 
-/**
- * Puts the bridge's own rules in front of the game master handler: only the dev server's origins,
- * and only with the token of this run, in addition to the person's JWT the handler checks itself.
- */
+/** On top of the JWT the handler checks itself. */
 export function createBridgeGuard(options: {
   token: string;
   origins: readonly string[];

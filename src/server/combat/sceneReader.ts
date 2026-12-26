@@ -20,19 +20,18 @@ import { clearLine } from './reach';
 import { isUp } from './standing';
 import { resourcesOf, type ViewReply } from './viewHandler';
 
-/** Who reads the combat: the game master knows the truth, a companion only what the party sees. */
+/** The game master knows the truth, a companion only what the party sees. */
 export type CombatLens = 'gm' | 'party';
 
-/** The most creatures a creature in turn is told it sees: the nearest, so that a crowd does not fill the scene. */
+/** The nearest, so a crowd does not fill the scene. */
 export const MAX_SIGHTS = 5;
 
 export type CombatReader = {
-  /** The combat of the campaign as `lens` reads it, or null when there is none. */
   read(campaignId: string, lens: CombatLens): Promise<CombatBrief | null>;
 };
 
 export type CombatReaderDeps = {
-  /** The view of a combat as the server tells it to a person: the order is read from it, so that the party is told nothing else. */
+  /** The order is read from it, so the party is told nothing more. */
   view(userId: string, body: unknown): Promise<ViewReply>;
   store: BoardReader;
   combats: CombatStore;
@@ -40,7 +39,7 @@ export type CombatReaderDeps = {
   combatFor: ByProfile<CombatPolicy>;
 };
 
-/** The combat moved between the two reads of it: the order and the rows are not of the same turn. */
+/** The combat moved between the two reads. */
 const MOVED = 'moved';
 
 const failed = (): never => {
@@ -55,11 +54,7 @@ type Reading = {
   fighters: ReadonlyMap<string, Fighter>;
 };
 
-/**
- * Whether `other` is a foe of `token` as the reader knows it. The party reads sides by the face of a token, which is
- * what the party believes of it, and sees only what the group is shown. The party is told of the copies as of any
- * other creature, or it would know which one is the real one; only the game master leaves them out.
- */
+/** The party counts copies too, or it would know which is real. */
 function hostileTo(token: BoardToken, other: BoardToken, lens: CombatLens): boolean {
   const side = lens === 'gm' ? other.side : shownFace(other).side;
   return (
@@ -109,12 +104,7 @@ function creatureOf(token: BoardToken, reading: Reading): BriefCreature {
   };
 }
 
-/**
- * What a reader of the combat is told of it, built from the view of the combat for that reader (`combat/view` as the
- * game master, or as the party): the order, with a slot the party does not see left bare. Of the slot in turn the
- * game master is told every creature in full; the party only the characters of its own side, never a foe, a
- * disguised creature or one it does not see, whatever its disguise says.
- */
+/** The party is never told a foe, a disguised creature or one it does not see in full. */
 export function createCombatReader(deps: CombatReaderDeps): CombatReader {
   const { view, store, combats, fighters, combatFor } = deps;
 

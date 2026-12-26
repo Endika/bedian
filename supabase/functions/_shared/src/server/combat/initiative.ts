@@ -4,23 +4,18 @@ import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { CombatRoll } from './combatRoller.ts';
 import type { Controller } from './ports.ts';
 
-/** How a creature is played: by whom, and from which seat when a companion. */
+/** `seatId` is set for a companion. */
 export type Playing = { controller: Controller; seatId: string | null };
 
-/** The creatures that roll initiative together: one, or several identical ones the game master plays. */
+/** One creature, or identical ones the game master plays. */
 export type Group = Playing & {
-  /** The first of them by id, which stands for the group. */
+  /** First by id. */
   lead: BoardToken;
   tokens: BoardToken[];
   surprised: boolean;
 };
 
-/**
- * Identical creatures (the same creature of the bestiary, on the same side, played by the game master, and
- * alike in being surprised or not) share one roll and one turn; everyone else is a group of one, and so is a
- * disguised creature, which its place among its own kind would give away. The groups come in the order of the
- * id of their first token, which is how the rolls are numbered.
- */
+/** A disguised one rolls alone, as its place among its kind would give it away. */
 export function groupsOf(
   tokens: readonly BoardToken[],
   surprised: ReadonlySet<string>,
@@ -43,10 +38,7 @@ export function groupsOf(
 
 export type RolledGroup = { group: Group; modifier: number; roll: CombatRoll };
 
-/**
- * The order the rolls make: the slots from the highest, each with its position from 1 on. At a tie the rules of the
- * profile decide, and what they leave to chance is drawn by `tiebreak`.
- */
+/** Positions from 1; on a tie the profile decides and `tiebreak` draws what it leaves to chance. */
 export function orderOf(
   policy: CombatPolicy,
   rolled: readonly RolledGroup[],

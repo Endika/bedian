@@ -2,7 +2,7 @@ import { cleanMessageText, isMessageStyle } from '../../domain/gamelog/message';
 import { cleaned, fields, mapped, optional, reader, that } from '../../domain/shared/schema';
 import { uuid } from '../body';
 
-/** Whoever the message is from and who may read it are decided by the server, never by the request. */
+/** Author and audience are decided by the server, never by the request. */
 export const parseMessageBody = reader(
   mapped(
     fields({

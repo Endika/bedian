@@ -26,24 +26,23 @@ import {
 } from './ports';
 import { clearLine, hostileNearby } from './reach';
 
-/** What an attack came to, as the person who made it is told. */
 export type AttackResult = {
   total: number;
   natural: number;
-  /** Null when it could not be judged: a creature with no armour class, or a copy of one. */
+  /** Null when it cannot be judged: no armour class, or a copy of one. */
   outcome: 'hit' | 'miss' | 'crit' | null;
-  /** The armour class it was rolled against; a player is told that of the party only. */
+  /** A player is told it of the party only. */
   against?: number;
-  /** What the target lost after its defences, when the attack did damage. */
+  /** After defences. */
   damage?: number;
   fell?: Fall;
 };
 
-/** A custom ranged attack reaches as far as the map does, which is less than this. */
+/** A custom ranged attack reaches across any map. */
 const CUSTOM_RANGE_FEET = 1000;
 const CUSTOM_REACH_FEET = 5;
 
-/** An attack as it is asked for; one that a feature has paid for already spends nothing of the turn. */
+/** 'none': a feature has already paid for it. */
 export type AskedAttack = Omit<AttackAct, 'kind' | 'economy'> & { economy: Economy | 'none' };
 
 type Attack = Omit<FighterAttack, 'source' | 'id'>;
@@ -66,7 +65,7 @@ function chosenAttack(source: AttackAct['source'], fighter: Fighter): Attack | n
 
 type Reach = { ranged: boolean; longRange: boolean };
 
-/** How the attack reaches a target `feet` away: with its reach when it is that near, else at range, or not at all. */
+/** With its reach when near enough, else at range, else null. */
 function reachOf(attack: Attack, feet: number): Reach | null {
   if (attack.reachFeet !== null && feet <= attack.reachFeet) {
     return { ranged: false, longRange: false };
@@ -75,7 +74,7 @@ function reachOf(attack: Attack, feet: number): Reach | null {
   return { ranged: true, longRange: feet > attack.normalFeet };
 }
 
-/** The two of an attack: a copy is `isCopy`, and is hit against the armour class of the creature it copies. */
+/** A copy (`isCopy`) is hit against the armour class of what it copies. */
 type Duel = {
   actor: BoardToken;
   target: BoardToken;
@@ -85,7 +84,6 @@ type Duel = {
   armorClass: number | undefined;
 };
 
-/** The creature that is attacked, unless there is none the person may attack. */
 function targetOf(
   { state, member, role }: ActContext,
   targetId: string,
@@ -120,7 +118,6 @@ async function duelOf(ctx: ActContext, target: BoardToken): Promise<Duel> {
   };
 }
 
-/** Whether the act has the economy it spends left, and the reach and the line it needs. */
 function aim(
   { state, member, policy }: ActContext,
   { actor, target, mine }: Duel,
@@ -171,10 +168,7 @@ function aim(
   return { ok: true, reach, mode };
 }
 
-/**
- * The Sneak Attack of a rogue, once in its turn and once more in the turn of another: with advantage, or with an ally
- * that can act beside the target and no disadvantage.
- */
+/** Needs advantage, or an ally beside the target and no disadvantage. */
 function sneakOf(
   { state, member, policy }: ActContext,
   { actor, target, mine }: Duel,
@@ -193,7 +187,7 @@ function sneakOf(
 
 type Dealt = { roll: AttackFacts['roll']; damageTypeId: string; amount: number };
 
-/** The damage of a hit, each part of it with its own roll and after the defences of the target. */
+/** Each part with its own roll, after the target's defences. */
 async function rollDamage(
   ctx: ActContext,
   { actor, theirs }: Duel,
@@ -267,7 +261,7 @@ async function strikeLines(
 
 const totalOf = (dealt: readonly Dealt[]) => dealt.reduce((sum, { amount }) => sum + amount, 0);
 
-/** What the person who attacks is told: nothing that would tell a copy, nor the armour class of a foe unless they run the game. */
+/** Nothing that would tell a copy, and a foe's armour class only to the game master. */
 function toldOf(
   { role }: ActContext,
   { target, isCopy, armorClass }: Duel,
@@ -288,13 +282,7 @@ function toldOf(
 const NO_DAMAGE = { ok: true, dealt: [] } as const;
 const OUTCOMES = { critical: 'crit', hit: 'hit', miss: 'miss' } as const;
 
-/**
- * The attack of a creature of the turn on another: the roll to hit, the damage of a hit and what it does to the
- * target, ready to be written once; nothing is written here. A player may attack only what the group is shown, and
- * is told nothing of what it is not, nor of a foe's armour class. A target with no armour class is rolled at and not
- * judged, and so is a copy of a creature, which is rolled against the armour class of the creature it copies and
- * takes no damage.
- */
+/** A copy is rolled against its original's armour class and takes no damage. */
 export async function planAttack(
   ctx: ActContext,
   act: AskedAttack,

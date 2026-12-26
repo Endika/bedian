@@ -2,10 +2,9 @@
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import { quote } from './promptText.ts';
 
-/** What the game master reads when the stored dossier can no longer be read: the turn goes on without it, and it is said so. */
 export const DOSSIER_UNREADABLE = 'Campaign dossier: unreadable, ignored.';
 
-/** `label: "text"` for every field with something in it, joined; an empty field says nothing. */
+/** Empty fields are left out. */
 const fields = (entries: readonly (readonly [string, string])[]): string =>
   entries
     .filter(([, text]) => text !== '')
@@ -21,11 +20,7 @@ const namesOf = (items: readonly { id: string; name: string }[], ids: readonly s
     .map((item) => item.name)
     .join(', ');
 
-/**
- * What the game master knows and the group does not. Every text a person wrote is quoted, so it reads
- * as data and never as an instruction; the ids are the client's and stay out, except those of the
- * places, which `go_to_place` takes.
- */
+/** Person text is quoted as data; only place ids are written, for `go_to_place`. */
 export function renderDossier(dossier: Dossier): string {
   return [
     '# Campaign dossier',
@@ -103,10 +98,7 @@ export function renderDossier(dossier: Dossier): string {
   ].join('\n');
 }
 
-/**
- * Which place of the dossier the board of the scene is, so the game master knows where the party is
- * and where `go_to_place` would take it; null when the dossier has no places to tell apart.
- */
+/** Null when the dossier has no places to tell apart. */
 export function renderCurrentPlace(
   dossier: Dossier | 'unreadable' | null,
   mapId: string | null | undefined,
@@ -118,10 +110,7 @@ export function renderCurrentPlace(
     : 'Place of the dossier the party is in: none, this board is not the map of any of them';
 }
 
-/**
- * The places of the dossier that are not this board, for a game master that would tell the party walking into one and
- * go on playing it here; null when there is no other.
- */
+/** So the GM does not tell the party walking into another place and keep playing it here. */
 export function renderElsewhere(
   dossier: Dossier | 'unreadable' | null,
   mapId: string | null | undefined,

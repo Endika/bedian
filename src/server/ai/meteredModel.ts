@@ -8,20 +8,14 @@ export type MeteredModelDeps = {
   reserver: SpendReserver;
   clock: Clock;
   budget: BudgetLimits;
-  /** Defaults to the committed price list. */
   prices?: PriceTable;
-  /** Called with a short fixed code, never with text from a person or a model. */
+  /** Short fixed code, never text from a person or a model. */
   log(code: string): void;
-  /** What one call is expected to cost, in micro-USD: it is booked before the call is made. */
+  /** Booked before the call is made. */
   estimateMicrousd: number;
 };
 
-/**
- * The model under the spend caps of the game master. Each call books its estimate before it is made,
- * checking the caps and booking in one step, as a tool of the person who asked; a call that is
- * refused never reaches the model. Afterwards the booking is settled with what the call really cost.
- * A call that fails keeps its estimate, as the money may well have been spent.
- */
+/** Refused calls never reach the model; a failed one keeps its estimate, maybe spent. */
 export function createMeteredModel(
   deps: MeteredModelDeps,
   who: { userId: string; campaignId: string },

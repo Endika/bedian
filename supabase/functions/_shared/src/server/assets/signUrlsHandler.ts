@@ -7,20 +7,17 @@ export type SignError = 'invalid_request';
 export type SignReply =
   | {
       ok: true;
-      /** One URL for each file the person may see; the others are not mentioned. */
+      /** Files the person may not see are omitted. */
       urls: Record<string, string>;
       expiresAt: string;
     }
   | { ok: false; error: SignError };
 
 const HOUR_MS = 60 * 60 * 1000;
-/** Signed from the start of the hour for two hours: at any moment of the hour at least one is left. */
+/** Signed from the start of the hour for two hours, so at least one hour is always left. */
 const LIFETIME_SECONDS = 2 * 60 * 60;
 
-/**
- * Signs the reads of the files the person may see. The date of the signature is the start of the
- * hour, so the URL of a file is the same all that hour and the browser can keep it in its cache.
- */
+/** Signed at the start of the hour, so the URL stays the same and can be cached. */
 export function createSignUrlsHandler({
   store,
   storage,

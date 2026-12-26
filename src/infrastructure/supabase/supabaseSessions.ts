@@ -33,9 +33,9 @@ export type SupabaseSessionsApi = {
     fn: 'session_summary_edit',
     args: { p_campaign: string; p_number: number; p_summary: string; p_summary_gm: string },
   ): Reply<unknown>;
-  /** The `gm` function, which writes the summaries; the local bridge answers it when the app plays against it. */
+  /** The local bridge answers it when the app plays against it. */
   functions: { invoke(name: 'gm', options: { body: object }): Reply<unknown> };
-  /** Row level security decides who reads: the members. Only the granted columns, by name. */
+  /** Row level security: members only. Only granted columns, by name. */
   from(table: 'game_sessions'): {
     select(columns: typeof SESSION_COLUMNS): {
       eq(
@@ -62,7 +62,7 @@ function errorOf(error: unknown): SessionError {
   return isObject(error) && error.code === '22023' ? 'invalid' : 'unknown';
 }
 
-/** Only the two fields are read: the server may say more in a later version. */
+/** Extra fields are ignored: the server may say more later. */
 const changeOf: Parser<SessionChange> = (value) => {
   if (!isObject(value)) throw new Mismatch();
   return { changed: boolean(value.changed), session: nullable(sessionOf)(value.session) };
@@ -78,13 +78,13 @@ const status = literal<SummaryStatus>(
   'open',
 );
 
-/** Only the status is read: the server may say more in a later version. */
+/** Extra fields are ignored: the server may say more later. */
 const statusOf: Parser<SummaryStatus> = (value) => {
   if (!isObject(value)) throw new Mismatch();
   return status(value.status);
 };
 
-/** The sessions of a table over the database: read through the granted columns, changed through functions that only its game master may call. */
+/** Changes go through functions only the game master may call. */
 export function createSupabaseSessions(api: SupabaseSessionsApi): SessionGateway {
   const guarded = async <T>(run: () => Promise<SessionResult<T>>): Promise<SessionResult<T>> => {
     try {

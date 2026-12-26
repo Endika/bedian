@@ -6,9 +6,9 @@ export type AwsCredentials = {
 
 export type SignedRequest = {
   method: 'GET' | 'POST';
-  /** The full URL as it is sent, with its path already percent-encoded and no query. */
+  /** Path already percent-encoded, no query. */
   url: string;
-  /** Headers to send and sign besides `host`, with lowercase names. */
+  /** Lowercase names; `host` is added. */
   headers: Record<string, string>;
   body: string;
   region: string;
@@ -20,14 +20,12 @@ export type SignedRequest = {
 export const ALGORITHM = 'AWS4-HMAC-SHA256';
 const encoder = new TextEncoder();
 
-/** RFC 3986 encoding as AWS wants it: every byte but the unreserved ones becomes `%XX`. */
 export const uriEncode = (value: string): string =>
   encodeURIComponent(value).replace(
     /[!'()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 
-/** The timestamp as `YYYYMMDDTHHMMSSZ`. */
 export const amzDate = (at: Date): string => at.toISOString().replace(/[-:]|\.\d{3}/g, '');
 
 const toHex = (bytes: ArrayBuffer): string =>
@@ -48,7 +46,6 @@ async function hmac(key: ArrayBuffer | string, message: string): Promise<ArrayBu
   return crypto.subtle.sign('HMAC', imported, encoder.encode(message));
 }
 
-/** The hex signature of a string to sign, with the key derived from the secret, day, region and service. */
 export async function signString(
   stringToSign: string,
   secretAccessKey: string,
@@ -59,10 +56,7 @@ export async function signString(
   return toHex(await hmac(key, stringToSign));
 }
 
-/**
- * The headers to send for a request signed with AWS Signature Version 4 in its `Authorization`
- * header. The path is encoded a second time in the canonical request, as every service but S3 does.
- */
+/** The path is encoded a second time in the canonical request, as every service but S3 does. */
 export async function signHeaders(request: SignedRequest): Promise<Record<string, string>> {
   const { host, pathname } = new URL(request.url);
   const iso = amzDate(request.at);

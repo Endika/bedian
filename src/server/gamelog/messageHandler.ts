@@ -12,11 +12,7 @@ export type MessageHandlerDeps = {
   sessions: SessionResumer;
 };
 
-/**
- * Writes what a member says at the table. The author is the person the token belongs to, the message
- * is for the whole table, and an out of character comment is stored as such so that nothing takes
- * it for an action; anything else said is playing on, and may open the next session first. The same `requestKey` always gives back the first event.
- */
+/** The server sets the author; `requestKey` makes it idempotent. */
 export function createMessageHandler({ store, membership, sessions }: MessageHandlerDeps) {
   return async (userId: string, body: unknown): Promise<MessageReply> => {
     const request = parseMessageBody(body);

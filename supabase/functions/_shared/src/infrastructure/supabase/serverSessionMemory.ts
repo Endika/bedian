@@ -3,9 +3,9 @@ import type { SessionSummary } from '../../application/ai/renderTurns.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-/** What the group was told of a session. The only column a companion ever asks for. */
+/** The only columns a companion ever asks for. */
 const GROUP_COLUMNS = 'number, summary';
-/** What the game master is told: its own summary, the group's for a session that has only that one, or the notes taken while it was played. */
+/** The GM's summary, the group's if that is all there is, or the session's notes. */
 const GM_COLUMNS = 'number, ended_at, summary, summary_gm, session_notes(text)';
 
 type GroupRow = { number: number; summary: string | null };
@@ -25,11 +25,7 @@ type Chain<Row> = {
   ): Newest<Row> & { eq(column: 'summary_state', value: 'ready'): Newest<Row> };
 };
 
-/**
- * The slice of a service-role Supabase client that reads the summaries of the sessions. It bypasses row
- * level security, so it must only ever be built inside a server host, never in the browser bundle. The two
- * readers ask for different columns: the group's never names `summary_gm` nor the notes.
- */
+/** Bypasses row level security: server only, never in the browser bundle. */
 export type SessionMemoryApi = {
   from(table: 'game_sessions'): {
     select(columns: typeof GROUP_COLUMNS): Chain<GroupRow>;
@@ -37,13 +33,13 @@ export type SessionMemoryApi = {
   };
 };
 
-/** The newest sessions that are looked at; the budget of the context decides how many of them are shown. */
+/** The context budget decides how many are shown. */
 export const MEMORY_SESSIONS = 10;
 
 export type SessionMemory = {
-  /** The summaries for the group, oldest first, of the sessions whose summary is ready. */
+  /** Oldest first, ready ones only. */
   group(campaignId: string): Promise<SessionSummary[]>;
-  /** The summaries for the game master, oldest first, and the notes of a session that has none yet. */
+  /** Oldest first, with notes for a session with no summary yet. */
   gm(campaignId: string): Promise<SessionSummary[]>;
 };
 

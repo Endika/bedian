@@ -16,11 +16,7 @@ export type BarsHandlerDeps = {
   roles: CampaignRoles;
 };
 
-/**
- * Sets the bars of a token, for the game master of its campaign or the person who carries it (see
- * `controlledToken` for who may ask). Asking for the bars it has writes nothing and keeps the version. The
- * answer holds the tokens as the person may read them: the bars of the others only where shown to the table.
- */
+/** A player is sent others' bars only where they are shown to the table. */
 export function createBarsHandler({ store, roles }: BarsHandlerDeps) {
   return async (userId: string, body: unknown): Promise<BarsReply> => {
     const request = parseBarsBody(body);

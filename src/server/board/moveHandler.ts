@@ -53,19 +53,14 @@ export type MoveReply =
   | { ok: false; error: Exclude<MoveError, 'move_refused'> }
   | { ok: false; error: 'move_refused'; reason: MoveReason; step: number };
 
-/**
- * Where a walk ended short of the cell it was asked to reach, and why when everybody at the table saw why: a trap that went
- * off, or the attack of a creature that dropped the walker. A walk that ends short for any other reason has no `why`, so a trap
- * nobody has found is not told by the walk that went around it.
- */
+/** No `why` for anything else, so a walk around an unfound trap does not reveal it. */
 export type Stopped = { x: number; y: number; why: 'trap' | 'attack' | null };
 
-/** What the core of a move adds to the answer: what the token noticed on the way, found or not, and where it stopped. Never sent to a browser. */
+/** For callers of the core; never sent to a browser. */
 export type MoveOutcome =
   | (Extract<MoveReply, { ok: true }> & {
       noticed: ZoneNotice[];
       stopped: Stopped | null;
-      /** The lines of the attacks the walk provoked. */
       provoked: MoveAttack['events'];
     })
   | Extract<MoveReply, { ok: false }>;
@@ -75,11 +70,11 @@ export type MoveHandlerDeps = {
   roles: CampaignRoles;
   movementFor: ByProfile<MovementPolicy>;
   visionFor: ByProfile<VisionPolicy>;
-  /** Where a token stands in the combat of its board; without it a move never meets one. */
+  /** Without it a move never meets a combat. */
   turns?: CombatTurns;
   /** Without it a move notices nothing. */
   notice?: NoticeDeps;
-  /** What a walk in the turn of a combat provokes in the creatures that see it; without it a walk provokes nothing. */
+  /** Without it a walk provokes nothing. */
   reactions?: WalkReactions;
   /** Without it no trap goes off and no trigger warns. */
   traps?: TrapDeps;
@@ -97,12 +92,10 @@ const MOVE_ERRORS = { ...WRITE_ERRORS, turn_moved: 'turn_moved' } as const satis
 
 const NO_REACTION = { ok: true, walk: null } as const satisfies WalkReply;
 
-/** Who moves what: the board as it was read, the token, and the person who asks. */
 type Mover = { board: LoadedBoard; role: BoardRole; token: BoardToken; userId: string };
 type Policies = { movement: MovementPolicy; vision: VisionPolicy };
 type TurnOfToken = Extract<TurnStanding, { kind: 'turn' }>;
 
-/** How a walk ends: where, after which cells and at what cost, and what is written with it. */
 type Ending = {
   end: Cell;
   cells: readonly Cell[];
@@ -114,7 +107,6 @@ type Ending = {
 const refused = (reason: MoveReason, step = 0) =>
   ({ ok: false, error: 'move_refused', reason, step }) as const;
 
-/** Why the game master cannot put `token` on `end`, or null when it can stand there. */
 function refusalToStand({ map, tokens }: LoadedBoard, token: BoardToken, end: Cell) {
   const others = tokens.filter(({ id }) => id !== token.id);
   const refusal = refusalToPlace(map, others, token.size, end);
@@ -122,7 +114,6 @@ function refusalToStand({ map, tokens }: LoadedBoard, token: BoardToken, end: Ce
   return openGroundOf(map)(token.size, end.x, end.y) ? null : 'impassable_terrain';
 }
 
-/** What walking `path` comes to for the token of `mover`, with only `tokens` on the board. */
 const judgeWalk =
   ({ board, token }: Mover, movement: MovementPolicy, remainingFeet: number) =>
   (tokens: readonly BoardToken[], path: readonly Cell[]) =>
@@ -147,53 +138,8 @@ const spendOf = (turn: TurnOfToken, feet: number, walk: WalkReaction | null): Mo
 });
 
 /**
- * Moves a token for a signed-in person. The server loads the whole map, with its secret doors, and
- * decides alone: nothing about the path, the cost or the place of the token is taken from the client
- * but the cells it wants to walk. A player moves only their own token, and one they are shown, on the
- * active board of the campaign; a copy is never theirs to move, and they are told what they are told
- * for a token that is not theirs.
- *
- * A player's move is first judged with only the tokens they are shown, so that no reason to refuse
- * it can come from one they cannot see. If the path is free that way but not with every token, the
- * answer is `move_blocked`, with no reason and no step, and nothing says what is in the way.
- *
- * The game master may ask for a free move (`free`): the token is put on the last cell of the path, with
- * no walk, no cost and no walls in the way, to mend a token that stands where it cannot move from. The cell
- * must still lie on the map, be free of other tokens and be ground a creature can stand on (`openGroundOf`);
- * a player who asks is told `forbidden`, and nothing is changed.
- *
- * In a combat, a token of its order walks only in its own turn and no further than it has left of it: what
- * its speed gives, plus a dash for each Dash action, less what it has walked, and the feet of the move are
- * taken from the turn with the move. A token on the ground does not walk until it has stood up. A player
- * is refused out of turn (`not_your_turn`), or when their token is not in the order, and told nothing of whose
- * turn it is. The game master moves any token out of its turn at the cost of nothing, within its speed: a forced
- * move. If the turn moves between the look and the write, nothing is written (`turn_moved`).
- *
- * A token that walks in its own turn out of the reach of a hostile creature that can react provokes an attack of it,
- * and the attacks are worked out before the write (`reactions`) and written with the move, all or nothing. A token
- * that falls stays on the cell where it was hit, and only the feet it walked until there are taken from the turn. `key`
- * is the one of the step of the AI that asks for the move: the dice of the attacks hang from it, so that a step that is
- * tried again meets the same ones. The answer says nothing of the attacks: the record does, as it does of any.
- *
- * After the move the party's sight is worked out again and saved with it, and the answer holds
- * the tokens the person is shown after it.
- *
- * A token of the party that is no copy also notices what the map hides along its path, the cell it
- * leaves included, as the map and the tokens stood before the move; what it noticed is written with
- * the move (`ZoneMark`) and answered by the core to its callers, and the answer to a browser says
- * nothing of it. Whatever the map hides, a move of such a token reads the sheet and the marks, so the
- * time of the answer says nothing of it; if that read fails the token just moves, and notices nothing
- * this time (a low score worked out without the sheet would be written as a failed check).
- *
- * A secret door that touches a `secret` zone the token found becomes a plain door for everyone, written
- * with the move and the marks, with the sight worked out on the map that holds it: the walk itself was
- * judged with the door shut, as a wall, so no step of it goes through the door. A find that touches no
- * secret door writes and answers as one that finds nothing; the find of a door is public by design, and
- * the version of the board moves for it.
- *
- * A hidden token with a difficulty (`noticeDc`) is noticed as a zone of the map is, and what the token made of it is written as
- * a mark of the zone that has its id; nothing of it is in the answer to a caller, which holds only the zones of the map, and a
- * token that is not noticed leaves the move answered, versioned and written as if there were none.
+ * Only the cells come from the client. No refusal may reveal unseen tokens or whose turn it is, and
+ * timing tells nothing of hidden things. Attacks are written with the move; `key` seeds their dice.
  */
 export function createMoveCore({
   store,
@@ -208,7 +154,6 @@ export function createMoveCore({
   const noticing = createNoticing(store, notice);
   const trapsAlong = traps && createWalkTraps(traps);
 
-  /** Writes the token where its walk ends, with the sight that follows from it, and answers with what the person is shown. */
   async function save(
     { board, role, token, userId }: Mover,
     vision: VisionPolicy,
@@ -255,10 +200,7 @@ export function createMoveCore({
     return refusal ? refused(refusal) : save(mover, vision, { end, cells: [end], cost: 0 });
   }
 
-  /**
-   * The turn the walk is taken from, or null when it is taken from none, and the feet it may take, unless the token may
-   * not walk now. With no combat on the board nothing hurries the game master, who takes a token as far as the story goes.
-   */
+  /** Null when no turn is paid from; with no combat the game master moves freely. */
   async function turnFor({
     board,
     role,
@@ -297,7 +239,7 @@ export function createMoveCore({
     if (!shown.ok) return refused(shown.error.reason, shown.error.step);
     if (!judge(board.tokens, path).ok) return { ok: false, error: 'move_blocked' };
 
-    /** Where a walker stops after `steps` cells: the last of them it may stand on (it may have crossed a friend), else where it was. */
+    /** It may have crossed a friend it cannot stand on. */
     const stoppedAt = (steps: number) => {
       for (let count = steps; ; count -= 1) {
         const cells = path.slice(0, count);
@@ -358,7 +300,7 @@ export function createMoveCore({
   };
 }
 
-/** The core of a move as the browser and the tools read it: without what the token noticed, with exactly the keys it always had. */
+/** Drops what the token noticed, so it never reaches a browser. */
 export function createMoveHandler(deps: MoveHandlerDeps) {
   const core = createMoveCore(deps);
   return async (userId: string, body: unknown, key?: string): Promise<MoveReply> => {

@@ -3,7 +3,6 @@ import { MAX_SESSION_NUMBER } from '../../domain/campaign/sessionRequest.ts';
 import { boolean, fields, optional, reader, whole } from '../../domain/shared/schema.ts';
 import { uuid } from '../body.ts';
 
-/** `retry` asks for a failed summary to be tried again. */
 export const parseSummaryBody = reader(
   fields({
     campaignId: uuid,

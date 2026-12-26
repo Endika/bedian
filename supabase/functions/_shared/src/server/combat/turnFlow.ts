@@ -21,7 +21,6 @@ import { idsFromKey } from './uuidFromKey.ts';
 
 export type FlowFailure = 'rate_limited' | 'conflict' | 'unavailable';
 
-/** Where the combat stands when a pass of turns is over: still on, with the turn that follows, or ended. */
 export type FlowReply =
   | { ok: true; ended: false; round: number; position: number }
   | { ok: true; ended: true }
@@ -32,18 +31,16 @@ export type TurnFlowDeps = {
   combats: CombatStore;
   roller: CombatRoller;
   sha256: Sha256;
-  /** What the spells that are kept up do as a turn begins or ends. */
   lasting: LastingEffects;
-  /** The most turns one request passes; the number of slots plus one, which is more than a lap needs. */
+  /** Slots plus one, more than a lap needs. */
   passLimit?: number;
 };
 
-/** Who is acting and for whom: the person whose request this is, and the rules the campaign plays by. */
 export type FlowContext = {
   actor: EventActor;
   campaign: CombatCampaign;
   policy: CombatPolicy;
-  /** The ids that tie the two lines of one thing together; the same ones every time the request is made. */
+  /** Tie the two lines of one thing; the same on every retry. */
   nextId: () => Promise<string>;
 };
 
@@ -54,7 +51,6 @@ type Arrival =
 
 const ENDED: FlowReply = { ok: true, ended: true };
 
-/** The turn the combat is on. */
 export const turnOf = ({ combat }: State): FlowReply => ({
   ok: true,
   ended: false,
@@ -62,14 +58,10 @@ export const turnOf = ({ combat }: State): FlowReply => ({
   position: combat.position,
 });
 
-/** The most a death save is tried again when the board moved under it. */
+/** When the board moved under it. */
 const SAVE_ATTEMPTS = 2;
 
-/**
- * The turns of a combat: passing them on and settling the ones that begin with a roll. A character that is dying rolls
- * its death save as its turn begins, and that save is made on its own, with keys that come from the combat, the round
- * and the character and not from the request, so a request that fell half way and is made again never rolls twice.
- */
+/** Keys do not come from the request, so a retry never rolls twice. */
 export function createTurnFlow({
   store,
   combats,
@@ -84,7 +76,7 @@ export function createTurnFlow({
     return combat && board ? { combat, board } : null;
   }
 
-  /** Where the turn stands now, after someone else may have moved it. */
+  /** After someone else may have moved it. */
   async function standing(campaignId: string): Promise<FlowReply> {
     const state = await stateOf(campaignId);
     return state ? turnOf(state) : ENDED;
@@ -101,7 +93,7 @@ export function createTurnFlow({
     return ENDED;
   }
 
-  /** The death save of one dying character, made once whatever happens to the request. */
+  /** Made once, whatever happens to the request. */
   async function deathSave(
     ctx: FlowContext,
     combat: StoredCombat,
@@ -166,10 +158,7 @@ export function createTurnFlow({
     return { ok: false, error: 'unavailable' };
   }
 
-  /**
-   * Arrives at the slot the turn is on: its dying characters roll their saves. One that fell this very round did so in
-   * its own turn, to an attack its walk provoked, and its first save is the one of its next turn.
-   */
+  /** One that fell this round did so on its own turn: it first saves next turn. */
   async function arrive(ctx: FlowContext, state: State): Promise<Arrival> {
     const slot = currentSlot(state.combat, state.board);
     const fell = new Set(
@@ -194,7 +183,6 @@ export function createTurnFlow({
     };
   }
 
-  /** Lets the spells that are kept up act on the creatures of the slot whose turn begins or ends, and says how the combat is left. */
   async function endure(
     ctx: FlowContext,
     state: State,
@@ -210,7 +198,6 @@ export function createTurnFlow({
     return fresh ? { ok: true, state: fresh } : { ok: false, reply: ENDED };
   }
 
-  /** Moves the turn to `stop`, with the lines of the new round and of the turn it begins. */
   async function passTo(ctx: FlowContext, { combat }: State, stop: Stop) {
     const events = [
       ...(stop.round > combat.round
@@ -234,12 +221,7 @@ export function createTurnFlow({
     });
   }
 
-  /**
-   * Settles the turn the combat is on and, when `passIfActs`, passes it on if its slot can act; then keeps passing
-   * turns until a slot that can act has one. The spells that are kept up act as a turn ends and as the next begins. A
-   * character that revives on its save keeps its turn. The combat ends when no foe is left standing. The passes are bounded: a request that stops at the limit leaves the turn where it
-   * got to, and the next one goes on from there.
-   */
+  /** Passes are bounded; the next request goes on from there. */
   async function run(ctx: FlowContext, first: State, passIfActs: boolean): Promise<FlowReply> {
     const arrival = await arrive(ctx, first);
     if (!arrival.ok) return arrival.reply;

@@ -5,7 +5,6 @@ type Fields = Readonly<Record<string, unknown>>;
 
 const fieldsOf = (value: unknown): Fields => (isObject(value) ? value : {});
 
-/** The body of the answer of a function, with no fields when there is none to read or it is not JSON. */
 async function bodyOf(context: Fields): Promise<Fields> {
   try {
     return fieldsOf(await (context as { json(): Promise<unknown> }).json());
@@ -14,7 +13,6 @@ async function bodyOf(context: Fields): Promise<Fields> {
   }
 }
 
-/** Why a call to an Edge Function failed: it never arrived, or what the client says of it and what the function answered. */
 export async function functionFailure(
   error: unknown,
 ): Promise<'network' | { name: unknown; status: unknown; body: Fields }> {
@@ -28,26 +26,19 @@ export async function functionFailure(
   };
 }
 
-/** What the local bridge adapter throws up when nothing listens where the bridge should be. */
 export const BRIDGE_UNREACHABLE = 'BridgeUnreachableError';
 
-/** The statuses of a gateway that has no function behind it: the function is down, not it that failed. */
+/** The gateway has no function behind it: the function is down, not failing. */
 const GATEWAY_DOWN: readonly number[] = [502, 503, 504];
 
 const SCOPES: readonly BudgetScope[] = ['daily', 'monthly'];
 
-/** The codes that a function may answer with, one by one, so that the compiler asks for any that is missing. */
+/** Listed one by one, so the compiler asks for any missing. */
 export const codesOf = <E extends string>(
   codes: Readonly<Record<Exclude<E, 'network' | 'unknown'>, true>>,
 ): readonly E[] => Object.keys(codes) as E[];
 
-/**
- * Reads the short code an Edge Function answers with. A code that is not in `codes`, or any code
- * when there are none, is `unknown`, unless a gateway that has no function behind it answered, which is
- * `unavailable` when `codes` has it. A request that never reached the function is `network`, or
- * `bridge_down` when the local bridge adapter says nothing listens: what the function says besides its
- * code is never read.
- */
+/** Only the code is read from the answer, nothing else the function says. */
 export async function mapFunctionError<E extends string = never>(
   error: unknown,
   codes?: readonly E[],
@@ -55,7 +46,6 @@ export async function mapFunctionError<E extends string = never>(
   return (await mapFunctionFailure(error, codes)).error;
 }
 
-/** Like `mapFunctionError`, and with the spend cap the function says it hit, when it says one. */
 export async function mapFunctionFailure<E extends string = never>(
   error: unknown,
   codes?: readonly E[],

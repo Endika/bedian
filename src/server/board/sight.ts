@@ -22,7 +22,7 @@ const partyVisibility = (map: GridMap, tokens: readonly BoardToken[], vision: Vi
     vision,
   );
 
-/** The cells the party makes out at this moment, by their number in a line of the record (`cellCode`); on a map with no fog, all of them. */
+/** As `cellCode` numbers; every cell on a map with no fog. */
 export function cellsSeenNow(
   map: GridMap,
   tokens: readonly BoardToken[],
@@ -39,13 +39,7 @@ export function cellsSeenNow(
   );
 }
 
-/**
- * What the party sees with the tokens where they are: the whole party looks as one, from the light
- * of the whole map (real secret doors included), and only foes, neutrals and townsfolk are seen or unseen;
- * the party and the scenery keep their flag. Returns the tokens with `visibleToParty` as it now stands
- * and the sight to record. Each looks with the darkvision its token carries, and with the near sight
- * every creature has. A copy of a token looks at nothing, so it neither clears the fog nor shows a foe.
- */
+/** The party looks as one; copies look at nothing. */
 export function observe(
   map: GridMap,
   tokens: readonly BoardToken[],

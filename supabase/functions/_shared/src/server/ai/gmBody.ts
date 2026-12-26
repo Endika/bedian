@@ -5,7 +5,7 @@ import { uuid, written } from '../body.ts';
 
 export { MAX_INPUT_LENGTH };
 
-/** `input` is what the person said or did to prompt the turn, or null for a turn that just goes on. */
+/** `input` is null for a turn that just goes on. */
 export const parseGmBody = reader(
   fields({ campaignId: uuid, boardId: uuid, input: orNone(written(MAX_INPUT_LENGTH)) }),
 );

@@ -34,18 +34,10 @@ export type GatherHandlerDeps = {
   tables: CampaignTables;
   bestiary: Bestiary;
   visionFor: ByProfile<VisionPolicy>;
-  /** The id of a token that is new. */
   newId(): string;
 };
 
-/**
- * Brings to a board, for the game master of its campaign, the characters cast in the seats of the
- * campaign that stand on none of its boards, so that a table that has just begun finds its party on the
- * first map. Where the AI is the game master a player may bring their own, which nobody else would. They arrive as a
- * transfer's party does (`planArrivalOn`), beside the party if it is there or else at the entrance of the map, on
- * ground to stand on and clear of every token there, and are made as a place-many makes them
- * (`makeNewTokens`): all of them or none, with one move of the version, which must be the one sent.
- */
+/** Where the AI is game master, a player may bring their own. */
 export function createGatherHandler({
   store,
   roles,

@@ -1,16 +1,14 @@
 import type { NarrationBlock, ToolCall } from './gmPorts';
 
-/** What the copilot proposed for a table, before anyone but the gm has seen it. */
+/** Seen by nobody but the gm yet. */
 export type NewProposal = {
   campaignId: string;
   boardId: string;
-  /** The gm who asked for it. */
   requestedBy: string;
-  /** What the gm said or did to prompt the proposal. */
   input: string | null;
   blocks: readonly NarrationBlock[];
   calls: readonly ToolCall[];
-  /** The names of the tokens the proposal mentions (who speaks, who moves), by id. */
+  /** By token id. */
   names: Readonly<Record<string, string>>;
 };
 
@@ -23,14 +21,11 @@ export type StoredProposal = {
 };
 
 export type ProposalStore = {
-  /** Keeps a proposal and discards the one that was waiting. */
+  /** Also discards the one that was waiting. */
   create(proposal: NewProposal): Promise<{ ok: true; id: string } | { ok: false }>;
-  /** The proposal of the campaign that is still waiting, or null for one that is decided, of another table or missing. */
+  /** Null unless it is still waiting at this table. */
   loadPending(id: string, campaignId: string): Promise<StoredProposal | null>;
-  /**
-   * Approves a waiting proposal and publishes `blocks` to the table in one step. False if it is no
-   * longer waiting or the person is no gm of its table, in which case nothing is published.
-   */
+  /** False, publishing nothing, if no longer waiting or the person is not its gm. */
   approve(
     id: string,
     userId: string,

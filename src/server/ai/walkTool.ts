@@ -5,21 +5,16 @@ import { createMoveTool, type MoveToolDeps } from './moveTool';
 import { fail, succeed, type ToolContext, type ToolResult, type ToolRunner } from './toolResult';
 import type { ToolTargets } from './toolTargets';
 
-/** Whether a walk left the token where it was sent. */
 const isThere = (walked: ToolResult): boolean =>
   walked.ok ? walked.data.stopped !== true : walked.code === 'already_there';
 
 const ONE_BY_ONE =
   'in a combat each one walks in its own turn: send the call again with no "withIds"';
 
-/** Walks a token, alone or with others along, and tells whom the party comes to see. */
 export function createWalkTool(deps: MoveToolDeps, { boardOf, onToken }: ToolTargets): ToolRunner {
   const walk = createMoveTool(deps);
 
-  /**
-   * Walks the token of the call and then, one after another, those of `withIds` to its side, or behind one that has
-   * come when there is no room left there. Nobody follows one that was stopped on the way.
-   */
+  /** Nobody follows one that was stopped on the way. */
   async function walkTogether(
     context: ToolContext,
     call: ToolCall,
@@ -63,7 +58,7 @@ export function createWalkTool(deps: MoveToolDeps, { boardOf, onToken }: ToolTar
     });
   }
 
-  /** Moves a token and tells whom the party sees because of it, whom the scene the model read does not list. */
+  /** Reports who the party now sees, whom the scene the model read does not list. */
   return onToken(async (context, call, board, token) => {
     const before = new Set(board.tokens.filter(isShownToPlayers).map(({ id }) => id));
     const moved = await walkTogether(context, call, board, token);

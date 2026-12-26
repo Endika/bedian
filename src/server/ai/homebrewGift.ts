@@ -5,7 +5,6 @@ import type { ByProfile } from '../ByProfile';
 import type { ToolCall } from './gmPorts';
 import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
 
-/** Who an item is made for. */
 export type GiftRecipient = {
   readonly name: string;
   readonly level: number;
@@ -14,9 +13,9 @@ export type GiftRecipient = {
 };
 
 export type GiftStore = {
-  /** A character that plays in the campaign, or null. */
+  /** Null if no such character plays in the campaign. */
   recipient(campaignId: string, characterId: string): Promise<GiftRecipient | null>;
-  /** Leaves the item for the owner of the character, accepted at the table; the same item twice is one gift. */
+  /** Left for the character's owner to accept; the same item twice is one gift. */
   give(
     campaignId: string,
     characterId: string,
@@ -24,7 +23,6 @@ export type GiftStore = {
   ): Promise<'given' | 'too_many_gifts'>;
 };
 
-/** Reads the item a call asks to make, or says why there is none. */
 export type ReadHomebrewCall = (
   args: ToolCall['args'],
   profile: RuleProfile,
@@ -49,7 +47,6 @@ export type GiveHomebrew = (
   itemId: string,
 ) => Promise<ToolResult>;
 
-/** Makes the item a call of the game master describes and leaves it for the player to take from their sheet. */
 export const createHomebrewGift =
   (deps: HomebrewGiftDeps): GiveHomebrew =>
   async ({ campaignId }, call, itemId) => {

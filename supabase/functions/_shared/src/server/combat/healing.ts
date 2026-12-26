@@ -6,12 +6,11 @@ import { vitalOf } from './standing.ts';
 
 export type Healed = {
   change: TokenChange;
-  /** The sheet that holds the hit points, for the token of a character. */
   sheet: SheetChange | null;
   gained: number;
 };
 
-/** What `amount` of healing does to a token that counts hit points; a character that was down wakes up and stops rolling death saves. */
+/** A downed character wakes and stops rolling death saves. */
 export function healed(policy: CombatPolicy, token: BoardToken, amount: number): Healed {
   const before = vitalOf(token);
   const { hitPoints } = policy.onHeal(before, amount, token.hpMax as number);

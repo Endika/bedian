@@ -6,17 +6,15 @@ import type { CombatPolicy, Defences, VitalStatus } from '../../domain/mechanics
 import type { Fighter, SheetChange, TokenChange } from './ports';
 import { vitalOf } from './standing';
 
-/** What a creature is left in after the damage, which only a creature that was up falls to. */
+/** Only a creature that was up falls. */
 export type Fall = 'down' | 'dying' | 'dead';
 
 export type Hurt = {
   token: TokenChange;
-  /** The sheet that holds the hit points, for the token of a character. */
   sheet: SheetChange | null;
   fell: Fall | null;
-  /** Whether a character that was on its feet is now unconscious. */
   fainted: boolean;
-  /** Set when it would have dropped and its species kept it at 1. */
+  /** It would have dropped, but its species kept it at 1. */
   endured?: true;
 };
 
@@ -26,13 +24,7 @@ const FALLS: Readonly<Partial<Record<VitalStatus, Fall>>> = {
   dead: 'dead',
 };
 
-/**
- * What `amount` of damage does to a token that counts hit points: temporary points first, then the rest, and for a
- * character the death saves it fails or the death it dies of. Hit points are kept on the sheet for a character and
- * on the token for any other creature, and the token of a character keeps a copy. A character that drops from its feet
- * is unconscious, unless it endures and is left at 1; a creature that was already at 0 falls no further, but a character
- * still fails a death save.
- */
+/** A character falls unconscious unless it endures; damage at 0 costs a death save. */
 export function hurt(
   policy: CombatPolicy,
   token: BoardToken,
@@ -94,7 +86,7 @@ export function hurt(
 
 const NO_DEFENCES: Defences = { immunities: [], resistances: [], vulnerabilities: [] };
 
-/** What `fighter` loses of `total` damage of a type once its defences have told. */
+/** After defences. */
 export const lostBy = (
   policy: CombatPolicy,
   { defences = NO_DEFENCES }: Fighter,
@@ -102,7 +94,7 @@ export const lostBy = (
   total: number,
 ): number => policy.afterDefences(total, damageTypeId, defences);
 
-/** What `amount` of damage does to the token of `fighter`, or null when it does none or the token counts no hit points. */
+/** Null when it does none or the token counts no hit points. */
 export const harmTo = (
   policy: CombatPolicy,
   token: BoardToken,

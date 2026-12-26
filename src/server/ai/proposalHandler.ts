@@ -17,28 +17,19 @@ export type ProposalHandlerDeps<Tool extends { name: string }> = {
   validateNarration(raw: unknown, speakerIds: readonly string[]): NarrationVerdict;
   validateToolCall(call: RawToolCall, catalogue: readonly Tool[]): ToolCallVerdict;
   run: ToolRunner;
-  /** Settles the first turn of a combat that the approved calls began. */
   combat: Pick<AiCombat, 'settle'>;
-  /** Walks the townsfolk of a board; it throws when it cannot. */
+  /** Throws when it cannot. */
   walkAmbient(boardId: string): Promise<void>;
-  /** Whether the campaign is in a combat, where nobody walks. */
+  /** Nobody walks during a combat. */
   fighting(campaignId: string): Promise<boolean>;
-  /** Called with a short fixed code, never with text from a person or a model. */
+  /** Short fixed code, never text from a person or a model. */
   log(code: string): void;
 };
 
 const sameBlocks = (a: readonly NarrationBlock[], b: readonly NarrationBlock[]) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/**
- * The gm approves what the copilot proposed. The text may come back corrected, block by block: the
- * speakers and the kinds stay as proposed, and a block may be removed. The proposal is claimed and its narration published in
- * one step, so a second approval finds nothing, and only then are its tool calls run, through the
- * same use cases as any call of the game master, which decide again whether each one is allowed. The
- * townsfolk walk when the proposal is approved, never when it is made, before its calls run and not in a
- * combat; a proposal that is discarded moves nobody. A table can do without the walk, so a failure is logged
- * and the approval goes on. Anyone but a gm of the campaign, and any proposal that is not waiting there, gets `not_found`.
- */
+/** Claimed and published in one step, so a second approval cannot run the calls twice. */
 export function createProposalHandler<Tool extends { name: string }>(
   deps: ProposalHandlerDeps<Tool>,
 ) {

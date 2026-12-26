@@ -12,7 +12,7 @@ const NAMES = {
   bucket: 'R2_BUCKET',
 } as const;
 
-/** Reads the R2 secrets, or throws naming the first variable that is missing and never a value. */
+/** Errors name the variable, never a value. */
 export function readR2Env(get: (name: string) => string | undefined): R2Env {
   const env = {} as R2Env;
   for (const [field, name] of Object.entries(NAMES) as [keyof R2Env, string][]) {

@@ -7,7 +7,7 @@ export type FunctionEnv = {
 
 const DEFAULT_ORIGIN = 'https://endika.github.io';
 
-/** The first key of `SUPABASE_PUBLISHABLE_KEYS`, a JSON object or list; undefined if it is not usable. */
+/** A JSON object or list; undefined if not usable. */
 function firstPublishableKey(json: string | undefined): string | undefined {
   let first: unknown;
   try {
@@ -18,7 +18,7 @@ function firstPublishableKey(json: string | undefined): string | undefined {
   return typeof first === 'string' ? first : undefined;
 }
 
-/** Reads what the function needs from the environment, or throws a message without any value in it. */
+/** Errors carry no values. */
 export function readFunctionEnv(get: (name: string) => string | undefined): FunctionEnv {
   const url = get('SUPABASE_URL');
   const anonKey = get('SUPABASE_ANON_KEY') || firstPublishableKey(get('SUPABASE_PUBLISHABLE_KEYS'));

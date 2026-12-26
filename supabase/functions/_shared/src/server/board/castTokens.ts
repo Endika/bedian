@@ -2,7 +2,6 @@
 import { isCastToken, type NewToken, type WantedToken } from './boardBody.ts';
 import type { CastCharacter, CastRoster, LoadedBoard } from './ports.ts';
 
-/** A token ready to be made: the character behind it, if any, and what it sees in the dark. */
 export type ReadyToken = NewToken & {
   characterId: string | null;
   darkvisionFeet: number;
@@ -41,14 +40,7 @@ const fromCharacter = (
   defaultPortrait,
 });
 
-/**
- * The tokens a game master asks for, as the table makes them. One made from a character takes its
- * name, size, speed and darkvision from the sheet, which only the server reads, and is carried by the
- * person in the seat the character is cast in (the game master for a seat of the AI, so that
- * its companion has a token of the party). The character must be cast at this table and must not
- * be on the board yet (its copies do not count), except in a token that a cut is taking away
- * (`ignoring`). Whatever the game master sent besides the character and the cell is not read.
- */
+/** Sheet values are read only by the server; nothing else the client sends is used. */
 export async function readyTokens(
   board: LoadedBoard,
   roster: CastRoster,

@@ -25,10 +25,7 @@ async function respond(outgoing: ServerResponse, response: Response): Promise<vo
   outgoing.end(Buffer.from(await response.arrayBuffer()));
 }
 
-/**
- * Serves a web-standard handler on the loopback interface and nowhere else: any other host is
- * refused, as the bridge must never be reachable from the network.
- */
+/** Loopback only: the bridge must never be reachable from the network. */
 export async function listenLocal(options: {
   host: string;
   port: number;

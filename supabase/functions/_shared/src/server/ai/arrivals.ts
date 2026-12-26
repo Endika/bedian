@@ -7,7 +7,6 @@ import type { ArrivalPort } from './mapDraftPorts.ts';
 /** No board has this id, so that looking for the party leaves none out. */
 const NO_BOARD = '00000000-0000-0000-0000-000000000000';
 
-/** Reads the side from the board that holds the party and was touched last, as the trip that follows does. */
 export const createArrivals = (parties: PartyLocator, store: BoardReader): ArrivalPort => ({
   async sideFor(campaignId) {
     const [here] = await parties.holdingParty(campaignId, NO_BOARD);

@@ -25,7 +25,7 @@ import type {
   Standing,
 } from './CombatGateway';
 
-/** What is only there to be shown: when it cannot be read there is none, and the rest of the answer still holds. */
+/** Display only: unreadable is null and the rest still holds. */
 const forgiving =
   <T>(parse: Parser<T>): Parser<T | null> =>
   (value) =>
@@ -73,7 +73,7 @@ const combat: Parser<CombatView> = fields({
   ),
 });
 
-/** What a `view` answer holds: the combat, or `null` for none; the answer itself is `null` when it is not one. */
+/** `combat: null` is no combat; a null answer is unreadable. */
 export const viewFromJson = reader(fields({ combat: nullable(combat) }));
 
 const ended = fields({ ended: boolean });
@@ -90,7 +90,6 @@ export const startedFromJson = reader((value) => ({
   ...fields({ combatId: string })(value),
 }));
 
-/** What a `hold` answer holds: nothing but that it is done. */
 export const heldFromJson = (raw: unknown): true | null => (isObject(raw) ? true : null);
 
 export const endedFromJson = reader(mapped(ended, (read) => read.ended));
@@ -115,7 +114,7 @@ const save: Parser<SaveOutcome> = fields({
   fell,
 });
 
-/** What an `act` answer holds. The act is done once the server answers, so an attack that is not read as one is none, not a failure. */
+/** The act is done once answered, so an unreadable attack is none, not a failure. */
 const acted: Parser<Acted> = fields({
   round: integer,
   position: integer,

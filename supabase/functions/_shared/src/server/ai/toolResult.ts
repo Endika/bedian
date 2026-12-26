@@ -3,10 +3,7 @@ import type { ToolCall } from './gmPorts.ts';
 
 export type ResultData = Readonly<Record<string, string | number | boolean | null>>;
 
-/**
- * What a tool answered. `detail` is for the model only and never leaves the server; `code` is short
- * and fixed. `name` is null for a call that did not name a tool of the catalogue.
- */
+/** `detail` is for the model only; `name` is null for a tool not in the catalogue. */
 export type ToolResult =
   | { id: string; name: string | null; ok: true; data: ResultData }
   | { id: string; name: string | null; ok: false; code: string; data: ResultData; detail?: string };
@@ -36,10 +33,7 @@ export type ToolContext = {
   userId: string;
   campaignId: string;
   boardId: string;
-  /**
-   * Names this call, the same every time the same call of the same step is made: the keys of what it rolls and writes
-   * come from it, so a step that is tried again does not do it twice. Without one the call takes a key of its own.
-   */
+  /** The same on a retry of a step, so nothing is done twice. */
   callKey?: string | undefined;
 };
 

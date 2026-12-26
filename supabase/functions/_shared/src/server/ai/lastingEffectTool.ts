@@ -25,7 +25,6 @@ function reachOf({ args }: ToolCall): unknown {
   };
 }
 
-/** Writes down what a spell that a creature keeps up does turn after turn, which the combat does by itself from then on. */
 export const createKeepEffect =
   (effects: Pick<LastingStore, 'keep'>): KeepEffect =>
   async (call, caster) => {

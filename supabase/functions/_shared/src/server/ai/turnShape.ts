@@ -14,10 +14,7 @@ const wordsOf = (text: string): Set<string> =>
       .match(/\p{L}{4,}/gu),
   );
 
-/**
- * Whether `text` says again what `earlier` said: most of its words were there. A long text that takes up the words of a
- * short line, as the answer to what a player does, says something new. Short lines are never judged.
- */
+/** Short lines are never judged, nor a long answer that takes up their words. */
 export function repeats(text: string, earlier: string): boolean {
   const mine = wordsOf(text);
   const theirs = wordsOf(earlier);
@@ -30,11 +27,7 @@ export function repeats(text: string, earlier: string): boolean {
 const speakerOf = (block: NarrationBlock): string | null =>
   block.kind === 'speech' ? block.speakerId : null;
 
-/**
- * The blocks of a turn once one more answer of the model is in. An answer that follows what the calls of the one before
- * did tells the scene again, so a creature that speaks in it is heard only there, and not twice, and what it narrates
- * takes the place of what was narrated before the calls, unless it only says again what the table read `earlier`.
- */
+/** Stops a creature being heard twice when the model tells the scene again. */
 export function supersede(
   blocks: readonly NarrationBlock[],
   answer: readonly NarrationBlock[],
@@ -55,23 +48,17 @@ export function supersede(
 
 export type ShapedBlocks = {
   blocks: NarrationBlock[];
-  /** Narration blocks dropped for repeating an earlier line. */
   repeated: number;
-  /** Blocks dropped because the role writes fewer of them in one turn. */
+  /** Dropped for exceeding the role's limit per turn. */
   surplus: number;
 };
 
-/** The one block a companion's turn keeps: the last thing it says, or else the last thing it does. */
 const companionKeeps = (blocks: readonly NarrationBlock[]): NarrationBlock[] => {
   const said = blocks.filter(({ kind }) => kind === 'speech');
   return (said.length > 0 ? said : blocks).slice(-1);
 };
 
-/**
- * What a turn may put on the table. A narration block that repeats an earlier line of the table or
- * of the same turn is dropped. The game master keeps all the rest; a companion keeps one single block, its last
- * speech with the gesture inside, or else its last narration.
- */
+/** A companion keeps one block: its last speech, else its last narration. */
 export function shapeBlocks(
   role: TurnRole,
   blocks: readonly NarrationBlock[],

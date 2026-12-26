@@ -10,20 +10,18 @@ export type Controlled =
   | { ok: true; board: LoadedBoard; role: BoardRole; token: BoardToken }
   | { ok: false; error: ControlError };
 
-/** What a write to a token that did not happen is told as. */
 export const WRITE_ERRORS = {
   stale: 'stale_version',
   not_found: 'token_not_found',
   unavailable: 'unavailable',
 } as const satisfies Record<WriteFailure, ControlError | 'unavailable'>;
 
-/** What a write to a board that did not happen is told as. */
 export const BOARD_WRITE_ERRORS = { ...WRITE_ERRORS, not_found: 'board_not_found' } as const;
 
 type Request = { boardId: string; tokenId: string; version: number };
 type Deps = { store: BoardReader; roles: CampaignRoles };
 
-/** The token a person asks for on a board that is still as they saw it. A player asks only of the active board and only of a token they are shown. */
+/** A player only on the active board and for a token they are shown. */
 export async function shownToken(
   { store, roles }: Deps,
   userId: string,
@@ -44,11 +42,7 @@ export async function shownToken(
   return { ok: true, board, role, token };
 }
 
-/**
- * The token that a person may change the look of: the game master's of its campaign, or the one they
- * carry. One that a player is shown and is not theirs is `not_your_token`. A token with copies, or a copy, is
- * `token_linked`: a difference between the two would tell which is which.
- */
+/** Copies and originals are `token_linked`: a difference would tell which is which. */
 export async function controlledToken(
   deps: Deps,
   userId: string,

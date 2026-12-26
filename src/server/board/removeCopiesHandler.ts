@@ -19,12 +19,7 @@ export type RemoveCopiesHandlerDeps = {
   visionFor: ByProfile<VisionPolicy>;
 };
 
-/**
- * Takes the illusory copies off a board for the game master of its campaign, all at once and in one
- * write. With `tokenId`, the copies of that token, whether it is the original or one of its copies;
- * without it, every copy of the board. The original stays. A token with no copies, or none at all,
- * is `token_not_found`.
- */
+/** `tokenId` may be the original or a copy; without it, all copies of the board. */
 export function createRemoveCopiesHandler({ store, roles, visionFor }: RemoveCopiesHandlerDeps) {
   return async (userId: string, body: unknown): Promise<RemoveCopiesReply> => {
     const request = parseRemoveCopiesBody(body);
