@@ -150,7 +150,14 @@ export function PlayCampaign({
 
   /** A blank map in the library under `name`, or null with the reason said. */
   const basicMap = async (name: string): Promise<string | null> => {
-    const made = await addBlankMap(maps, library.shelf, name, BASIC_COLUMNS, BASIC_ROWS);
+    const made = await addBlankMap(
+      maps,
+      library.shelf,
+      crypto.randomUUID(),
+      name,
+      BASIC_COLUMNS,
+      BASIC_ROWS,
+    );
     if (!made.ok) {
       setMessage(made.message);
       return null;

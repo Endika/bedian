@@ -1,4 +1,8 @@
-import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
+import {
+  createClient,
+  type FunctionInvokeOptions,
+  type RealtimeChannel,
+} from '@supabase/supabase-js';
 import type { SupabaseAccountApi } from './supabaseAccount';
 import type { SupabaseAssetsApi } from './supabaseAssets';
 import type { SupabaseAuthApi } from './supabaseAuth';
@@ -52,89 +56,96 @@ export function createSupabaseApis(
   accessToken(): Promise<string | null>;
 } {
   const client = createClient(url, anonKey);
+  // Checking a port against the generic query builder of supabase-js exceeds the depth limit of the
+  // compiler, so these two take the shape that the port asks for at its word.
+  const from = <From>(): From => client.from.bind(client) as unknown as From;
+  const rpc = <Rpc>(): Rpc => client.rpc.bind(client) as unknown as Rpc;
+  const functions = {
+    invoke: (name: string, options: FunctionInvokeOptions) =>
+      client.functions.invoke(name, options),
+  };
   return {
     accessToken: async () => (await client.auth.getSession()).data.session?.access_token ?? null,
     auth: client.auth,
     account: {
       auth: client.auth,
-      // The structural check against supabase-js's generic query builder exceeds the compiler depth limit.
-      from: client.from.bind(client) as unknown as SupabaseAccountApi['from'],
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      from: from(),
+      functions,
     },
     characters: {
-      from: client.from.bind(client) as unknown as SupabaseCharactersApi['from'],
-      rpc: client.rpc.bind(client) as unknown as SupabaseCharactersApi['rpc'],
+      from: from(),
+      rpc: rpc(),
     },
     campaigns: {
-      rpc: client.rpc.bind(client) as unknown as SupabaseCampaignsApi['rpc'],
-      from: client.from.bind(client) as unknown as SupabaseCampaignsApi['from'],
+      rpc: rpc(),
+      from: from(),
     },
     seats: {
-      rpc: client.rpc.bind(client) as unknown as SupabaseSeatsApi['rpc'],
+      rpc: rpc(),
     },
     dossiers: {
-      from: client.from.bind(client) as unknown as SupabaseDossiersApi['from'],
-      rpc: client.rpc.bind(client) as unknown as SupabaseDossiersApi['rpc'],
+      from: from(),
+      rpc: rpc(),
     },
     maps: {
-      from: client.from.bind(client) as unknown as SupabaseMapsApi['from'],
+      from: from(),
     },
     dice: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
-      rpc: client.rpc.bind(client) as unknown as SupabaseDiceApi['rpc'],
-      from: client.from.bind(client) as unknown as SupabaseDiceApi['from'],
+      functions,
+      rpc: rpc(),
+      from: from(),
     },
     gameLog: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      functions,
       rpc: (fn) => client.rpc(fn),
-      from: client.from.bind(client) as unknown as SupabaseGameLogApi['from'],
+      from: from(),
     },
     board: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
-      rpc: client.rpc.bind(client) as unknown as SupabaseBoardApi['rpc'],
-      from: client.from.bind(client) as unknown as SupabaseBoardApi['from'],
+      functions,
+      rpc: rpc(),
+      from: from(),
     },
     gm: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      functions,
     },
     copilot: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
-      rpc: client.rpc.bind(client) as unknown as SupabaseCopilotApi['rpc'],
-      from: client.from.bind(client) as unknown as SupabaseCopilotApi['from'],
+      functions,
+      rpc: rpc(),
+      from: from(),
     },
     companions: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
-      rpc: client.rpc.bind(client) as unknown as SupabaseCompanionApi['rpc'],
+      functions,
+      rpc: rpc(),
     },
     assets: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      functions,
       rpc: (fn) => client.rpc(fn),
     },
     turn: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
-      rpc: client.rpc.bind(client) as unknown as SupabaseTurnApi['rpc'],
-      from: client.from.bind(client) as unknown as SupabaseTurnApi['from'],
+      functions,
+      rpc: rpc(),
+      from: from(),
     },
     combat: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      functions,
     },
     rest: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      functions,
     },
     homebrew: {
-      rpc: client.rpc.bind(client) as unknown as SupabaseHomebrewApi['rpc'],
-      from: client.from.bind(client) as unknown as SupabaseHomebrewApi['from'],
+      rpc: rpc(),
+      from: from(),
     },
     sessions: {
-      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
-      rpc: client.rpc.bind(client) as unknown as SupabaseSessionsApi['rpc'],
-      from: client.from.bind(client) as unknown as SupabaseSessionsApi['from'],
+      functions,
+      rpc: rpc(),
+      from: from(),
     },
     towns: {
-      from: client.from.bind(client) as unknown as SupabaseTownsApi['from'],
-      rpc: client.rpc.bind(client) as unknown as SupabaseTownsApi['rpc'],
+      from: from(),
+      rpc: rpc(),
     },
-    ending: { rpc: client.rpc.bind(client) as unknown as SupabaseEndingApi['rpc'] },
+    ending: { rpc: rpc() },
     tableEvents: {
       channel: (topic, options) =>
         client.channel(topic, options) as unknown as ReturnType<SupabaseTableApi['channel']>,

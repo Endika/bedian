@@ -79,7 +79,9 @@ export function QuickStart({ campaignId, onStarted }: Props) {
               class="button"
               disabled={pending || library.shelf.status !== 'ready'}
               onClick={() =>
-                void start(() => startOnBlankMap({ board, maps }, campaignId, library.shelf))
+                void start(() =>
+                  startOnBlankMap({ board, maps }, campaignId, library.shelf, crypto.randomUUID()),
+                )
               }
             >
               Mapa en blanco

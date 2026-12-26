@@ -178,7 +178,14 @@ export function MapChoices({
   });
 
   const basic = async (): Promise<string | null> => {
-    const made = await addBlankMap(maps, shelf, name, BASIC_COLUMNS, BASIC_ROWS);
+    const made = await addBlankMap(
+      maps,
+      shelf,
+      crypto.randomUUID(),
+      name,
+      BASIC_COLUMNS,
+      BASIC_ROWS,
+    );
     if (!made.ok) {
       setProblem(made.message);
       return null;
