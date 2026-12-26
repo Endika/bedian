@@ -1,20 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import {
-  distanceFeet,
-  targetChoices,
-  touchChoices,
-} from '../../../src/application/combat/attackTargets';
+import { targetChoices, touchChoices } from '../../../src/application/combat/attackTargets';
 import { boardToken } from '../../server/board/boardFixtures';
 
 const at = (id: string, x: number, y: number, extra = {}) =>
   boardToken({ id, x, y, label: id, ...extra });
-
-describe('the distance between two creatures', () => {
-  test('is five feet for the next cell, and none for the same cells', () => {
-    expect(distanceFeet(at('a', 1, 1), at('b', 2, 1), 5)).toBe(5);
-    expect(distanceFeet(at('a', 1, 1), at('b', 1, 1), 5)).toBe(0);
-  });
-});
 
 describe('the creatures that may be attacked', () => {
   const me = at('me', 1, 1, { side: 'party' });

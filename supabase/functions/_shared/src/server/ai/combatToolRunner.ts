@@ -98,6 +98,9 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
     'send the id of the condition, in English and lowercase, such as "prone". Who drops to 0 hit points is unconscious already: put nothing on it',
 };
 
+const CRITICAL_NOTE =
+  'a critical hit: if its player asked for something more on this hit, such as a Divine Smite, cast it now, with twice its dice';
+
 /** What hurt and felled nobody says so out loud, for a model tells a great blow as a fall. */
 const standing = (harm: { damage?: unknown; fell?: unknown } | undefined) =>
   typeof harm?.damage === 'number' && harm.fell === undefined ? { targetFell: false } : {};
@@ -107,6 +110,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
     return fail(call, reply.error, {}, WHY_REFUSED[reply.error]);
   }
   const { ok: _ok, attack, saves, ...turn } = reply;
+  const critical = attack?.outcome === 'crit' && attack.fell === undefined;
   return succeed(
     call,
     present({
@@ -114,7 +118,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
       ...attack,
       ...standing(attack),
       saves: JSON.stringify(saves?.map((save) => ({ ...save, ...standing(save) }))),
-      note: turn.replayed ? REPLAYED_NOTE : undefined,
+      note: turn.replayed ? REPLAYED_NOTE : critical ? CRITICAL_NOTE : undefined,
     }),
   );
 }

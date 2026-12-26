@@ -4,6 +4,7 @@ import {
   isShownToPlayers,
   shownFace,
 } from '../../domain/board/BoardToken';
+import { distanceFeet } from '../../domain/board/distance';
 import { ailmentsOf } from '../../domain/board/tokenConditions';
 import type {
   BriefCreature,
@@ -14,7 +15,7 @@ import type {
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardReader, LoadedBoard } from '../board/ports';
 import type { CombatantRow, CombatStore, Fighter, Fighters } from './ports';
-import { clearLine, distanceFeet } from './reach';
+import { clearLine } from './reach';
 import { isUp } from './standing';
 import { resourcesOf, type ViewReply } from './viewHandler';
 

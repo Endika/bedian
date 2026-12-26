@@ -1,0 +1,17 @@
+import type { BoardToken } from './BoardToken';
+import type { GridMap } from './GridMap';
+
+export type Footprint = Pick<BoardToken, 'x' | 'y' | 'size'>;
+
+const gap = (from: number, size: number, to: number, toSize: number): number =>
+  Math.max(0, to - (from + size - 1), from - (to + toSize - 1));
+
+/** A diagonal step counts as a straight one, as it does for a walk. */
+export const cellsBetween = (a: Footprint, b: Footprint): number =>
+  Math.max(gap(a.x, a.size, b.x, b.size), gap(a.y, a.size, b.y, b.size));
+
+export const distanceFeet = (
+  { cellFeet }: Pick<GridMap, 'cellFeet'>,
+  a: Footprint,
+  b: Footprint,
+): number => cellsBetween(a, b) * cellFeet;
