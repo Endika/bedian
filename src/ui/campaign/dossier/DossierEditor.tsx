@@ -4,11 +4,9 @@ import {
   type EditorAction,
   editorReducer,
   emptyDossier,
-  type ItemSection,
   isDirty,
   startEditing,
 } from '../../../application/campaign/dossier/dossierEditor';
-import { itemMetas, placeUses } from '../../../application/campaign/dossier/dossierItemCard';
 import { dossierStatus } from '../../../application/campaign/dossier/dossierStatus';
 import {
   linkedNotice,
@@ -19,30 +17,20 @@ import {
 import { mergeCompletion } from '../../../application/campaign/dossier/mergeCompletion';
 import { creaturesOrNone } from '../../../application/campaign/dossier/openDossier';
 import { SAVE_WAITS_FOR_MAP_MESSAGE } from '../../../application/campaign/dossier/placeMapMessages';
-import { monsterListing } from '../../../application/compendium/listings';
-import type {
-  Dossier,
-  DossierEncounter,
-  DossierPlace,
-  DossierScene,
-} from '../../../domain/campaign/dossier/Dossier';
+import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import { type LinkedDossier, linkFoes } from '../../../domain/campaign/dossier/linkFoes';
 import type { CatalogEntry } from '../../../domain/catalog/CatalogEntry';
 import { ConfirmBar } from '../../maps/ConfirmBar';
-import { useLoad } from '../../pages/compendium/useLoad';
 import { useServices } from '../../services/ServicesProvider';
 import { CompleteWithAi } from './CompleteWithAi';
 import { DossierIndex } from './DossierIndex';
+import { DossierSections } from './DossierSections';
 import { DossierStart } from './DossierStart';
 import type { Desk } from './desk';
-import { EncounterLinks } from './EncounterLinks';
-import type { Bestiary } from './LinkFields';
-import { PlaceEditor } from './PlaceEditor';
-import { PortraitField } from './PortraitField';
+import { GeneralFields } from './GeneralFields';
 import { SaveBar } from './SaveBar';
-import { SceneLinks } from './SceneLinks';
-import { fieldIssue, SectionEditor, TextField } from './SectionEditor';
-import { cardId, fieldId, GENERAL_FIELDS, SECTIONS } from './sections';
+import { fieldId } from './sections';
+import { useBestiary } from './useBestiary';
 import { useDossierNavigation } from './useDossierNavigation';
 import { useDossierSave } from './useDossierSave';
 import { useItemEdits } from './useItemEdits';
@@ -84,17 +72,6 @@ type Props = {
 };
 
 const TITLE_ID = fieldId('title');
-
-/** The creatures of the compendium, to pick the foes of an encounter. */
-function useBestiary(): Bestiary {
-  const { compendium } = useServices();
-  const { state, retry } = useLoad(
-    async () => monsterListing(await compendium.monsters()).entries,
-    [compendium],
-  );
-  if (state.status === 'ready') return { status: 'ready', monsters: state.data };
-  return state.status === 'failed' ? { status: 'failed', retry } : { status: 'loading' };
-}
 
 export function DossierEditor({
   campaignId,
@@ -181,7 +158,6 @@ export function DossierEditor({
     focusOn,
     go,
   };
-  const { change } = desk;
   const items = useItemEdits(desk, navigation.openCard);
   const waiting = offered !== null || save.conflicting || items.removing !== null;
 
@@ -233,60 +209,6 @@ export function DossierEditor({
     kept.clear();
     kept.settle();
     focusTitle();
-  };
-
-  const placeEditor = (place: DossierPlace, index: number, name: string, idKey: string) => (
-    <PlaceEditor
-      place={place}
-      index={index}
-      idKey={idKey}
-      name={name}
-      busy={saving}
-      issue={issue}
-      live={live}
-      dispatch={change}
-      appearsIn={
-        idKey === place.id
-          ? {
-              uses: placeUses(draft, place.id),
-              onGo: (use) => go(use.section, cardId(use.id), use),
-            }
-          : undefined
-      }
-      map={mapOf(place, idKey, change)}
-      cast={draft.npcs.map((npc) => npc.name)}
-    />
-  );
-
-  const beforeField = (section: ItemSection, name: string, id: string) =>
-    section === 'encounters' && name === 'foes' ? (
-      <EncounterLinks
-        desk={desk}
-        encounter={draft.encounters.find((item) => item.id === id) as DossierEncounter}
-        lacksPlace={progress.items.encounters.some(
-          (item) => item.id === id && item.warnings.length > 0,
-        )}
-        bestiary={bestiary}
-      />
-    ) : null;
-
-  const faceOf = (id: string) => (
-    <PortraitField
-      value={draft.npcs.find((npc) => npc.id === id)?.portrait ?? null}
-      onChange={(portrait) => change({ type: 'set-portrait', id, portrait })}
-    />
-  );
-
-  const afterFields = (section: ItemSection, id: string) => {
-    if (section === 'npcs') return faceOf(id);
-    return section === 'scenes' ? (
-      <SceneLinks
-        desk={desk}
-        scene={draft.scenes.find((item) => item.id === id) as DossierScene}
-        shown={navigation.returned}
-        renderPlace={placeEditor}
-      />
-    ) : null;
   };
 
   if (!writing) {
@@ -358,54 +280,15 @@ export function DossierEditor({
               {UNREADABLE_MESSAGE}
             </p>
           ) : null}
-          <fieldset class="section dossier-general">
-            <legend>Datos generales</legend>
-            {GENERAL_FIELDS.map((field) => (
-              <TextField
-                key={field.name}
-                id={fieldId(field.name)}
-                spec={field}
-                value={draft[field.name]}
-                readOnly={saving}
-                issue={fieldIssue(issue, live, null, field.name, field.name)}
-                onBlur={() => live.touch(null, field.name)}
-                onInput={(value) => change({ type: 'edit-general', field: field.name, value })}
-              />
-            ))}
-          </fieldset>
-          <div class="dossier-sections">
-            {SECTIONS.map((spec) => {
-              const { key } = spec;
-              return (
-                <SectionEditor
-                  key={key}
-                  spec={spec}
-                  items={draft[key]}
-                  open={navigation.current === key}
-                  status={progress.sections[key]}
-                  itemStatuses={progress.items[key]}
-                  metas={itemMetas(draft, key)}
-                  openId={navigation.openCards[key] ?? null}
-                  onOpenItem={(id) => navigation.openCard(key, id)}
-                  busy={saving}
-                  issue={issue}
-                  live={live}
-                  onToggle={(shown) => navigation.toggle(key, shown)}
-                  dispatch={change}
-                  onAdd={() => items.add(key)}
-                  onRemove={(id, index) => items.remove(key, id, index)}
-                  onMove={(id, by, index) => items.move(key, id, by, index)}
-                  beforeField={(name, item) => beforeField(key, name, item.id)}
-                  fieldsOf={(item, name, index) =>
-                    key === 'places'
-                      ? placeEditor(draft.places[index] as DossierPlace, index, name, item.id)
-                      : null
-                  }
-                  afterFields={(item) => afterFields(key, item.id)}
-                />
-              );
-            })}
-          </div>
+          <GeneralFields desk={desk} />
+          <DossierSections
+            desk={desk}
+            progress={progress}
+            navigation={navigation}
+            items={items}
+            mapOf={mapOf}
+            bestiary={bestiary}
+          />
           <SaveBar
             bar={bar}
             draft={draft}
