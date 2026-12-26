@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.326.0](https://github.com/Endika/bedian/compare/v0.325.1...v0.326.0) (2026-12-26)
+
+
+### Features
+
+* remember a long session while it is still being played ([542a6e5](https://github.com/Endika/bedian/commit/542a6e5728d32b1bad1ac516be18c7481442fbad))
+
 ## [0.325.1](https://github.com/Endika/bedian/compare/v0.325.0...v0.325.1) (2026-12-26)
 
 
