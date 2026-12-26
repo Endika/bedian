@@ -277,7 +277,7 @@ const pair: Parser<Cell> = (value) => {
 /** The cells come as `[x, y]` pairs. */
 export const parseFogBody = reader(
   fields({
-    ...onBoard,
+    boardId: uuid,
     cells: between(1, MAX_FOG_CELLS, pair),
     mode: literal('cover', 'reveal'),
   }),

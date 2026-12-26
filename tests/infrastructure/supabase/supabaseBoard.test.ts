@@ -293,7 +293,6 @@ describe('edges', () => {
 describe('fog', () => {
   const FOG = {
     boardId: 'b',
-    version: 5,
     cells: [{ x: 1, y: 2 }, { x: 3, y: 4, junk: 1 } as never],
     mode: 'reveal' as const,
   };
@@ -306,7 +305,6 @@ describe('fog', () => {
         name: 'board/fog',
         body: {
           boardId: 'b',
-          version: 5,
           cells: [
             [1, 2],
             [3, 4],

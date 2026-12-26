@@ -39,9 +39,9 @@ export type MapDraftRequest = {
   campaignId: string;
   /** Data for the model, never an instruction. */
   request: string;
-  secrets?: boolean;
+  secrets: boolean;
   /** The party goes there now, so the way in is on their side. */
-  arriving?: boolean;
+  arriving: boolean;
 };
 
 export type TownDraftRequest = {

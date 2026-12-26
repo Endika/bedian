@@ -13,7 +13,7 @@ import { SCRIPTED_USAGE } from '../../fakes/scriptedTextModel';
 
 const CAMPAIGN = '11111111-1111-4111-8111-111111111111';
 const GM = 'user-gm';
-const BODY = { campaignId: CAMPAIGN, request: 'Una cripta.' };
+const BODY = { campaignId: CAMPAIGN, request: 'Una cripta.', secrets: false, arriving: false };
 const TABLE = {
   profileId: 'srd-5.2',
   tableSettings: {
