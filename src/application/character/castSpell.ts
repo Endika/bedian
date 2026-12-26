@@ -89,12 +89,20 @@ export function castSpell(
   const refused = (code: CastRefusal): Cast => ({ ok: false, code });
   const spell = readySpells(character, profile).find(({ id }) => id === spellId);
   if (spell === undefined) return refused('spell_not_ready');
-  if (spell.level === 0) return refused('no_slot_needed');
+  if (spell.level === 0 && !spell.concentration) return refused('no_slot_needed');
   if (beforeCombat && isHarmful(spell)) return refused('combat_first');
   const stats = deriveStats(character, profile);
   if (stats.spellcastingBlocked) return refused('armor_blocks');
   const held = (at: number) =>
     spell.concentration ? { concentrates: { spellId, level: at } } : {};
+  if (spell.level === 0) {
+    return {
+      ok: true,
+      character,
+      line: { of: 'free-spell', what: spell.name, amount: 1 },
+      ...held(0),
+    };
+  }
   const free = freeSpellsLeft(character, profile).find((one) => one.spellId === spellId);
   if (free !== undefined && free.left !== 0 && level <= spell.level) {
     const line = { of: 'free-spell', what: spell.name, amount: spell.level } as const;

@@ -175,6 +175,21 @@ describe('casting a spell', () => {
     });
   });
 
+  test('keeps up a cantrip that needs concentration, and spends nothing', () => {
+    const guide = wizard({
+      spells: {
+        byClass: { wizard: { cantripIds: ['guidance'], preparedIds: [], spellbookIds: [] } },
+        bonusCantripIds: {},
+      },
+    });
+    expect(cast(guide, 'guidance', 3)).toStrictEqual({
+      ok: true,
+      character: guide,
+      line: { of: 'free-spell', what: 'Guía', amount: 1 },
+      concentrates: { spellId: 'guidance', level: 0 },
+    });
+  });
+
   test('is refused without the spell, without a slot, in armor that stops it, and needs none for a cantrip', () => {
     const code = (...of: Parameters<typeof cast>) => {
       const done = cast(...of);

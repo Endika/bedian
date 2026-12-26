@@ -59,7 +59,7 @@ export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
 );
 
 const CASTING =
-  'Cast a spell of level 1 or more that your sheet lists as ready: it spends the slot and is refused when none is left. Send in the same reply what it does: "heal" for one that heals and, in a combat, "take_action" with "other" and its economy. A cantrip needs no call.';
+  'Cast a spell of level 1 or more, or a cantrip that needs concentration, that your sheet lists as ready: it spends the slot and is refused when none is left. Send in the same reply what it does: "heal" for one that heals and, in a combat, "take_action" with "other" and its economy. Any other cantrip needs no call.';
 const HEALING =
   'Give back the hit points of the healing spell you cast in this same reply, before this call: "dice" are those of the spell with your modifier, such as "2d8+3", and the server rolls them.';
 

@@ -259,9 +259,9 @@ describe('rendering the context', () => {
   });
 
   test('tells the spell that is kept up with its rules, and its level', () => {
-    const linesOf = (spellId: string) =>
+    const linesOf = (spellId: string, level = 4) =>
       renderParty(
-        [{ character: makeCharacter(), tokenId: null, concentration: { spellId, level: 4 } }],
+        [{ character: makeCharacter(), tokenId: null, concentration: { spellId, level } }],
         full,
         'm',
       )
@@ -274,6 +274,7 @@ describe('rendering the context', () => {
     expect(line).toContain(JSON.stringify(`${spell?.description} ${spell?.higherLevel}`));
     expect(line).toContain('. It is still in force');
     expect(linesOf('gone')[0]).toMatch(/^Concentrating on gone, cast at level 4\. Whoever/);
+    expect(linesOf('gone', 0)[0]).toMatch(/^Concentrating on gone, a cantrip\. Whoever/);
     expect(linesOf('blur')[0]).toContain(
       `${JSON.stringify(full.spells.find(({ id }) => id === 'blur')?.description)}. Whoever`,
     );
