@@ -1,5 +1,6 @@
 // Generated from src/server/combat/opportunity.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { allegianceOf, type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { distanceFeet } from '../../domain/board/distance.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
@@ -21,7 +22,7 @@ import type {
   StoredCombat,
   TokenChange,
 } from './ports.ts';
-import { clearLine, distanceFeet } from './reach.ts';
+import { clearLine } from './reach.ts';
 import { mayReactTo, reactionAttack } from './reactors.ts';
 import { isUp } from './standing.ts';
 import type { State } from './turnFlow.ts';

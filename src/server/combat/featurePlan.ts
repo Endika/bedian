@@ -1,4 +1,5 @@
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
+import { distanceFeet } from '../../domain/board/distance';
 import { RAGING } from '../../domain/board/tokenConditions';
 import { statusOf } from '../../domain/board/vitalStatus';
 import type {
@@ -22,7 +23,7 @@ import type {
   TokenChange,
   TurnMark,
 } from './ports';
-import { clearLine, distanceFeet } from './reach';
+import { clearLine } from './reach';
 import type { SaveContext } from './savePlan';
 
 /** What using a feature gives in the turn; what a feature that is not here does is for the game master to tell. */

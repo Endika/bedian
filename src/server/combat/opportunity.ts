@@ -1,4 +1,5 @@
 import { allegianceOf, type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
+import { distanceFeet } from '../../domain/board/distance';
 import type { Cell } from '../../domain/board/edges';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
@@ -20,7 +21,7 @@ import type {
   StoredCombat,
   TokenChange,
 } from './ports';
-import { clearLine, distanceFeet } from './reach';
+import { clearLine } from './reach';
 import { mayReactTo, reactionAttack } from './reactors';
 import { isUp } from './standing';
 import type { State } from './turnFlow';

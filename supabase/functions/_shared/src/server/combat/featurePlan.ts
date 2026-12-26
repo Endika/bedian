@@ -1,5 +1,6 @@
 // Generated from src/server/combat/featurePlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { distanceFeet } from '../../domain/board/distance.ts';
 import { RAGING } from '../../domain/board/tokenConditions.ts';
 import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type {
@@ -23,7 +24,7 @@ import type {
   TokenChange,
   TurnMark,
 } from './ports.ts';
-import { clearLine, distanceFeet } from './reach.ts';
+import { clearLine } from './reach.ts';
 import type { SaveContext } from './savePlan.ts';
 
 /** What using a feature gives in the turn; what a feature that is not here does is for the game master to tell. */

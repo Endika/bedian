@@ -504,7 +504,9 @@ describe('the scene of a board', () => {
       const scene = await load('Miro.');
       expect(scene?.speakerIds).toStrictEqual(['t-near']);
       const text = allText(scene) as string;
-      expect(text).toContain('- t-near "Guardia del puente" (ambient) at 1,2, size 1, may speak');
+      expect(text).toContain(
+        '- t-near "Guardia del puente" (ambient) at 1,2, size 1, 0 metres from "Aldara", may speak',
+      );
       expect(text).not.toContain('Guardia lejana');
       expect(text).not.toContain('t-far');
       expect(ambientBlock(scene)?.content).not.toContain('t-far');
@@ -530,8 +532,8 @@ describe('the scene of a board', () => {
         'Location: La cripta de Arnel',
         'Day of the game: 4',
         'Map: 8 by 5 cells, 1.5 metres each.',
-        'From one token to another there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
-        'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen:',
+        'Each token that is not of the party says how far it is from the nearest of them. Between any other two there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
+        'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen. One hurt since it came to the board says so too, and one that the story tells wounded still is, even if its line says nothing:',
         '- t-aldara "Aldara" (party) at 1,2, size 1',
         WALKS_ARE_MOVES,
       ].join('\n'),
@@ -643,7 +645,7 @@ describe('who sees what', () => {
     expect(scene?.speakerIds).toStrictEqual(['t-goblin', 't-orc']);
     const text = allText(scene) as string;
     expect(text).toContain(
-      '- t-spider "Bicho" (foe) at 1,2, size 1, Araña gigante, CR 1, languages: none\n',
+      '- t-spider "Bicho" (foe) at 1,2, size 1, 0 metres from "Aldara", Araña gigante, CR 1, languages: none\n',
     );
     expect(text).toContain('Guerrero goblin, CR 1/4, languages: common, goblin, may speak');
     const speech = (speakerId: string) => [{ kind: 'speech', speakerId, text: 'Hola' }];
@@ -720,7 +722,9 @@ describe('who sees what', () => {
     const scene = await load('Miro.');
     expect(scene?.speakerIds).toStrictEqual(['t-seen']);
     const text = allText(scene) as string;
-    expect(text).toContain('- t-seen "Ogro" (foe) at 1,2, size 1, may speak');
+    expect(text).toContain(
+      '- t-seen "Ogro" (foe) at 1,2, size 1, 0 metres from "Aldara", may speak',
+    );
     for (const secret of ['t-unseen', 'Acechador']) {
       expect(text).not.toContain(secret);
     }

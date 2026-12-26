@@ -1,25 +1,12 @@
 // Generated from src/server/combat/reach.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { allegianceOf, type BoardToken } from '../../domain/board/BoardToken.ts';
+import { distanceFeet, type Footprint } from '../../domain/board/distance.ts';
 import { footprintCells } from '../../domain/board/footprint.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
 import { buildOpacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity.ts';
 import { shadowcast } from '../../domain/board/visibility/shadowcast.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import { isUp } from './standing.ts';
-
-type Footprint = Pick<BoardToken, 'x' | 'y' | 'size'>;
-
-/** The feet between two creatures: the nearest cells of the two, a diagonal step costing what a straight one does, as a walk does. */
-export function distanceFeet(
-  map: Pick<GridMap, 'cellFeet'>,
-  from: Footprint,
-  to: Footprint,
-): number {
-  const near = footprintCells(from).flatMap((a) =>
-    footprintCells(to).map((b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))),
-  );
-  return Math.min(...near) * map.cellFeet;
-}
 
 /**
  * Whether one creature can see a cell of the other along a line the walls leave open: closed, locked and secret
