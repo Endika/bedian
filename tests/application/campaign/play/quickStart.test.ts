@@ -1,5 +1,4 @@
 import { expect, test } from 'vitest';
-import { WENT_TO_NEW_BOARD_MESSAGE } from '../../../../src/application/board/goToPlace';
 import {
   QUICK_MAP_COLUMNS,
   QUICK_MAP_NAME,
@@ -13,6 +12,7 @@ import { board } from '../../../server/board/boardFixtures';
 
 const CAMPAIGN = board().campaignId;
 const MAP = 'e0000000-0000-4000-8000-000000000001';
+const BLANK = 'e0000000-0000-4000-8000-000000000002';
 const READY = { status: 'ready', maps: [], total: 0 } as const;
 
 function start() {
@@ -33,23 +33,23 @@ test('starts on a new blank map of the quick size, which stays in the library', 
       return owned.create(draft);
     },
   };
-  const outcome = await startOnBlankMap({ board: fake.as('gm'), maps }, CAMPAIGN, READY);
+  const outcome = await startOnBlankMap({ board: fake.as('gm'), maps }, CAMPAIGN, READY, BLANK);
   expect(outcome.ok).toBe(true);
   if (!outcome.ok) return;
   expect(outcome.made).toMatchObject({
+    id: BLANK,
     name: QUICK_MAP_NAME,
     width: QUICK_MAP_COLUMNS,
     height: QUICK_MAP_ROWS,
   });
   const listed = await owned.outline();
   expect(listed.ok && listed.value.total).toBe(1);
-  void WENT_TO_NEW_BOARD_MESSAGE;
 });
 
 test('takes the blank map out of the library again when no board could be made from it', async () => {
   const store = createFakeMapStore();
   const maps = store.as('gm');
-  const outcome = await startOnBlankMap({ board: start().as('gm'), maps }, CAMPAIGN, READY);
+  const outcome = await startOnBlankMap({ board: start().as('gm'), maps }, CAMPAIGN, READY, BLANK);
   expect(outcome.ok).toBe(false);
   const listed = await maps.outline();
   expect(listed.ok && listed.value.total).toBe(0);
@@ -57,9 +57,11 @@ test('takes the blank map out of the library again when no board could be made f
 
 test('says the library is full and makes no board', async () => {
   const maps = createFakeMapStore().as('gm');
-  const outcome = await startOnBlankMap({ board: start().as('gm'), maps }, CAMPAIGN, {
-    ...READY,
-    total: 100,
-  });
+  const outcome = await startOnBlankMap(
+    { board: start().as('gm'), maps },
+    CAMPAIGN,
+    { ...READY, total: 100 },
+    BLANK,
+  );
   expect(outcome.ok).toBe(false);
 });

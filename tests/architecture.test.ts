@@ -114,6 +114,14 @@ describe('the layers', () => {
     expect(offenders).toStrictEqual([]);
   });
 
+  test('the domain and the application are given the ids they write, never make them up', () => {
+    const offenders = ['domain', 'application']
+      .flatMap((folder) => filesUnder(path.join(ROOT, 'src', folder)))
+      .filter((file) => readFileSync(file, 'utf-8').includes('randomUUID'))
+      .map((file) => path.relative(ROOT, file));
+    expect(offenders).toStrictEqual([]);
+  });
+
   test('the domain does not know the application', () => {
     const offenders = importsUnder('domain').filter(([file, specifier]) =>
       reachesFolder(file, specifier, 'application'),

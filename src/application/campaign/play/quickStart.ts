@@ -24,15 +24,17 @@ export async function startOnMap(
     : { ok: false, message: went.message };
 }
 
-/** Starts the quick game on a new blank map; a blank map that no board came from is not left in the library. */
+/** Starts the quick game on a new blank map, kept as `mapId`; a blank map that no board came from is not left in the library. */
 export async function startOnBlankMap(
   services: { board: BoardGateway; maps: MapRepository },
   campaignId: string,
   shelf: Shelf,
+  mapId: string,
 ): Promise<QuickStartOutcome> {
   const blank = await addBlankMap(
     services.maps,
     shelf,
+    mapId,
     QUICK_MAP_NAME,
     QUICK_MAP_COLUMNS,
     QUICK_MAP_ROWS,
