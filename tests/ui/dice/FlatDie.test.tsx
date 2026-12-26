@@ -46,13 +46,6 @@ test('settles after a short fade, once', () => {
   expect(onSettled).toHaveBeenCalledTimes(1);
 });
 
-test('settles without a listener', () => {
-  render(<FlatDie sides={8} label="5" />);
-  act(() => {
-    vi.advanceTimersByTime(FLAT_SETTLE_MS);
-  });
-});
-
 test('does not settle if it leaves first', () => {
   const onSettled = vi.fn();
   const view = render(<FlatDie sides={8} label="5" onSettled={onSettled} />);

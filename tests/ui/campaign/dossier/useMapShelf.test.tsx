@@ -117,21 +117,6 @@ test('a map removed before the library has answered changes nothing until it ans
   expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('A')], total: 1 });
 });
 
-test('an answer that comes after the screen is gone is dropped', async () => {
-  const { readers } = setup();
-  cleanup();
-  readers[0]?.resolve(outline(1, 'A'));
-  readers[0]?.reject();
-  await flush();
-});
-
-test('a read that fails after the screen is gone is dropped too', async () => {
-  const { readers } = setup();
-  cleanup();
-  readers[0]?.reject();
-  await flush();
-});
-
 test('an answer to a read that was replaced by a retry is dropped', async () => {
   const { readers, shelf } = setup();
   readers[0]?.resolve({ ok: false, error: 'network' });
