@@ -19,6 +19,23 @@ describe('the scene', () => {
     expect(scene).toContain('- t-2 "Goblin" (foe) at 3,4, size 1, may speak');
   });
 
+  test('counts the death saves of whoever is dying, and only of them', () => {
+    const fallen = (id: string, failures: number, stable = false) =>
+      token({ id, label: 'Brisa', hpCurrent: 0, deathSaves: { successes: 1, failures, stable } });
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        tokens: [fallen('p-1', 2), fallen('p-2', 2, true), fallen('p-3', 3)],
+      },
+      full.monsters,
+      'm',
+    );
+    const at = '"Brisa" (party) at 3,4, size 1';
+    expect(scene).toContain(
+      `- p-1 ${at}, dying (death saves: 2 of 3 failed, 1 of 3 passed)\n- p-2 ${at}, stable\n- p-3 ${at}, dead`,
+    );
+  });
+
   test('says how far from the nearest of the party, and how hurt, each of the others is', () => {
     const foe = { characterId: null, side: 'foe', hpMax: 11, x: 19, y: 4 } as const;
     const scene = renderScene(

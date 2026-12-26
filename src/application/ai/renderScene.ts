@@ -6,7 +6,7 @@ import {
 } from '../../domain/board/BoardToken';
 import { distanceFeet } from '../../domain/board/distance';
 import type { HpState } from '../../domain/board/hitPoints';
-import { ailmentsOf } from '../../domain/board/tokenConditions';
+import { ailmentsOf, DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions';
 import { statusOf } from '../../domain/board/vitalStatus';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { Monster } from '../../domain/rules/RuleProfile';
@@ -78,6 +78,15 @@ function awayFromParty(token: BoardToken, scene: SceneView, unit: DistanceUnit):
     : `, ${cellWords(nearest.feet, unit)} from ${quote(nearest.label)}`;
 }
 
+/** With the count of its death saves, which the model would otherwise make up. */
+function fallenText(token: BoardToken): string {
+  const status = statusOf(token);
+  if (status === 'up') return '';
+  if (status !== 'dying') return `, ${status}`;
+  const { failures, successes } = token.deathSaves;
+  return `, dying (death saves: ${failures} of ${DEATH_SAVE_LIMIT} failed, ${successes} of ${DEATH_SAVE_LIMIT} passed)`;
+}
+
 /**
  * `monsters` are the creatures of the rules: a token made from one of them says what it is, unless it
  * wears a disguise, whose truth is for the secrets of the game master.
@@ -93,8 +102,7 @@ export function renderScene(
     const t = shownToPlayers(token, null);
     const what = token.cover === null ? creatureNote(token, monsters) : '';
     const voice = mayBeVoiced(token, speaksOf(token, monsters)) ? ', may speak' : '';
-    const status = statusOf(token);
-    const fallen = status === 'up' ? '' : `, ${status}`;
+    const fallen = fallenText(token);
     const wound = t.hpState === null ? '' : WOUND_TEXT[t.hpState];
     const ailments = ailmentsOf(t);
     const ailing = ailments.length === 0 ? '' : `, conditions ${ailments.join(' and ')}`;
