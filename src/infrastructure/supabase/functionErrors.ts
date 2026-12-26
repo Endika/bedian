@@ -67,9 +67,7 @@ export async function mapFunctionFailure<E extends string = never>(
   if (name === BRIDGE_UNREACHABLE) return { error: known('bridge_down') ?? 'network' };
   const code = known(body.error);
   if (code === undefined) {
-    const isDown =
-      name === 'FunctionsRelayError' ||
-      (name === 'FunctionsHttpError' && GATEWAY_DOWN.some((down) => down === status));
+    const isDown = name === 'FunctionsRelayError' || GATEWAY_DOWN.some((down) => down === status);
     return { error: (isDown ? known('unavailable') : undefined) ?? 'unknown' };
   }
   const scope = SCOPES.find((candidate) => candidate === body.scope);
