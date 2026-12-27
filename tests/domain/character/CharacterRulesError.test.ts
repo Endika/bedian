@@ -3,14 +3,14 @@ import { CHARACTER_SCHEMA_VERSION } from '../../../src/domain/character/Characte
 import { CharacterRulesError } from '../../../src/domain/character/CharacterRulesError';
 
 describe('CharacterRulesError', () => {
-  const error = new CharacterRulesError('unknown-class', 'artificer');
-
   it('is an error with its own name', () => {
+    const error = new CharacterRulesError('unknown-class', 'artificer');
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe('CharacterRulesError');
   });
 
   it('says what is missing, as data and as a message for the logs', () => {
+    const error = new CharacterRulesError('unknown-class', 'artificer');
     expect(error.reason).toBe('unknown-class');
     expect(error.reference).toBe('artificer');
     expect(error.message).toBe('unknown-class: "artificer"');
