@@ -1,5 +1,12 @@
 import { encodeFog } from '../../application/board/fogCodec';
-import { integer, readOrNull, shape, string } from '../../domain/shared/schema';
+import {
+  boolean,
+  integer,
+  readOrNull,
+  shape,
+  string,
+  withOptional,
+} from '../../domain/shared/schema';
 import type { BoardCreator, CreateResult } from '../../server/board/ports';
 import { type MapArgs, mapArgs, type Reply } from './boardReply';
 import { type TokenWrite, toTokenRow } from './tokenRow';
@@ -9,12 +16,12 @@ const CREATE_FAILURES = new Map<string | undefined, 'limit' | 'not_found'>([
   ['23503', 'not_found'],
 ]);
 
-const createdBoard = shape({ id: string, version: integer });
+const createdBoard = withOptional(shape({ id: string, version: integer }), { reused: boolean });
 
 /** Bypasses RLS: only build it inside an Edge Function, never in the browser bundle. */
 export type ServerBoardCreatorApi = {
   rpc(
-    fn: 'board_create',
+    fn: 'board_create_once',
     args: MapArgs & {
       p_campaign_id: string;
       p_name: string;
@@ -37,7 +44,7 @@ export function createServerBoardCreator(api: ServerBoardCreatorApi): BoardCreat
       explored,
       sourceMapId,
     }): Promise<CreateResult> {
-      const { data, error } = await api.rpc('board_create', {
+      const { data, error } = await api.rpc('board_create_once', {
         p_campaign_id: campaignId,
         p_name: name,
         ...mapArgs(whole, shown),
@@ -47,9 +54,9 @@ export function createServerBoardCreator(api: ServerBoardCreatorApi): BoardCreat
         p_source_map_id: sourceMapId,
       });
       const created = error ? null : readOrNull(createdBoard, data);
-      return created
-        ? { ok: true, boardId: created.id, version: created.version }
-        : { ok: false, error: CREATE_FAILURES.get(error?.code) ?? 'unavailable' };
+      if (!created) return { ok: false, error: CREATE_FAILURES.get(error?.code) ?? 'unavailable' };
+      const { id: boardId, ...made } = created;
+      return { ok: true, boardId, ...made };
     },
   };
 }

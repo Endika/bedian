@@ -33,6 +33,10 @@ export function createFakeBoardCreator(campaigns: readonly string[]): FakeBoardC
       failure = null;
       if (error) return { ok: false, error };
       if (!campaigns.includes(board.campaignId)) return { ok: false, error: 'not_found' };
+      const same = [...creator.made]
+        .reverse()
+        .find((b) => b.campaignId === board.campaignId && b.sourceMapId === board.sourceMapId);
+      if (same) return { ok: true, boardId: same.id, version: 1, reused: true };
       if (creator.made.filter((b) => b.campaignId === board.campaignId).length >= BOARD_LIMIT) {
         return { ok: false, error: 'limit' };
       }

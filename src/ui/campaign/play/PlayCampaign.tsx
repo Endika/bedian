@@ -8,6 +8,7 @@ import { improvisedBoards } from '../../../application/campaign/play/improvisedS
 import { linkSceneMap, sceneLabel } from '../../../application/campaign/play/linkSceneMap';
 import {
   IMPROVISED_MADE_MESSAGE,
+  IMPROVISED_REUSED_MESSAGE,
   NO_SCENES_MESSAGE,
 } from '../../../application/campaign/play/playMessages';
 import { prepareEncounter } from '../../../application/campaign/play/prepareEncounter';
@@ -254,7 +255,7 @@ export function PlayCampaign({
         return false;
       }
       await refreshBoards();
-      setMessage(IMPROVISED_MADE_MESSAGE);
+      setMessage(created.value.reused ? IMPROVISED_REUSED_MESSAGE : IMPROVISED_MADE_MESSAGE);
       focusAfter.current = improvisedButtonId(created.value.boardId);
       return true;
     }, false);

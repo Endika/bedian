@@ -134,7 +134,9 @@ export function viewAnswerFromJson(raw: unknown): ViewAnswer | null {
   };
 }
 
-export const createdBoardFromJson = reader(shape({ boardId: string, version }));
+export const createdBoardFromJson = reader(
+  withOptional(shape({ boardId: string, version }), { reused: boolean }),
+);
 
 export const activatedBoardFromJson = reader(shape({ boardId: string }));
 

@@ -36,7 +36,8 @@ export type CreateError =
   | 'unavailable';
 
 export type CreateReply =
-  { ok: true; boardId: string; version: number } | { ok: false; error: CreateError };
+  | { ok: true; boardId: string; version: number; reused?: boolean }
+  | { ok: false; error: CreateError };
 
 export type CreateHandlerDeps = {
   boards: BoardCreator;
@@ -168,8 +169,6 @@ export function createBoardMaker({
       tokens,
       explored: sight.explored,
     });
-    return created.ok
-      ? { ok: true, boardId: created.boardId, version: created.version }
-      : { ok: false, error: FAILURES[created.error] };
+    return created.ok ? created : { ok: false, error: FAILURES[created.error] };
   };
 }

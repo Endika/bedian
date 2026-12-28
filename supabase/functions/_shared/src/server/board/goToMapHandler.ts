@@ -24,12 +24,13 @@ export function createGoToMapHandler({ roles, sources, make, activator }: GoToMa
     if ((await roles.roleOf(request.campaignId, userId)) !== 'gm') {
       return { ok: false, error: 'campaign_not_found' };
     }
-    const existing = await sources.newestFrom(request.campaignId, request.mapId);
-    let boardId = existing;
+    let boardId = await sources.newestFrom(request.campaignId, request.mapId);
+    let created = false;
     if (boardId === null) {
       const made = await make(userId, { ...request, name: null });
       if (!made.ok) return made;
       boardId = made.boardId;
+      created = !made.reused;
     }
     const activated = await activator.activate(boardId);
     if (!activated.ok) {
@@ -38,6 +39,6 @@ export function createGoToMapHandler({ roles, sources, make, activator }: GoToMa
         error: activated.error === 'not_found' ? 'board_not_found' : 'unavailable',
       };
     }
-    return { ok: true, boardId, created: existing === null };
+    return { ok: true, boardId, created };
   };
 }

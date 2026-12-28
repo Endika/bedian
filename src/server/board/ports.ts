@@ -324,10 +324,11 @@ export type NewBoard = {
 export type CreateFailure = 'limit' | 'not_found' | 'unavailable';
 
 export type CreateResult =
-  { ok: true; boardId: string; version: number } | { ok: false; error: CreateFailure };
+  | { ok: true; boardId: string; version: number; reused?: boolean }
+  | { ok: false; error: CreateFailure };
 
 export type BoardCreator = {
-  /** One step. */
+  /** One step. `reused` is the board the campaign already had of that map: it never has two. */
   create(board: NewBoard): Promise<CreateResult>;
 };
 

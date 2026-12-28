@@ -148,7 +148,7 @@ function fakeAdmin(
     from: (table: string) => query(table),
     rpc(fn: string, args: Record<string, unknown>) {
       rpcs.push({ fn, args });
-      if (fn === 'board_create') return done({ id: NEW, version: 1 });
+      if (fn === 'board_create_once') return done({ id: NEW, version: 1 });
       if (fn === 'board_activate') return done(null);
       if (fn === 'board_apply_move') return done(5);
       if (fn === 'board_apply_transfer') return done({ from_version: 5, to_version: 2 });
@@ -233,7 +233,7 @@ describe('go_to_place through the whole game master turn', () => {
     expect(asked).toContainEqual(['boards', 'neq', 'id', NEW]);
 
     const [create, activate, transfer] = rpcs.filter(({ fn }) => fn !== 'append_game_event');
-    expect(create?.fn).toBe('board_create');
+    expect(create?.fn).toBe('board_create_once');
     expect(create?.args).toMatchObject({
       p_campaign_id: CAMPAIGN,
       p_name: 'Cripta del pantano',

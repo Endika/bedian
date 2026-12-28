@@ -450,7 +450,14 @@ export function createFakeBoard(
       async create(request) {
         const reply = await create(userId, request);
         return reply.ok
-          ? { ok: true, value: { boardId: reply.boardId, version: reply.version } }
+          ? {
+              ok: true,
+              value: {
+                boardId: reply.boardId,
+                version: reply.version,
+                ...(reply.reused && { reused: true }),
+              },
+            }
           : failure(reply);
       },
       async listBoards(campaignId) {
