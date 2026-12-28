@@ -106,8 +106,9 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
   no_room: 'every cell around there is taken: aim it at another cell',
   at_full_health: 'whom it heals lacks no hit points: narrate that there is no need',
   spell_not_ready:
-    'that is not among the spells its sheet lists as ready: narrate that the character cannot cast it',
-  no_slots_left: 'no slot that serves is left until a rest: narrate that',
+    'that is not among the spells its sheet lists as ready: narrate that the character cannot cast it and ask what they do instead, and cast no other spell for them',
+  no_slots_left:
+    'no slot that serves is left until a rest: narrate that and ask what they do instead, and cast no other spell for them',
   already_active:
     'it is on already: a rage goes on by itself, and a mark or a curse passes to another creature only once the one that has it falls',
   no_metamagic:
