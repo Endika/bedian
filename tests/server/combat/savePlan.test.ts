@@ -220,11 +220,11 @@ describe('the area of a saving throw', () => {
     const w = await caster();
     walled(w);
     w.roll(10, 5);
-    ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(8, 3, 15)));
+    ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(7, 3, 15)));
     const [gm, all] = areaLinesOf(w);
     expect(gm).toMatchObject({ visibility: 'gm' });
     expect(all).toMatchObject({ visibility: 'all' });
-    const whole = areaCells({ shape: 'sphere', x: 8, y: 3, feet: 15 }, MAP);
+    const whole = areaCells({ shape: 'sphere', x: 7, y: 3, feet: 15 }, MAP);
     const cells = (line: unknown) => bodyOf(line as never).cells as number[];
     expect(cells(gm)).toEqual(whole);
     const told = cells(all);
@@ -233,7 +233,7 @@ describe('the area of a saving throw', () => {
     expect(told.every((cell) => cell % 60 < 8)).toBe(true);
     expect(told).toEqual(whole.filter((cell) => cell % 60 < 8));
     expect(bodyOf(gm as never).twin).toBe(bodyOf(all as never).twin);
-    expect(JSON.stringify(bodyOf(all as never))).not.toContain(String(8 + 3 * 60 + 1000));
+    expect(JSON.stringify(bodyOf(all as never))).not.toContain(String(7 + 3 * 60 + 1000));
     expect(Object.keys(bodyOf(all as never)).sort()).toEqual([
       'cells',
       'damage_type_id',
@@ -246,12 +246,39 @@ describe('the area of a saving throw', () => {
   test('is for the game master alone when the group sees none of its cells', async () => {
     const w = await caster();
     walled(w);
+    Object.assign(w.token(GOB2), { x: 21, y: 3 });
     w.roll(10, 5);
-    ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(20, 3)));
+    ok(await w.cast([GOB2], { entry: 'Llamarada' }, sphere(20, 3)));
     const lines = areaLinesOf(w);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ visibility: 'gm' });
     expect(bodyOf(lines[0] as never)).not.toHaveProperty('twin');
+  });
+
+  test('does not reach whoever a wall shelters from where it starts', async () => {
+    const w = await caster();
+    walled(w);
+    Object.assign(w.token(GOB2), { x: 8, y: 3 });
+    Object.assign(w.token(ARIA), { x: 7, y: 3 });
+    w.roll(10, 5, 5);
+    const reply = await w.cast([ARIA, GOB2], { entry: 'Llamarada' }, sphere(9, 3, 15));
+    expect(reply).toMatchObject({ saves: [{ tokenId: GOB2 }], sheltered: [ARIA] });
+    expect(w.token(ARIA).hpCurrent).toBe(10);
+  });
+
+  test('is refused when a wall shelters everybody, from its caster when it has no area', async () => {
+    const w = await caster();
+    walled(w);
+    Object.assign(w.token(GOB2), { x: 8, y: 3 });
+    expect(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(9, 3, 60))).toStrictEqual(
+      refused('no_line_of_sight'),
+    );
+    expect(await w.cast([GOB2])).toStrictEqual(refused('no_line_of_sight'));
+    expect(w.requests()).toHaveLength(0);
+    w.roll(10, 5);
+    const near = await w.cast([ARIA]);
+    ok(near);
+    expect(near).not.toHaveProperty('sheltered');
   });
 
   test('carries no type when the effect does no damage, and the first type when it does several', async () => {

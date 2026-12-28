@@ -173,7 +173,7 @@ describe('attack', () => {
       await run(context('k'), call('attack', { tokenId: T1, targetId: T2, entry: 'x' })),
     ).toMatchObject({
       detail:
-        'a wall or a closed door is between them: send together move_token next to the target and the attack again, or strike at somebody it sees',
+        'a wall or a closed door is between them, and it shelters from an area too: send together move_token next to the target and the attack again, or strike at somebody it sees',
     });
     combat.answers.act = { ok: false, error: 'no_combat' };
     expect(
@@ -216,6 +216,19 @@ describe('attack', () => {
 });
 
 describe('force_save', () => {
+  test('says whom a wall sheltered, and nothing of it when it did nobody', async () => {
+    const { combat, run } = setup();
+    const said = async (reply: object) => {
+      combat.answers.act = { ok: true, round: 1, position: 1, saves: [], ...reply };
+      const args = { tokenId: T1, targetIds: [T2], entry: 'Aliento' };
+      return (await run(context('k'), call('force_save', args)))?.data;
+    };
+    expect(await said({ sheltered: [T2] })).toMatchObject({
+      shelteredByAWall: JSON.stringify([T2]),
+    });
+    expect(await said({})).not.toHaveProperty('shelteredByAWall');
+  });
+
   test('asks the targets for the save of an entry of the stat block, and says what each came to', async () => {
     const { combat, run } = setup();
     combat.answers.act = {

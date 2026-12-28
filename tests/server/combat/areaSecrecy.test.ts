@@ -10,7 +10,7 @@ import { bodyOf, ok } from './fight';
 import { ARIA, BRAN, GM, GOB1, GOB2 } from './world';
 
 const KEY = 'f0000000-0000-4000-8000-0000000000aa';
-const AREA = { shape: 'sphere', x: 8, y: 3, feet: 15 };
+const AREA = { shape: 'sphere', x: 7, y: 3, feet: 15 };
 
 type World = Awaited<ReturnType<typeof caster>>;
 type Setup = (w: World) => void;

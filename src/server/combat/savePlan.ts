@@ -8,6 +8,7 @@ import { type ActContext, mayMakeUp, type PlanReply } from './actContext';
 import { areaLines } from './combatLog';
 import { leftOf, spentWhole } from './economy';
 import type { Fighter } from './ports';
+import { clearLine } from './reach';
 import { resolveSaves, type Save, type SaveResult } from './saveResolution';
 
 export type { SaveResult } from './saveResolution';
@@ -41,11 +42,11 @@ function areaOn(map: GridMap, area: AreaTemplate): { shape: AreaShape; cells: nu
   return { shape: area.shape, cells: areaCells(area, map) };
 }
 
-/** Failing without a roll (paralysed, say) takes the whole failure. */
+/** A wall shelters who is behind it, seen from where the effect starts. Failing without a roll (paralysed, say) takes the whole failure. */
 export async function planSave(
   ctx: SaveContext,
   act: SaveAct,
-): Promise<PlanReply<{ saves: SaveResult[] }>> {
+): Promise<PlanReply<{ saves: SaveResult[]; sheltered?: string[] }>> {
   const { state, member, policy, role } = ctx;
   const { board, combat } = state;
   const { token: caster, row } = member;
@@ -61,6 +62,10 @@ export async function planSave(
 
   const area = act.area ? areaOn(board.map, act.area) : undefined;
   if (area === null) return { ok: false, error: 'invalid_request' };
+  const origin = act.area ? { x: act.area.x, y: act.area.y, size: 1 } : caster;
+  const caught = found.filter((token) => clearLine(board.map, origin, token));
+  if (caught.length === 0) return { ok: false, error: 'no_line_of_sight' };
+  const sheltered = found.filter((token) => !caught.includes(token)).map(({ id }) => id);
 
   const fighters = await ctx.fighters.of(board, [caster, ...found]);
   const save = chosenSave(act.source, fighters.get(caster.id) as Fighter);
@@ -91,7 +96,7 @@ export async function planSave(
   const resolved = await resolveSaves(ctx, fighters, {
     save,
     source: caster,
-    targets: found,
+    targets: caught,
     dodging: (id) => combat.combatants.find(({ tokenId }) => tokenId === id)?.dodging ?? false,
   });
   if (!resolved.ok) return resolved;
@@ -105,7 +110,7 @@ export async function planSave(
       sheets,
       spent: [spentWhole(act.economy, caster.id)],
       events: [...drawn, ...events],
-      result: { saves },
+      result: { saves, ...(sheltered.length > 0 && { sheltered }) },
     },
   };
 }
