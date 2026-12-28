@@ -62,7 +62,11 @@ export const toSheetChange = ({
       }),
   ...(slot && { slot }),
   ...(concentration && {
-    concentration: { spell_id: concentration.spellId, level: concentration.level },
+    concentration: {
+      spell_id: concentration.spellId,
+      level: concentration.level,
+      ...(concentration.lasting && { lasting: concentration.lasting }),
+    },
   }),
 });
 

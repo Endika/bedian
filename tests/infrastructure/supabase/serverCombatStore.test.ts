@@ -6,6 +6,17 @@ import {
 } from '../../../src/infrastructure/supabase/serverCombatStore';
 import type { CombatEvent } from '../../../src/server/combat/ports';
 
+const MOONBEAM = {
+  name: 'Rayo de luna',
+  when: 'end',
+  save: { abilityId: 'con', dc: 14 },
+  damage: { dice: '2d10', damageTypeId: 'radiant' },
+  halfOnSuccess: true,
+  conditionId: null,
+  reach: { aroundFeet: 5 },
+  spares: [],
+} as const;
+
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const COMBAT = 'e0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
@@ -286,6 +297,10 @@ describe('applying what happens in a turn', () => {
         slot: { key: '3', was: 1 },
         concentration: { spellId: 'web', level: 3 },
       },
+      {
+        characterId: 'ch5',
+        concentration: { spellId: 'moonbeam', level: 2, lasting: MOONBEAM },
+      },
     ],
     spent: [
       {
@@ -334,6 +349,10 @@ describe('applying what happens in a turn', () => {
           character_id: 'ch4',
           slot: { key: '3', was: 1 },
           concentration: { spell_id: 'web', level: 3 },
+        },
+        {
+          character_id: 'ch5',
+          concentration: { spell_id: 'moonbeam', level: 2, lasting: MOONBEAM },
         },
       ],
       p_spent: [

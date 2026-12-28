@@ -6,6 +6,7 @@ import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { AbilityId } from '../../domain/rules/RuleProfile.ts';
 import type { EventActor } from '../gamelog/ports.ts';
+import type { LastingEffect } from './lastingEffects.ts';
 
 export type Controller = 'gm' | 'player' | 'companion';
 
@@ -118,8 +119,8 @@ export type SheetChange = {
   use?: { counterId: string; max: number; uses?: number };
   /** One more spent of that pool, `was` before; `stale` when it no longer is. */
   slot?: { key: string; was: number };
-  /** Replaces the spell concentrated on before. */
-  concentration?: { spellId: string; level: number };
+  /** Replaces the spell concentrated on before; `lasting` is what it does turn after turn. */
+  concentration?: { spellId: string; level: number; lasting?: LastingEffect };
 };
 
 export type BeginResult =
