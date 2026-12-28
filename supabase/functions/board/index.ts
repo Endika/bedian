@@ -200,6 +200,8 @@ const traps = composeTraps(admin, {
   store,
   combats,
   fighters,
+  // A trap casts nothing.
+  casters: { ready: async () => ({ ok: false, error: 'not_direct' }) },
   conditions: createServerConditions(profiles),
   roller,
   combatFor,
