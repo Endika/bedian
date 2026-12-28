@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.360.4](https://github.com/Endika/bedian/compare/v0.360.3...v0.360.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* say in words that a spell felled nobody ([2afb295](https://github.com/Endika/bedian/commit/2afb295662d82bebe3be894d8bf88d0aeb988f1f))
+* say who still stands after a spell ([511ba5a](https://github.com/Endika/bedian/commit/511ba5ac0379d01291cad8a50cd537c40498ba99))
+
 ## [0.360.3](https://github.com/Endika/bedian/compare/v0.360.2...v0.360.3) (2026-12-28)
 
 
