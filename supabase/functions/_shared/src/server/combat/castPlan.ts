@@ -1,6 +1,7 @@
 // Generated from src/server/combat/castPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import { distanceFeet } from '../../domain/board/distance.ts';
+import { INNATE_SORCERY } from '../../domain/board/tokenConditions.ts';
 import { canFight } from '../../domain/board/vitalStatus.ts';
 import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
 import { plusDamage } from '../../domain/dice/plainDamage.ts';
@@ -84,7 +85,7 @@ async function shoot(
   { melee = false, rangeFeet, damageTypeId, drains }: Of<'attack'>,
   targets: readonly BoardToken[],
 ): Promise<DoneReply> {
-  const { name, dice, targets: count, attackBonus, once = 0, halfOnMiss } = spell;
+  const { name, dice, targets: count, attackBonus, once = 0, halfOnMiss, ofSorcerer } = spell;
   const blows = createBlows(ctx.state.board);
   let left = once;
   const events: CombatEvent[] = [];
@@ -96,6 +97,7 @@ async function shoot(
     reachFeet: melee ? rangeFeet : null,
     normalFeet: melee ? null : rangeFeet,
     longFeet: null,
+    favoured: ofSorcerer === true,
   };
   for (const { id } of spread(targets, count)) {
     const board = blows.board();
@@ -334,6 +336,12 @@ async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Prom
     : mend(ctx, spell, targets, ctx.member.token);
 }
 
+/** Innate sorcery makes a spell of a sorcerer harder to resist, and its attacks truer. */
+const unleashed = (spell: DirectSpell, { conditions }: BoardToken): DirectSpell => {
+  const ofSorcerer = spell.ofSorcerer === true && conditions.includes(INNATE_SORCERY);
+  return { ...spell, ofSorcerer, saveDc: spell.saveDc + (ofSorcerer ? 1 : 0) };
+};
+
 /** Spends the slot and the action only with what the spell does: refused, it costs nothing. */
 export async function planCast(
   ctx: CastContext,
@@ -346,7 +354,7 @@ export async function planCast(
   const { spellId, slotLevel: level } = act;
   const read = await ctx.casters.ready(state.board.campaignId, characterId, { spellId, level });
   if (!read.ok) return read;
-  const { spell } = read;
+  const spell = unleashed(read.spell, token);
   const { economy, effect, line } = spell;
 
   const allowance = policy.allowance(

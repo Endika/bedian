@@ -62,7 +62,7 @@ describe('the text of an error', () => {
     unknown_feature: 'Esta criatura no tiene ese rasgo.',
     no_uses_left: 'No quedan usos: vuelven al descansar.',
     action_left: 'Todavía te queda la acción: gástala antes.',
-    already_active: 'Ya está en furia.',
+    already_active: 'Ya lo tiene en marcha.',
     not_poisoned: 'Esa criatura no está envenenada.',
     at_full_health: 'No le falta ningún punto de golpe.',
     turn_moved:

@@ -62,8 +62,9 @@ describe('srdCombat: what ends with the fight', () => {
       'poisoned',
       'unconscious',
     ]);
-    expect(srdCombat.fightConditions).toHaveLength(11);
+    expect(srdCombat.fightConditions).toHaveLength(12);
     expect(srdCombat.fightConditions).toContain('raging');
+    expect(srdCombat.fightConditions).toContain('innate-sorcery');
   });
 });
 

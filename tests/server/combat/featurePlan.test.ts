@@ -214,6 +214,17 @@ describe('a feature of another class', () => {
     expect(sheets).toStrictEqual([[]]);
   });
 
+  test('unleashes innate sorcery, once at a time', async () => {
+    const w = await withFeature(feature('innate-sorcery', 'bonus', 2));
+    ok(await use(w, 'innate-sorcery'));
+    expect(w.token(ARIA).conditions).toStrictEqual(['innate-sorcery']);
+    expect(w.lines().map(bodyOf)).toMatchObject([
+      { what: 'condition_on', condition_id: 'innate-sorcery', who: { token_id: ARIA } },
+    ]);
+    w.row(ARIA).bonusUsed = false;
+    expect(await use(w, 'innate-sorcery')).toStrictEqual(refused('already_active'));
+  });
+
   test('puts a barbarian in its rage, once, until it falls', async () => {
     const w = await withFeature(feature('rage', 'bonus', 2));
     w.token(ARIA).conditions = ['poisoned'];

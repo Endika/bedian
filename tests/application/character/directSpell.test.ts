@@ -126,6 +126,12 @@ describe('a spell as a character casts it', () => {
     });
   });
 
+  test('is of a sorcerer only when it casts it as one', () => {
+    const sorcerer = caster('sorcerer', 1, { cantrips: ['fire-bolt'] });
+    expect(direct(sorcerer, 'fire-bolt')).toMatchObject({ spell: { ofSorcerer: true } });
+    expect(direct(wizard(1), 'fire-bolt')).not.toHaveProperty('spell.ofSorcerer');
+  });
+
   test('takes the action of the blade, not the one that lit it', () => {
     const druid = caster('druid', 5, { prepared: ['flame-blade'] });
     expect(direct(druid, 'flame-blade')).toMatchObject({ spell: { economy: 'bonus' } });

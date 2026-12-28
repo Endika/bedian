@@ -1,6 +1,6 @@
 /**
- * The database's limit: the 14 SRD conditions, concentration, and surrender or rage, which no
- * creature has at once.
+ * The database's limit: the 14 SRD conditions, concentration, and surrender, rage or
+ * innate sorcery, which no creature has at once.
  */
 export const MAX_CONDITIONS = 16;
 
@@ -10,6 +10,8 @@ export const MAX_CONDITIONS = 16;
 export const SURRENDERED = 'surrendered';
 
 export const RAGING = 'raging';
+
+export const INNATE_SORCERY = 'innate-sorcery';
 
 export const CONCENTRATING = 'concentrating';
 
