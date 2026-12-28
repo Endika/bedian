@@ -294,5 +294,202 @@
     "targets": {
       "count": 6
     }
+  },
+  "blight": {
+    "kind": "save",
+    "rangeFeet": 30,
+    "abilityId": "con",
+    "dice": {
+      "count": 8,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "necrotic",
+    "halfOnSuccess": true
+  },
+  "ice-storm": {
+    "kind": "save",
+    "rangeFeet": 300,
+    "abilityId": "dex",
+    "dice": {
+      "count": 2,
+      "die": 10,
+      "more": 1
+    },
+    "damageTypeId": "bludgeoning",
+    "halfOnSuccess": true,
+    "also": {
+      "dice": {
+        "count": 4,
+        "die": 6
+      },
+      "damageTypeId": "cold"
+    },
+    "area": {
+      "shape": "sphere",
+      "feet": 20
+    }
+  },
+  "cone-of-cold": {
+    "kind": "save",
+    "rangeFeet": 0,
+    "abilityId": "con",
+    "dice": {
+      "count": 8,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "cold",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "cone",
+      "feet": 60
+    }
+  },
+  "flame-strike": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "dex",
+    "dice": {
+      "count": 5,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "fire",
+    "halfOnSuccess": true,
+    "also": {
+      "dice": {
+        "count": 5,
+        "die": 6,
+        "more": 1
+      },
+      "damageTypeId": "radiant"
+    },
+    "area": {
+      "shape": "sphere",
+      "feet": 10
+    }
+  },
+  "mass-cure-wounds": {
+    "kind": "heal",
+    "rangeFeet": 60,
+    "dice": {
+      "count": 5,
+      "die": 8,
+      "more": 1
+    },
+    "targets": {
+      "count": 6
+    }
+  },
+  "chain-lightning": {
+    "kind": "save",
+    "rangeFeet": 150,
+    "abilityId": "dex",
+    "dice": {
+      "count": 10,
+      "die": 8
+    },
+    "damageTypeId": "lightning",
+    "halfOnSuccess": true,
+    "targets": {
+      "count": 4,
+      "more": 1
+    },
+    "leapFeet": 30
+  },
+  "circle-of-death": {
+    "kind": "save",
+    "rangeFeet": 150,
+    "abilityId": "con",
+    "dice": {
+      "count": 8,
+      "die": 8,
+      "more": 2
+    },
+    "damageTypeId": "necrotic",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "sphere",
+      "feet": 60
+    }
+  },
+  "disintegrate": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "dex",
+    "dice": {
+      "count": 10,
+      "die": 6,
+      "plus": 40,
+      "more": 3
+    },
+    "damageTypeId": "force",
+    "halfOnSuccess": false
+  },
+  "freezing-sphere": {
+    "kind": "save",
+    "rangeFeet": 300,
+    "abilityId": "con",
+    "dice": {
+      "count": 10,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "cold",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "sphere",
+      "feet": 60
+    }
+  },
+  "harm": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "con",
+    "dice": {
+      "count": 14,
+      "die": 6
+    },
+    "damageTypeId": "necrotic",
+    "halfOnSuccess": true
+  },
+  "finger-of-death": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "con",
+    "dice": {
+      "count": 7,
+      "die": 8,
+      "plus": 30
+    },
+    "damageTypeId": "necrotic",
+    "halfOnSuccess": true
+  },
+  "befuddlement": {
+    "kind": "save",
+    "rangeFeet": 150,
+    "abilityId": "int",
+    "dice": {
+      "count": 10,
+      "die": 12
+    },
+    "damageTypeId": "psychic",
+    "halfOnSuccess": true
+  },
+  "sunburst": {
+    "kind": "save",
+    "rangeFeet": 150,
+    "abilityId": "con",
+    "dice": {
+      "count": 12,
+      "die": 6
+    },
+    "damageTypeId": "radiant",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "sphere",
+      "feet": 60
+    }
   }
 }

@@ -81,6 +81,28 @@ const SPELLS = [
     damageTypeId: 'radiant',
     halfOnSuccess: false,
   }),
+  spell(
+    'chain-lightning',
+    {
+      kind: 'save',
+      rangeFeet: 150,
+      abilityId: 'dex',
+      dice: { count: 10, die: 8 },
+      damageTypeId: 'lightning',
+      halfOnSuccess: true,
+      targets: { count: 4 },
+      leapFeet: 10,
+    },
+    slotted('chain-lightning', 6),
+  ),
+  spell(
+    'ice-storm',
+    {
+      ...burst('sphere', 5, 30),
+      also: { dice: { count: 4, die: 6 }, damageTypeId: 'cold' },
+    } as SpellEffect,
+    { ...slotted('ice-storm', 4), also: '4d6' },
+  ),
   spell('fireball', burst('sphere', 5, 30), slotted('fireball', 3)),
   spell('burning-hands', burst('cone', 15, 0), slotted('burning-hands', 1)),
   spell('lightning-bolt', burst('line', 30, 0), slotted('lightning-bolt', 3)),
@@ -251,6 +273,35 @@ describe('a spell that asks for a save', () => {
     ok(await other.cast('sacred-flame', [GOB1]));
     expect(other.specs()[1]).toBe('1d20+0');
   });
+});
+
+describe('a spell that leaps from one to others', () => {
+  test('is rolled once and saved by each, named once or more', async () => {
+    const w = await casting();
+    w.roll(9, 1, 1);
+    expect(await w.cast('chain-lightning', [GOB1, GOB2, GOB1])).toMatchObject({
+      cast: { saves: [{ tokenId: GOB1 }, { tokenId: GOB2 }] },
+    });
+    expect([w.hp(GOB1), w.hp(GOB2)]).toStrictEqual([21, 21]);
+  });
+
+  test('leaps no further than it says from the first', async () => {
+    const w = await casting();
+    Object.assign(w.token(GOB1), { x: 2, y: 0 });
+    Object.assign(w.token(GOB2), { x: 4, y: 0 });
+    Object.assign(w.token(ORC), { x: 5, y: 0 });
+    expect(await w.cast('chain-lightning', [GOB1, ORC])).toStrictEqual(refused('out_of_range'));
+    w.roll(9, 1, 1, 1);
+    ok(await w.cast('chain-lightning', [GOB2, GOB1, ORC]));
+  });
+});
+
+test('a spell that harms in two ways rolls each, with a single save', async () => {
+  const w = await casting();
+  w.roll(9, 5, 1);
+  ok(await w.cast('ice-storm', [ORC]));
+  expect(w.specs()).toStrictEqual(['8d6', '4d6', '1d20+0']);
+  expect(w.hp(ORC)).toBe(16);
 });
 
 describe('a spell with an area', () => {

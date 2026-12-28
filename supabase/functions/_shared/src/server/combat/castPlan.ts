@@ -1,5 +1,6 @@
 // Generated from src/server/combat/castPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { distanceFeet } from '../../domain/board/distance.ts';
 import { canFight } from '../../domain/board/vitalStatus.ts';
 import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
 import { plusDamage } from '../../domain/dice/plainDamage.ts';
@@ -105,16 +106,19 @@ function caughtBy(ctx: CastContext, act: CastAct, area: SpellArea, rangeFeet: nu
 
 async function burst(
   ctx: CastContext,
-  { name, dice, saveDc }: DirectSpell,
+  { name, dice, also: alsoDice, saveDc }: DirectSpell,
   effect: Of<'save'>,
   act: CastAct,
 ): Promise<DoneReply> {
-  const { abilityId, damageTypeId, halfOnSuccess, rangeFeet, area } = effect;
+  const { abilityId, damageTypeId, halfOnSuccess, rangeFeet, area, also, leapFeet } = effect;
   const save = {
     name,
     abilityId,
     dc: saveDc,
-    damage: [{ dice, damageTypeId }],
+    damage: [
+      { dice, damageTypeId },
+      ...(also ? [{ dice: alsoDice as string, damageTypeId: also.damageTypeId }] : []),
+    ],
     halfOnSuccess,
   };
   let targets: readonly BoardToken[];
@@ -122,7 +126,12 @@ async function burst(
   if (area === undefined) {
     const aimed = aimedAt(ctx, act.targetIds, { rangeFeet, heals: false });
     if (!aimed.ok) return aimed;
-    targets = aimed.targets;
+    targets = [...new Set(aimed.targets)];
+    const { map } = ctx.state.board;
+    const [first] = targets;
+    if (first && targets.some((one) => distanceFeet(map, first, one) > (leapFeet ?? 0))) {
+      return refused('out_of_range');
+    }
   } else {
     const caught = caughtBy(ctx, act, area, rangeFeet);
     if (!caught.ok) return caught;

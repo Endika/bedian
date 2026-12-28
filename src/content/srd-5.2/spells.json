@@ -4594,6 +4594,18 @@
       "concentration": false,
       "description": "Una criatura a la que puedas ver dentro del alcance deberá hacer una tirada de salvación de Constitución; sufrirá 8d8 de daño necrótico si la falla o la mitad del daño si la supera. Las criaturas de tipo “planta” fallan automáticamente la tirada.\nComo alternativa, haz objetivo a una planta no mágica que no sea una criatura, como un árbol o un arbusto. No hará una tirada de salvación: simplemente se marchitará y morirá.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "damageTypeId": "necrotic",
+        "dice": {
+          "count": 8,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 30
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 4 que tenga el espacio.",
       "id": "blight",
       "level": 4,
@@ -5024,6 +5036,29 @@
       "concentration": false,
       "description": "Una granizada cae en un cilindro de 6 m de radio y 12 m de altura centrado en un punto dentro del alcance. Todas las criaturas situadas en el cilindro hacen una tirada de salvación de Destreza; sufrirán 2d10 de daño contundente y 4d6 de daño de frío si la fallan o la mitad del daño si la superan.\nLas bolas de granizo convierten el suelo del cilindro en terreno difícil hasta el final de tu siguiente turno.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "also": {
+          "damageTypeId": "cold",
+          "dice": {
+            "count": 4,
+            "die": 6
+          }
+        },
+        "area": {
+          "feet": 20,
+          "shape": "sphere"
+        },
+        "damageTypeId": "bludgeoning",
+        "dice": {
+          "count": 2,
+          "die": 10,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 300
+      },
       "higherLevel": "El daño contundente aumenta en 1d10 por cada nivel por encima de 4 que tenga el espacio.",
       "id": "ice-storm",
       "level": 4,
@@ -5427,6 +5462,22 @@
       "concentration": false,
       "description": "Emites una ráfaga de aire helado. Todas las criaturas situadas en un cono de 18 m que se origina en ti hacen una tirada de salvación de Constitución; sufrirán 8d8 de daño de frío si la fallan o la mitad de daño si la superan. Si una criatura muere a causa de este conjuro, se convertirá en una estatua congelada hasta que se descongele.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 60,
+          "shape": "cone"
+        },
+        "damageTypeId": "cold",
+        "dice": {
+          "count": 8,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 0
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 5 que tenga el espacio.",
       "id": "cone-of-cold",
       "level": 5,
@@ -5604,6 +5655,30 @@
       "concentration": false,
       "description": "Una columna de fuego brillante ruge desde el cielo. Todas las criaturas en un cilindro de 3 m de radio y 12 m de altura centrado en un punto dentro del alcance realizan una tirada de salvación de Destreza; sufrirán 5d6 de daño de fuego y 5d6 de daño radiante si la fallan o la mitad de daño si la superan.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "also": {
+          "damageTypeId": "radiant",
+          "dice": {
+            "count": 5,
+            "die": 6,
+            "more": 1
+          }
+        },
+        "area": {
+          "feet": 10,
+          "shape": "sphere"
+        },
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 5,
+          "die": 6,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño de fuego y radiante aumentan en 1d6 por cada nivel por encima de 5 que tenga el espacio.",
       "id": "flame-strike",
       "level": 5,
@@ -5768,6 +5843,18 @@
       "concentration": false,
       "description": "Una ola de energía curativa brota de un punto que puedas ver dentro del alcance. Elige a hasta seis criaturas en una esfera de 9 m de radio centrada en ese punto. Cada objetivo recupera una cantidad de puntos de golpe igual a 5d8 más tu modificador por aptitud mágica.",
       "duration": "Instantáneo",
+      "effect": {
+        "dice": {
+          "count": 5,
+          "die": 8,
+          "more": 1
+        },
+        "kind": "heal",
+        "rangeFeet": 60,
+        "targets": {
+          "count": 6
+        }
+      },
       "higherLevel": "La curación aumenta en 1d8 por cada nivel por encima de 5 que tenga el espacio.",
       "id": "mass-cure-wounds",
       "level": 5,
@@ -6149,6 +6236,22 @@
       "concentration": false,
       "description": "Lanzas un relámpago hacia un objetivo que puedas ver dentro del alcance. A continuación, de ese objetivo surgirán otros tres relámpagos dirigidos a otros tantos objetivos de tu elección, cada uno de los cuales deberá estar a 9 m o menos del primero. Un objetivo puede ser una criatura o un objeto y solo puede ser objetivo de uno de los relámpagos.\nCada objetivo hace una tirada de salvación de Destreza; sufrirá 10d8 de daño de relámpago si la falla o la mitad del daño si la supera.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "damageTypeId": "lightning",
+        "dice": {
+          "count": 10,
+          "die": 8
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "leapFeet": 30,
+        "rangeFeet": 150,
+        "targets": {
+          "count": 4,
+          "more": 1
+        }
+      },
       "higherLevel": "Surge un relámpago adicional del primer objetivo a otro objetivo por cada nivel por encima de 6 que tenga el espacio.",
       "id": "chain-lightning",
       "level": 6,
@@ -6172,6 +6275,22 @@
       "concentration": false,
       "description": "Una energía negativa se propaga en un radio de 18 m desde un punto que elijas dentro del alcance. Todas las criaturas situadas en la zona realizan una tirada de salvación de Constitución; sufrirán 8d8 de daño necrótico si la fallan o la mitad del daño si la superan.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 60,
+          "shape": "sphere"
+        },
+        "damageTypeId": "necrotic",
+        "dice": {
+          "count": 8,
+          "die": 8,
+          "more": 2
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 150
+      },
       "higherLevel": "El daño aumenta en 2d8 por cada nivel por encima de 6 que tenga el espacio.",
       "id": "circle-of-death",
       "level": 6,
@@ -6259,6 +6378,19 @@
       "concentration": false,
       "description": "Lanzas un rayo verde hacia un objetivo que puedas ver dentro del alcance. El objetivo puede ser una criatura, un objeto no mágico o una creación de fuerza mágica, como una pared creada por muro de fuerza.\nUna criatura que sea objetivo de este conjuro deberá hacer una tirada de salvación de Destreza. Si la falla, recibirá 10d6 + 40 de daño de fuerza. Si este daño reduce sus puntos de golpe a 0, la criatura y todos los objetos no mágicos que vista o lleve quedarán reducidos a un polvo gris. La criatura solo puede ser devuelta a la vida mediante un conjuro deseo o resurrección verdadera.\nEste conjuro desintegra automáticamente cualquier objeto no mágico de tamaño Grande o más pequeño o cualquier creación de fuerza mágica. Si el objetivo es Enorme o mayor, el conjuro desintegrará una parte de él con forma de cubo de 3 m de lado.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "damageTypeId": "force",
+        "dice": {
+          "count": 10,
+          "die": 6,
+          "more": 3,
+          "plus": 40
+        },
+        "halfOnSuccess": false,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 3d6 por cada nivel por encima de 6 que tenga el espacio.",
       "id": "disintegrate",
       "level": 6,
@@ -6372,6 +6504,22 @@
       "concentration": false,
       "description": "Un globo glacial surge de ti y golpea un punto de tu elección dentro del alcance, donde explota en una esfera de 18 m de radio. Todas las criaturas situadas en la zona realizan una tirada de salvación de Constitución; sufrirán 10d6 de daño de frío si la fallan o la mitad del daño si la superan.\nSi el globo golpea una masa de agua, la congelará hasta una profundidad de 15 cm en un área cuadrada de 9 m de lado. El hielo dura 1 minuto. Las criaturas que estuvieran nadando en la superficie del agua congelada quedarán atrapadas en el hielo y tendrán el estado de apresadas. Una criatura atrapada puede utilizar una acción para hacer una prueba de Fuerza (Atletismo) contra tu CD de salvación de conjuros para liberarse.\nPuedes renunciar a lanzar el globo tras completar el conjuro. En ese caso, en tu mano aparecerá un globo de tamaño similar a un proyectil de honda que resulta frío al tacto. En cualquier momento, tú o una criatura a la que le entregues el orbe podéis lanzarlo con la mano (hasta un alcance de 12 m) o arrojarlo con una honda (hasta el alcance normal de la honda). Se hará añicos al impactar y causará el mismo efecto que el uso normal del conjuro. También puedes dejar el orbe en el suelo sin hacerlo pedazos y, tras 1 minuto, explotará si nadie lo ha hecho estallar.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 60,
+          "shape": "sphere"
+        },
+        "damageTypeId": "cold",
+        "dice": {
+          "count": 10,
+          "die": 6,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 300
+      },
       "higherLevel": "El daño aumenta en 1d6 por cada nivel por encima de 6 que tenga el espacio.",
       "id": "freezing-sphere",
       "level": 6,
@@ -6437,6 +6585,17 @@
       "concentration": false,
       "description": "Desatas una magia virulenta sobre una criatura que puedas ver dentro del alcance. El objetivo hace una tirada de salvación de Constitución. Si la falla, sufre 14d6 de daño necrótico y sus puntos de golpe máximos se reducen en una cantidad igual al daño necrótico recibido. Si la supera, recibirá solo la mitad de daño. Este conjuro no puede reducir los puntos de golpe máximos del objetivo a menos de 1.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "damageTypeId": "necrotic",
+        "dice": {
+          "count": 14,
+          "die": 6
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": null,
       "id": "harm",
       "level": 6,
@@ -6923,6 +7082,18 @@
       "concentration": false,
       "description": "Desatas una energía negativa hacia una criatura que puedas ver dentro del alcance. El objetivo hace una tirada de salvación de Constitución; sufrirá 7d8 + 30 de daño necrótico si la falla o la mitad del daño si la supera.\nSi un humanoide muere a causa de este conjuro, se alzará al principio de tu siguiente turno como un zombi (consulta el capítulo “Monstruos”) y seguirá tus órdenes verbales.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "damageTypeId": "necrotic",
+        "dice": {
+          "count": 7,
+          "die": 8,
+          "plus": 30
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": null,
       "id": "finger-of-death",
       "level": 7,
@@ -7331,6 +7502,17 @@
       "concentration": false,
       "description": "Atacas la mente de una criatura que puedas ver dentro del alcance. El objetivo hace una tirada de salvación de Inteligencia.\nSi la falla, sufrirá 10d12 de daño psíquico y no podrá lanzar conjuros ni realizar acciones de magia. Al final de cada 30 días, el objetivo repite la tirada de salvación y, si tiene éxito, se librará del efecto. También se puede finalizar este efecto mediante un conjuro curar, deseo o restablecimiento mayor.\nSi supera la tirada, solo sufrirá la mitad de ese daño.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "int",
+        "damageTypeId": "psychic",
+        "dice": {
+          "count": 10,
+          "die": 12
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 150
+      },
       "higherLevel": null,
       "id": "befuddlement",
       "level": 8,
@@ -7602,6 +7784,21 @@
       "concentration": false,
       "description": "Una esfera de 18 m de radio centrada en un punto de tu elección dentro del alcance resplandece con una brillante luz solar. Todas las criaturas situadas en la esfera hacen una tirada de salvación de Constitución. Si la fallan, recibirán 12d6 daño radiante y tendrán el estado de cegadas durante 1 minuto. Si la superan, recibirán solo la mitad de daño.\nUna criatura cegada por este conjuro realiza una tirada de salvación de Constitución al final de cada uno de sus turnos y, si tiene éxito, se librará del efecto.\nEste conjuro dispersa la oscuridad que haya en la zona y que fuera creada por un conjuro.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 60,
+          "shape": "sphere"
+        },
+        "damageTypeId": "radiant",
+        "dice": {
+          "count": 12,
+          "die": 6
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 150
+      },
       "higherLevel": null,
       "id": "sunburst",
       "level": 8,

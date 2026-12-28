@@ -1,4 +1,5 @@
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
+import { distanceFeet } from '../../domain/board/distance';
 import { canFight } from '../../domain/board/vitalStatus';
 import type { DirectSpell } from '../../domain/character/DirectSpell';
 import { plusDamage } from '../../domain/dice/plainDamage';
@@ -104,16 +105,19 @@ function caughtBy(ctx: CastContext, act: CastAct, area: SpellArea, rangeFeet: nu
 
 async function burst(
   ctx: CastContext,
-  { name, dice, saveDc }: DirectSpell,
+  { name, dice, also: alsoDice, saveDc }: DirectSpell,
   effect: Of<'save'>,
   act: CastAct,
 ): Promise<DoneReply> {
-  const { abilityId, damageTypeId, halfOnSuccess, rangeFeet, area } = effect;
+  const { abilityId, damageTypeId, halfOnSuccess, rangeFeet, area, also, leapFeet } = effect;
   const save = {
     name,
     abilityId,
     dc: saveDc,
-    damage: [{ dice, damageTypeId }],
+    damage: [
+      { dice, damageTypeId },
+      ...(also ? [{ dice: alsoDice as string, damageTypeId: also.damageTypeId }] : []),
+    ],
     halfOnSuccess,
   };
   let targets: readonly BoardToken[];
@@ -121,7 +125,12 @@ async function burst(
   if (area === undefined) {
     const aimed = aimedAt(ctx, act.targetIds, { rangeFeet, heals: false });
     if (!aimed.ok) return aimed;
-    targets = aimed.targets;
+    targets = [...new Set(aimed.targets)];
+    const { map } = ctx.state.board;
+    const [first] = targets;
+    if (first && targets.some((one) => distanceFeet(map, first, one) > (leapFeet ?? 0))) {
+      return refused('out_of_range');
+    }
   } else {
     const caught = caughtBy(ctx, act, area, rangeFeet);
     if (!caught.ok) return caught;

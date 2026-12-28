@@ -257,10 +257,14 @@ const effects = tagged<unknown>('kind', {
 
 const grantedSpell = shape({ level: finite, spellId: string });
 
+const spellDice = withOptional(shape({ count: finite, die: finite }), {
+  plus: finite,
+  more: finite,
+});
 const spellBase = {
   kind: string,
   rangeFeet: finite,
-  dice: withOptional(shape({ count: finite, die: finite }), { plus: finite, more: finite }),
+  dice: spellDice,
 };
 const spellTargets = { targets: withOptional(shape({ count: finite }), { more: finite }) };
 
@@ -276,6 +280,8 @@ const spellEffect = tagged<unknown>('kind', {
     {
       ...spellTargets,
       area: shape({ shape: literal('sphere', 'cone', 'line', 'cube'), feet: finite }),
+      also: shape({ dice: spellDice, damageTypeId: string }),
+      leapFeet: finite,
     },
   ),
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Spell, SpellEffect } from '../../src/domain/rules/RuleProfile';
+import type { Spell, SpellDice, SpellEffect } from '../../src/domain/rules/RuleProfile';
 import { spellPower } from '../../src/domain/rules/spellPower';
 import { feetToMeters, formatDecimal } from '../../src/domain/shared/units';
 import { realFixes } from './srd-5.2/mapping/realFixes';
@@ -27,10 +27,16 @@ describe('what the server rolls for a spell is what its text says', () => {
     everySpell((spell, effect) => {
       expect(rangeOf(effect), spell.id).toBe(spell.range);
       const area = effect.kind === 'save' ? effect.area : undefined;
-      const said = /(esfera|cono|cubo|línea)[^.;]*? de ([\d,]+ m)/.exec(spell.description);
-      const shapes = { sphere: 'esfera', cone: 'cono', cube: 'cubo', line: 'línea' };
-      expect(area ? [shapes[area.shape], metres(area.feet)] : undefined, spell.id).toEqual(
-        said ? [said[1], said[2]] : undefined,
+      const said =
+        /(esfera|cilindro|propaga|cono|(?<!forma de )cubo|línea)[^.;]*? de ([\d,]+ m)/.exec(
+          spell.description,
+        );
+      const shapes = { cono: 'cone', cubo: 'cube', línea: 'line' };
+      const shape = shapes[said?.[1] as keyof typeof shapes] ?? 'sphere';
+      // The six that a healing wave reaches are chosen, not caught.
+      if (effect.kind === 'heal') return;
+      expect(area && [area.shape, metres(area.feet)], spell.id).toEqual(
+        said ? [shape, said[2]] : undefined,
       );
     }),
   );
@@ -38,14 +44,21 @@ describe('what the server rolls for a spell is what its text says', () => {
   it(
     'its dice and the kind of its damage',
     everySpell((spell, effect) => {
-      const { count, die, plus } = effect.dice;
-      const dice = `${count}d${die}${plus === undefined ? '' : ` + ${plus}`}`;
+      const textOf = ({ count, die, plus }: SpellDice) =>
+        `${count}d${die}${plus === undefined ? '' : ` \\+ ${plus}`}`;
       const { damageTypes } = glossary;
+      const harm = (dice: SpellDice, damageTypeId: string) =>
+        `${textOf(dice)} (de )?daño (de )?${damageTypes[damageTypeId as keyof typeof damageTypes].name}`;
+      const also = effect.kind === 'save' ? effect.also : undefined;
       const said =
         effect.kind === 'heal'
-          ? `${dice} más tu modificador por aptitud mágica`
-          : `${dice} de daño (de )?${damageTypes[effect.damageTypeId as keyof typeof damageTypes].name}`;
-      expect(spell.description, spell.id).toMatch(new RegExp(said.replaceAll(' + ', ' \\+ '), 'i'));
+          ? `${textOf(effect.dice)} más tu modificador por aptitud mágica`
+          : `${harm(effect.dice, effect.damageTypeId)}${also ? ` y ${harm(also.dice, also.damageTypeId)}` : ''}`;
+      expect(spell.description, spell.id).toMatch(new RegExp(said, 'i'));
+      if (effect.kind !== 'heal') {
+        const kinds = spell.description.match(/\d+d\d+ (\+ \d+ )?(de )?daño/g);
+        expect(kinds, spell.id).toHaveLength(also ? 2 : 1);
+      }
     }),
   );
 
@@ -73,11 +86,13 @@ describe('what the server rolls for a spell is what its text says', () => {
     'how it grows',
     everySpell((spell, effect) => {
       const { count, die, more } = effect.dice;
-      const text = spell.higherLevel as string;
-      expect(/aumenta en (\d+d\d+)/.exec(text)?.[1], spell.id).toBe(
+      const text = spell.higherLevel ?? '';
+      const also = effect.kind === 'save' ? effect.also : undefined;
+      expect(also?.dice.more, spell.id).toBe(/aumentan en/.test(text) ? more : undefined);
+      expect(/aumentan? en (\d+d\d+)/.exec(text)?.[1], spell.id).toBe(
         more === undefined ? undefined : `${more}d${die}`,
       );
-      expect(/dos rayos a nivel 5|(rayo|dardo) adicional/.test(text), spell.id).toBe(
+      expect(/dos rayos a nivel 5|(rayo|dardo|relámpago) adicional/.test(text), spell.id).toBe(
         effect.targets?.more === 1,
       );
       const levels = [...text.matchAll(/(\d+) \((\d+d\d+)\)/g)];
@@ -93,8 +108,14 @@ describe('what the server rolls for a spell is what its text says', () => {
   it(
     'how many it reaches',
     everySpell((spell, effect) => {
-      const said = /(tres) (?:dardos|rayos)|Hasta (\p{L}+) criaturas/u.exec(spell.description);
-      expect(NUMBERS[effect.targets?.count ?? 1], spell.id).toBe(said?.[1] ?? said?.[2] ?? 'un');
+      const { description, id } = spell;
+      const said = /(tres) (?:dardos|rayos)|hasta (\p{L}+) criaturas/iu.exec(description);
+      const leaps = /otros (tres) relámpagos.* a ([\d,]+ m) o menos del primero/.exec(description);
+      expect(NUMBERS[(effect.targets?.count ?? 1) - (leaps ? 1 : 0)], id).toBe(
+        said?.[1] ?? said?.[2] ?? leaps?.[1] ?? 'un',
+      );
+      const leapFeet = effect.kind === 'save' ? effect.leapFeet : undefined;
+      expect(leapFeet && metres(leapFeet), id).toBe(leaps?.[2]);
     }),
   );
 });

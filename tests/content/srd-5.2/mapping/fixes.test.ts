@@ -98,6 +98,8 @@ const valid = {
       halfOnSuccess: true,
       area: { shape: 'sphere', feet: 20 },
       targets: { count: 2 },
+      also: { dice: { count: 4, die: 6 }, damageTypeId: 'cold' },
+      leapFeet: 30,
     },
   },
   progressionColumns: { sorcerer: [{ id: 'metamagic', unit: 'count', values: [0, 2] }] },
@@ -183,6 +185,8 @@ describe('parseClassFixes', () => {
       'spellEffects: cure.targets?',
       'spellEffects: burst.area?',
       'spellEffects: burst.targets?',
+      'spellEffects: burst.also?',
+      'spellEffects: burst.leapFeet?',
       'ruleSections: 1.sidebar?',
     ]);
   });
