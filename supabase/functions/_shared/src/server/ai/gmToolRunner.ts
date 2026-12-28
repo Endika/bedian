@@ -117,11 +117,15 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   /** Whoever leads walks to that side of the map, unless they flee a combat. Null when nothing stops it. */
   async function stoppedLeaving(context: ToolContext, call: ToolCall): Promise<ToolResult | null> {
     const side = SIDES[call.args.leaveBy as string];
-    const board = side && (await boardOf(context));
-    const lead = board ? board.tokens.find(isRealParty) : undefined;
-    if (!side || !board || !lead) return null;
+    // Stryker disable next-line ConditionalExpression: equivalent, no way out goes by no side
+    if (!side) return null;
+    const board = await boardOf(context);
+    const lead = board?.tokens.find(isRealParty);
+    if (!lead) return null;
     if ((await deps.combats.current(context.campaignId)) !== null) return null;
-    const out = wayOutBy(board.map, lead, side, board.tokens);
+    const { map, tokens } = board as LoadedBoard;
+    const out = wayOutBy(map, lead, side, tokens);
+    // Stryker disable next-line ConditionalExpression: equivalent, a walk to nowhere is refused
     if (!out) return null;
     const { data } = await walk(context, { ...call, args: { tokenId: lead.id, ...out } });
     return data.stopped === true
