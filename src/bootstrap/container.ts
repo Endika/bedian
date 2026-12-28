@@ -1,5 +1,6 @@
 import type { GmGateway } from '../application/ai/GmGateway';
 import {
+  forgettingDeletedBoardBackground,
   forgettingDeletedCampaignBackgrounds,
   forgettingDroppedBackgrounds,
   forgettingDroppedPortraits,
@@ -139,7 +140,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
   const apis = createSupabaseApis(url, anonKey);
   const local = bridge?.(apis.accessToken);
   const assets = createSupabaseAssets(apis.assets);
-  const board = createSupabaseBoard(apis.board);
+  const board = forgettingDeletedBoardBackground(createSupabaseBoard(apis.board), assets);
   return {
     auth: createSupabaseAuth(apis.auth, appUrl(origin), recoveryUrl(origin)),
     account: createSupabaseAccount(apis.account),

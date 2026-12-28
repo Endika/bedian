@@ -248,7 +248,7 @@ export async function tableWorld(
       deleteFailure = failure;
     },
     dropBoard,
-    async deleteBoard(boardId) {
+    async deleteBoard({ id: boardId }) {
       gateway.deletions.push(boardId);
       if (deleteFailure) return deleteFailure;
       if (!fakes.has(boardId)) return { ok: false, error: 'board_not_found' };

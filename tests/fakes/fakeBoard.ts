@@ -363,8 +363,8 @@ export function createFakeBoard(
         const reply = await activate(userId, { boardId });
         return reply.ok ? { ok: true, value: { boardId: reply.boardId } } : failure(reply);
       },
-      async deleteBoard(boardId) {
-        const at = creator.made.findIndex((made) => made.id === boardId);
+      async deleteBoard({ id }) {
+        const at = creator.made.findIndex((made) => made.id === id);
         const made = creator.made[at];
         if (!made || (await store.roleOf(made.campaignId, userId)) !== 'gm') {
           return failure({ error: 'board_not_found' });
