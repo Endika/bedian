@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.362.0](https://github.com/Endika/bedian/compare/v0.361.1...v0.362.0) (2026-12-28)
+
+
+### Features
+
+* offer to delete the maps of a campaign with it ([56f3bad](https://github.com/Endika/bedian/commit/56f3bad7e9257f85227b1310d15afea669f3c3f6))
+* say which campaigns use a map before deleting it ([eef4a4d](https://github.com/Endika/bedian/commit/eef4a4d16de9ac5f900a1253f3e2c2b8e590ae32))
+
 ## [0.361.1](https://github.com/Endika/bedian/compare/v0.361.0...v0.361.1) (2026-12-28)
 
 
