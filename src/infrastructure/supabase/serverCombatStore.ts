@@ -1,4 +1,5 @@
 import type { GmMode } from '../../domain/campaign/tableSettings';
+import { readAftermath } from '../../server/combat/aftermath';
 import type {
   AdvanceResult,
   ApplyOutsideResult,
@@ -30,7 +31,7 @@ const SLOTS_MOVED = 'BD003';
 
 const COMBAT_COLUMNS = 'id, campaign_id, board_id, round, turn_position, version';
 const COMBATANT_COLUMNS =
-  'token_id, position, initiative, initiative_bonus, surprised, controller, seat_id, moved_feet, dashes, action_used, bonus_used, attacks_made, disengaged, dodging, reaction_used, surged, marks, hold_reaction, fell_round';
+  'token_id, position, initiative, initiative_bonus, surprised, controller, seat_id, moved_feet, dashes, action_used, bonus_used, attacks_made, disengaged, dodging, reaction_used, surged, marks, hold_reaction, fell_round, aftermath';
 const CAST_COLUMNS = 'character_id, seat_id, campaign_seats!inner(campaign_id, controller)';
 
 type CombatRow = {
@@ -62,6 +63,7 @@ type CombatantColumns = {
   marks: TurnMark[];
   hold_reaction: boolean;
   fell_round: number | null;
+  aftermath: unknown;
 };
 
 type CastRow = {
@@ -219,6 +221,7 @@ const toCombatant = (row: CombatantColumns): CombatantRow => ({
   marks: row.marks,
   holdReaction: row.hold_reaction,
   fellRound: row.fell_round,
+  aftermath: readAftermath(row.aftermath) ?? [],
 });
 
 export function createServerCombatStore(api: ServerCombatApi): CombatStore {

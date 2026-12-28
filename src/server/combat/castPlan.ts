@@ -10,6 +10,7 @@ import type { SpellEffect } from '../../domain/rules/RuleProfile';
 import type { LoadedBoard } from '../board/ports';
 import type { CastAct } from './actBody';
 import type { Plan, PlanReply } from './actContext';
+import { withAftermath } from './aftermath';
 import { criticalDamage } from './attackDice';
 import { type AttackResult, planAttack } from './attackPlan';
 import { createBlows } from './blows';
@@ -34,6 +35,7 @@ import {
   type Fighter,
   lastMeleeHit,
   type SheetChange,
+  type SpentChange,
   type TokenChange,
 } from './ports';
 import { clearLine } from './reach';
@@ -66,6 +68,8 @@ type Done = {
   sheets: readonly SheetChange[];
   events: readonly CombatEvent[];
   told: Omit<CastResult, 'spellId' | 'level' | 'lasts' | 'again'>;
+  /** Whom it goes on hurting later. */
+  burnt?: readonly string[];
   lasting?: LastingEffect;
 };
 type DoneReply = { ok: true; done: Done } | Extract<PlanReply<never>, { ok: false }>;
@@ -129,6 +133,8 @@ async function shoot(
   const events: CombatEvent[] = [];
   const attacks: (AttackResult & { targetId: string })[] = [];
   const heals: SpellHeal[] = [];
+  // Stryker disable next-line ArrayDeclaration: equivalent, nobody has that id
+  const burnt: string[] = [];
   const ray = {
     name,
     bonus: attackBonus,
@@ -160,6 +166,7 @@ async function shoot(
     blows.add(planned.plan);
     events.push(...planned.plan.events);
     attacks.push({ targetId: id, ...result });
+    if ((result.damage ?? 0) > 0) burnt.push(id);
     if (result.damage !== undefined) left = 0;
     const caster = blows.board().tokens.find((token) => token.id === ctx.member.token.id);
     const taken = drains ? Math.floor((result.damage ?? 0) / 2) : 0;
@@ -202,6 +209,7 @@ async function shoot(
         ...(heals.length > 0 && { heals }),
         ...(saves.length > 0 && { saves }),
       },
+      burnt,
     },
   };
 }
@@ -210,8 +218,11 @@ async function shoot(
 const toldTo = ({ role }: CastContext, targets: readonly BoardToken[], saves: SaveResult[]) =>
   saves.filter((_, index) => role === 'gm' || isShownToPlayers(targets[index] as BoardToken));
 
-type Struck = Awaited<ReturnType<typeof resolveSaves>>;
-const NOBODY: Struck = { ok: true, tokens: [], sheets: [], events: [], saves: [] };
+/** `burnt`: who took harm and saved nothing of it. */
+type Struck =
+  | (Extract<Awaited<ReturnType<typeof resolveSaves>>, { ok: true }> & { burnt: string[] })
+  | Extract<Awaited<ReturnType<typeof resolveSaves>>, { ok: false }>;
+const NOBODY: Struck = { ok: true, tokens: [], sheets: [], events: [], saves: [], burnt: [] };
 
 async function strike(
   ctx: CastContext,
@@ -226,7 +237,14 @@ async function strike(
     targets,
     dodging: (id) => combat.combatants.some((one) => one.tokenId === id && one.dodging),
   });
-  return resolved.ok ? { ...resolved, saves: toldTo(ctx, targets, resolved.saves) } : resolved;
+  if (!resolved.ok) return resolved;
+  const { saves } = resolved;
+  const burnt = saves.filter(({ outcome, damage = 0 }) => outcome === 'failure' && damage > 0);
+  return {
+    ...resolved,
+    saves: toldTo(ctx, targets, saves),
+    burnt: burnt.map(({ tokenId }) => tokenId),
+  };
 }
 
 function caughtBy(ctx: CastContext, act: CastAct, falls: Falls) {
@@ -420,6 +438,31 @@ async function smite(
   return { ok: true, done: { ...written, told: { saves } } };
 }
 
+/** One of the creature whose turn it is does not end with that turn. */
+function burnsOn(
+  { state: { combat }, member: { token, row: own } }: CastContext,
+  { name, later: dice, saveDc, effect }: DirectSpell,
+  burnt: readonly string[],
+): SpentChange[] {
+  const { later } = effect;
+  if (!later) return [];
+  const { when, until } = later;
+  const { damageTypeId } = effect as { damageTypeId: string };
+  return combat.combatants
+    .filter(({ tokenId }) => burnt.includes(tokenId))
+    .map((row) => ({
+      tokenId: row.tokenId,
+      aftermath: withAftermath(row, {
+        name,
+        casterId: token.id,
+        when,
+        from: combat.round + (row.position === own.position ? 1 : 0),
+        damage: { dice: dice as string, damageTypeId },
+        save: until ? { abilityId: until, dc: saveDc } : null,
+      }),
+    }));
+}
+
 async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Promise<DoneReply> {
   const { effect } = spell;
   if (isReadied(spell)) {
@@ -495,11 +538,15 @@ export async function planCast(
 
   const resolved = await resolve(ctx, spell, act);
   if (!resolved.ok) return resolved;
-  const { tokens, sheets, events, told, lasting } = resolved.done;
+  // Stryker disable next-line ArrayDeclaration: equivalent, nobody has that id
+  const { tokens, sheets, events, told, lasting, burnt = [] } = resolved.done;
   const plan: Plan<{ cast: CastResult }> = {
     tokens: [...tokens],
     sheets: [...sheets, ...slotSpent(characterId, spell, lasting)],
-    spent: [{ ...spentWhole(economy, token.id), ...(takesSlot && { marks: ['slot'] as const }) }],
+    spent: [
+      { ...spentWhole(economy, token.id), ...(takesSlot && { marks: ['slot'] as const }) },
+      ...burnsOn(ctx, spell, burnt),
+    ],
     events: [...castLines(actor, token, spell), ...events],
     result: {
       cast: {

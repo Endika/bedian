@@ -82,6 +82,7 @@ export const toSpentChange = ({
   reactionUsed,
   surged,
   marks,
+  aftermath,
 }: SpentChange): Json => ({
   token_id: tokenId,
   ...(movedFeet === undefined ? {} : { moved_feet: movedFeet }),
@@ -94,4 +95,5 @@ export const toSpentChange = ({
   ...(reactionUsed === undefined ? {} : { reaction_used: reactionUsed }),
   ...(surged === undefined ? {} : { surged }),
   ...(marks === undefined ? {} : { marks }),
+  ...(aftermath === undefined ? {} : { aftermath }),
 });

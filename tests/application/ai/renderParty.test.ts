@@ -290,6 +290,21 @@ describe('the sheets of the party', () => {
     );
   });
 
+  test('says which spell burns on', () => {
+    const wizard = makeCharacter({
+      classes: [classLevels('wizard', 3)],
+      spells: {
+        byClass: {
+          wizard: { cantripIds: [], preparedIds: ['acid-arrow'], spellbookIds: ['acid-arrow'] },
+        },
+        bonusCantripIds: {},
+      },
+    });
+    expect(renderParty([{ character: wizard, tokenId: null }], full, 'm')).toContain(
+      'acid-arrow (2, whole, within 27 m, its damage in later turns too)',
+    );
+  });
+
   test('says which spell is a reaction', () => {
     const warlock = makeCharacter({
       classes: [classLevels('warlock', 2)],

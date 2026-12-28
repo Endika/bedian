@@ -135,6 +135,7 @@ export function directSpell(
     ...(sourceId === 'class-sorcerer' && { ofSorcerer: true }),
     modifier,
     ...(ray?.explodes && { explodes: modifier }),
+    ...(ray?.halfOnMiss && { halfOnMiss: true }),
     ...(ray?.leapFeet && { leaps: slotLevel }),
     ...(cast && { line: cast.line }),
     ...(cast?.slot && { slot: cast.slot }),

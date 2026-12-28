@@ -267,6 +267,9 @@ const spellBase = {
   dice: spellDice,
 };
 const spellOptions = {
+  later: withOptional(shape({ dice: spellDice, when: literal('start', 'end') }), {
+    until: string,
+  }),
   again: literal('action', 'bonus'),
   targets: withOptional(shape({ count: finite }), { more: finite }),
 };
@@ -276,6 +279,7 @@ const spellEffect = tagged<unknown>('kind', {
     ...spellOptions,
     melee: boolean,
     addsModifier: boolean,
+    halfOnMiss: boolean,
     drains: boolean,
     readies: boolean,
     orTypeIds: strings,
@@ -304,6 +308,7 @@ const spellEffect = tagged<unknown>('kind', {
   ),
   curse: withOptional(shape({ ...spellBase, damageTypeId: string }), spellOptions),
   smite: withOptional(shape({ ...spellBase, damageTypeId: string }), {
+    ...spellOptions,
     against: shape({ creatureTypeIds: list(string), count: finite }),
   }),
   aura: shape({

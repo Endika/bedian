@@ -21,7 +21,7 @@ import {
 import type { BoardReader, LoadedBoard } from '../board/ports.ts';
 import { uuid } from '../body.ts';
 import { areaTemplate, MAX_DC, MAX_TARGETS, plainDamage, shortName, slug } from './actBody.ts';
-import type { CombatRoller } from './combatRoller.ts';
+import type { CombatRoller, RollDice } from './combatRoller.ts';
 import type { CombatStore, Fighters } from './ports.ts';
 import { resolveSaves } from './saveResolution.ts';
 import { isUp } from './standing.ts';
@@ -30,7 +30,13 @@ import { idsFromKey } from './uuidFromKey.ts';
 
 const MAX_REACH_FEET = 60;
 
-export type TurnEdge = 'start' | 'end';
+export const turnEdge = literal('start', 'end');
+export type TurnEdge = ReturnType<typeof turnEdge>;
+
+export const againstSave = fields({
+  abilityId: literal('str', 'dex', 'con', 'int', 'wis', 'cha'),
+  dc: whole(0, MAX_DC),
+});
 
 type Reach =
   | { targetIds: readonly string[] }
@@ -43,7 +49,7 @@ export type LastingEffect = {
   /** `hit`: with each hit of its caster on those it reaches. */
   when: TurnEdge | 'hit';
   /** Null hurts with no save. */
-  save: { abilityId: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'; dc: number } | null;
+  save: ReturnType<typeof againstSave> | null;
   damage: { dice: string; damageTypeId: string } | null;
   halfOnSuccess: boolean;
   /** Given on a failure. */
@@ -67,12 +73,7 @@ const lastingEffect: Parser<LastingEffect> = where(
   fields({
     name: shortName,
     when: literal('start', 'end', 'hit'),
-    save: nullable(
-      fields({
-        abilityId: literal('str', 'dex', 'con', 'int', 'wis', 'cha'),
-        dc: whole(0, MAX_DC),
-      }),
-    ),
+    save: nullable(againstSave),
     damage: nullable(fields({ dice: plainDamage, damageTypeId: slug })),
     halfOnSuccess: boolean,
     conditionId: nullable(slug),
@@ -117,16 +118,31 @@ export type LastingDeps = {
 };
 
 /** With no save nobody rolls, so the ability is never looked at. */
-const NO_SAVE = { abilityId: 'con', dc: null } as const;
+export const NO_SAVE = { abilityId: 'con', dc: null } as const;
 
 /** When the board moved under it. */
-const ATTEMPTS = 2;
+export const ATTEMPTS = 2;
 
-type Hit = 'none' | 'done' | 'moved' | FlowFailure;
+export type Hit = 'none' | 'done' | 'moved' | FlowFailure;
+
+export const rollsFor =
+  (
+    { roller }: Pick<LastingDeps, 'roller'>,
+    ctx: FlowContext,
+    { campaignId }: State['combat'],
+    ids: () => Promise<string>,
+  ): RollDice =>
+  async (request) =>
+    roller({
+      ...request,
+      campaignId,
+      rollerId: ctx.campaign.ownerId,
+      requestKey: await ids(),
+    });
 
 /** Keys come from combat and round, so a turn passed again never hurts twice. */
 export function createLastingEffects(deps: LastingDeps) {
-  const { store, combats, fighters, roller, sha256, effects } = deps;
+  const { store, combats, fighters, sha256, effects } = deps;
 
   async function strike(
     ctx: FlowContext,
@@ -153,13 +169,7 @@ export function createLastingEffects(deps: LastingDeps) {
           actor: ctx.actor,
           policy: ctx.policy,
           nextId: ids,
-          roll: async (request) =>
-            roller({
-              ...request,
-              campaignId: combat.campaignId,
-              rollerId: ctx.campaign.ownerId,
-              requestKey: await ids(),
-            }),
+          roll: rollsFor(deps, ctx, combat, ids),
         },
         await fighters.of(board, [token]),
         {

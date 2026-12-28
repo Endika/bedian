@@ -50,6 +50,12 @@ interface AimedSpell {
   readonly targets?: SpellTargets;
   /** What doing it again takes, in each turn while its caster keeps it up. */
   readonly again?: 'action' | 'bonus';
+  /** What whom it hurts, or fails its save, suffers again at that edge of its next turns: once, or until that save ends it. */
+  readonly later?: {
+    readonly dice: SpellDice;
+    readonly when: 'start' | 'end';
+    readonly until?: AbilityId;
+  };
 }
 
 /** What the server rolls for a spell; anything else its text does is left to the game master. */
@@ -59,6 +65,8 @@ export type SpellEffect =
       readonly melee?: boolean;
       /** That of the spellcasting ability, to the damage. */
       readonly addsModifier?: boolean;
+      /** Half of its damage, and nothing later. */
+      readonly halfOnMiss?: boolean;
       /** Its caster recovers half of the damage. */
       readonly drains?: boolean;
       /** Casting it hits nobody yet: that is for doing it again. */

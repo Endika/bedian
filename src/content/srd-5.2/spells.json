@@ -2068,6 +2068,25 @@
       "concentration": false,
       "description": "Al golpear al objetivo, sufre 1d6 de daño de fuego adicional del ataque. Al principio de cada uno de sus turnos hasta que el conjuro termine, el objetivo sufrirá 1d6 de daño de fuego y luego hará una tirada de salvación de Constitución. Si la falla, el conjuro seguirá activo. Si la supera, el conjuro terminará.",
       "duration": "1 minuto",
+      "effect": {
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 1,
+          "die": 6,
+          "more": 1
+        },
+        "kind": "smite",
+        "later": {
+          "dice": {
+            "count": 1,
+            "die": 6,
+            "more": 1
+          },
+          "until": "con",
+          "when": "start"
+        },
+        "rangeFeet": 0
+      },
       "higherLevel": "Todo el daño aumenta en 1d6 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "searing-smite",
       "level": 1,
@@ -2266,6 +2285,25 @@
       "concentration": false,
       "description": "Una brillante flecha verde sale disparada hacia un objetivo dentro del alcance y estalla en una lluvia de ácido. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibe 4d4 de daño de ácido y 2d4 de daño de ácido al final de su siguiente turno. Si falla, la flecha salpica al objetivo con ácido y solo le causa la mitad del daño inicial.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "acid",
+        "dice": {
+          "count": 4,
+          "die": 4,
+          "more": 1
+        },
+        "halfOnMiss": true,
+        "kind": "attack",
+        "later": {
+          "dice": {
+            "count": 2,
+            "die": 4,
+            "more": 1
+          },
+          "when": "end"
+        },
+        "rangeFeet": 90
+      },
       "higherLevel": "El daño (tanto el inicial como el posterior) aumenta en 1d4 por cada nivel por encima de 2 que tenga el espacio.",
       "id": "acid-arrow",
       "level": 2,
@@ -5529,6 +5567,29 @@
       "concentration": false,
       "description": "Señalas un lugar dentro del alcance y una bola resplandeciente de ácido de 30 cm de diámetro vuela hacia el punto escogido y explota en una esfera de 6 m de radio. Todas las criaturas situadas en esa zona realizan una tirada de salvación de Destreza. Si la fallan, recibirán 10d4 de daño de ácido y otros 5d4 de daño de ácido al final de su siguiente turno. Si la superan, solo sufren la mitad del daño inicial.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "area": {
+          "feet": 20,
+          "shape": "sphere"
+        },
+        "damageTypeId": "acid",
+        "dice": {
+          "count": 10,
+          "die": 4,
+          "more": 2
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "later": {
+          "dice": {
+            "count": 5,
+            "die": 4
+          },
+          "when": "end"
+        },
+        "rangeFeet": 150
+      },
       "higherLevel": "El daño inicial aumenta en 2d4 por cada nivel por encima de 4 que tenga el espacio.",
       "id": "vitriolic-sphere",
       "level": 4,
