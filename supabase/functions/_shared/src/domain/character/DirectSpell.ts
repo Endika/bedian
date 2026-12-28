@@ -19,6 +19,10 @@ export interface DirectSpell extends SpellPower {
   readonly once?: number;
   /** A ray that misses does half of its damage. */
   readonly halfOnMiss?: boolean;
+  /** How many dice more those that show their highest may add. */
+  readonly explodes?: number;
+  /** How many times it may go on to another foe. */
+  readonly leaps?: number;
   /** How many friends its area leaves out. */
   readonly spares?: number;
   /** The first it is aimed at resists it with disadvantage. */

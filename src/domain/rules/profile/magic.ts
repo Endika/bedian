@@ -64,6 +64,19 @@ export type SpellEffect =
       /** Casting it hits nobody yet: that is for doing it again. */
       readonly readies?: boolean;
       readonly damageTypeId: string;
+      /** Its caster may choose any of these instead. */
+      readonly orTypeIds?: readonly string[];
+      /** Each die that shows its highest adds another, as many as the modifier of the spellcasting ability. */
+      readonly explodes?: boolean;
+      /** Two equal dice send it on to another foe that near, once for each level of the slot. */
+      readonly leapFeet?: number;
+      /** Hit or miss, for whom it was aimed at and whoever is around. */
+      readonly also?: {
+        readonly dice: SpellDice;
+        readonly damageTypeId: string;
+        readonly abilityId: AbilityId;
+        readonly aroundFeet: number;
+      };
     })
   | (AimedSpell & { readonly kind: 'sure'; readonly damageTypeId: string })
   /** Added to the last blow of the turn that landed with a melee weapon or a bare hand. */

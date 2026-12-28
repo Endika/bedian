@@ -6,14 +6,7 @@ import type { AttackMode } from '../../domain/mechanics/CombatPolicy';
 import type { AttackAct, CustomAttack, Economy } from './actBody';
 import { type ActContext, mayMakeUp, type PlanReply } from './actContext';
 import { criticalDamage, rollD20 } from './attackDice';
-import {
-  type AttackFacts,
-  attackLines,
-  effectLines,
-  fallLines,
-  groupNameOf,
-  groupSees,
-} from './combatLog';
+import { attackLines, effectLines, fallLines, groupNameOf, groupSees } from './combatLog';
 import type { CombatRoll, CombatRollFailure } from './combatRoller';
 import { type Fall, type Hurt, harmTo, lostBy } from './damage';
 import { leftOf, spentOn } from './economy';
@@ -36,6 +29,8 @@ export type AttackResult = {
   /** After defences. */
   damage?: number;
   fell?: Fall;
+  /** Two of its dice were equal, so it goes on to another. */
+  twins?: true;
 };
 
 /** A custom ranged attack reaches across any map. */
@@ -53,6 +48,10 @@ export type AskedAttack = {
 type Attack = Omit<FighterAttack, 'source' | 'id'> & {
   /** Rolled with advantage. */
   favoured?: boolean;
+  /** How many dice more those that show their highest may add. */
+  explodes?: number | undefined;
+  /** Goes on to another when two of its dice are equal. */
+  leaps?: boolean;
 };
 
 const customAttack = ({ bonus, damage, damageTypeId, range }: CustomAttack): Attack => ({
@@ -198,7 +197,33 @@ function sneakOf(
 const curseOn = ({ mine: { curse }, target }: Duel): Attack['damage'] =>
   curse?.targetIds.includes(target.id) ? [curse.damage] : [];
 
-type Dealt = { roll: AttackFacts['roll']; damageTypeId: string; amount: number };
+type Dealt = { roll: CombatRoll; damageTypeId: string; amount: number };
+
+/** A roll with the dice that its highest ones add. */
+async function exploded(
+  roll: CombatRoll,
+  most: number,
+  more: (spec: string) => ReturnType<ActContext['roll']>,
+): ReturnType<ActContext['roll']> {
+  const die = Number(/d(\d+)/.exec(roll.spec)?.[1]);
+  let { total, faces } = roll;
+  let left = most;
+  for (;;) {
+    const added = Math.min(left, faces?.filter((face) => face === die).length ?? 0);
+    if (added <= 0) return { ok: true, roll: { ...roll, total } };
+    const rolled = await more(`${added}d${die}`);
+    if (!rolled.ok) return rolled;
+    total += rolled.roll.total;
+    faces = rolled.roll.faces;
+    left -= added;
+  }
+}
+
+/** Of the first part, and none when nothing landed. */
+const hasTwins = ([first]: readonly Dealt[]): boolean => {
+  const faces = first?.roll.faces;
+  return faces !== undefined && new Set(faces).size < faces.length;
+};
 
 /** Each part with its own roll, after the target's defences. */
 async function rollDamage(
@@ -206,24 +231,31 @@ async function rollDamage(
   { actor, theirs }: Duel,
   damage: Attack['damage'],
   crit: boolean,
+  { explodes = 0 }: Pick<Attack, 'explodes'>,
 ): Promise<{ ok: true; dealt: Dealt[] } | { ok: false; error: CombatRollFailure }> {
   const name = groupNameOf([actor]);
   const landing = damage.filter(
     ({ against }) => against === undefined || against === theirs.creatureTypeId,
   );
+  const rolling = (spec: string) =>
+    ctx.roll({
+      spec,
+      purpose: name === null ? 'Daño' : `Daño de ${name}`,
+      visibility: groupSees([actor]) ? 'public' : 'gm',
+    });
   const dealt: Dealt[] = [];
-  for (const { dice, damageTypeId } of landing) {
-    const rolled = isFixedDamage(dice)
+  for (const [index, { dice, damageTypeId }] of landing.entries()) {
+    let rolled = isFixedDamage(dice)
       ? {
           ok: true as const,
           roll: { id: await ctx.nextId(), spec: dice, total: Number(dice), natural: 0 },
         }
-      : await ctx.roll({
-          spec: crit ? criticalDamage(dice) : dice,
-          purpose: name === null ? 'Daño' : `Daño de ${name}`,
-          visibility: groupSees([actor]) ? 'public' : 'gm',
-        });
+      : await rolling(crit ? criticalDamage(dice) : dice);
     if (!rolled.ok) return rolled;
+    if (index === 0) {
+      rolled = await exploded(rolled.roll, explodes, rolling);
+      if (!rolled.ok) return rolled;
+    }
     const { roll } = rolled;
     const amount = lostBy(ctx.policy, theirs, damageTypeId, Math.max(0, roll.total));
     dealt.push({ roll, damageTypeId, amount });
@@ -329,7 +361,7 @@ export async function planAttack(
   const lands = (outcome === 'hit' || crit) && !duel.isCopy;
   const sneak = lands ? sneakOf(ctx, duel, attack, mode.mode, act.economy) : [];
   const damage = lands
-    ? await rollDamage(ctx, duel, [...attack.damage, ...sneak, ...curseOn(duel)], crit)
+    ? await rollDamage(ctx, duel, [...attack.damage, ...sneak, ...curseOn(duel)], crit, attack)
     : NO_DAMAGE;
   if (!damage.ok) return damage;
 
@@ -355,7 +387,10 @@ export async function planAttack(
         },
       ],
       events: await strikeLines(ctx, duel, attack, reach, strike),
-      result: toldOf(ctx, duel, strike),
+      result: {
+        ...toldOf(ctx, duel, strike),
+        ...(attack.leaps && hasTwins(dealt) && { twins: true as const }),
+      },
     },
   };
 }

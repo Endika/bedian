@@ -615,6 +615,25 @@
       "concentration": false,
       "description": "Lanzas energía mágica contra una criatura u objeto dentro del alcance. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibe 1d8 de daño del tipo que elijas: ácido, frío, fuego, psíquico, relámpago, trueno o veneno.\nSi sacas un 8 en un d8 con este conjuro, puedes tirar otro d8 y sumarlo al daño. Cuando lances este conjuro, la cantidad máxima de d8 que puedes sumar al daño del conjuro es igual a tu modificador por aptitud mágica.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 1,
+          "die": 8,
+          "more": 1
+        },
+        "explodes": true,
+        "kind": "attack",
+        "orTypeIds": [
+          "acid",
+          "cold",
+          "psychic",
+          "lightning",
+          "thunder",
+          "poison"
+        ],
+        "rangeFeet": 120
+      },
       "higherLevel": "El daño aumenta en 1d8 cuando alcanzas los niveles 5 (2d8), 11 (3d8) y 17 (4d8).",
       "id": "sorcerous-burst",
       "level": 0,
@@ -922,6 +941,24 @@
       "concentration": false,
       "description": "Lanzas un orbe de energía a un objetivo dentro del alcance. Elige entre ácido, frío, fuego, relámpago, trueno o veneno para el tipo de orbe creado y después haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibe 3d8 de daño del tipo elegido.\nSi sacas el mismo número en dos o más de los d8, el orbe salta a otro objetivo distinto de tu elección que esté a 9 m o menos del objetivo. Haz una tirada de ataque contra el nuevo objetivo y otra tirada de daño. El orbe no puede volver a saltar, a menos que lances el conjuro con un espacio de nivel 2 o superior.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 3,
+          "die": 8,
+          "more": 1
+        },
+        "kind": "attack",
+        "leapFeet": 30,
+        "orTypeIds": [
+          "acid",
+          "cold",
+          "lightning",
+          "thunder",
+          "poison"
+        ],
+        "rangeFeet": 90
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 1 que tenga el espacio. El orbe puede saltar un máximo de veces igual al nivel del espacio gastado. Una criatura solo puede ser el objetivo una vez por cada lanzamiento del conjuro.",
       "id": "chromatic-orb",
       "level": 1,
@@ -1694,6 +1731,25 @@
       "concentration": false,
       "description": "Creas una esquirla de hielo y se la lanzas a una criatura dentro del alcance. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibe 1d10 de daño perforante. Acierte o falle, el fragmento explotará. El objetivo y todas las criaturas a 1,5 m menos de él deberán superar una tirada de salvación de Destreza o recibirán 2d6 de daño de frío.",
       "duration": "Instantáneo",
+      "effect": {
+        "also": {
+          "abilityId": "dex",
+          "aroundFeet": 5,
+          "damageTypeId": "cold",
+          "dice": {
+            "count": 2,
+            "die": 6,
+            "more": 1
+          }
+        },
+        "damageTypeId": "piercing",
+        "dice": {
+          "count": 1,
+          "die": 10
+        },
+        "kind": "attack",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño de frío aumenta en 1d6 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "ice-knife",
       "level": 1,

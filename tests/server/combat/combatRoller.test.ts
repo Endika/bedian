@@ -40,7 +40,13 @@ describe('a roll of a combat', () => {
     const { roller, store } = setup([14, 99]);
     expect(await roller(request())).toStrictEqual({
       ok: true,
-      roll: { id: '00000000-0000-4000-8000-000000000001', spec: '1d20+3', total: 17, natural: 14 },
+      roll: {
+        id: '00000000-0000-4000-8000-000000000001',
+        spec: '1d20+3',
+        total: 17,
+        natural: 14,
+        faces: [14],
+      },
     });
     expect(store.rows[0]).toMatchObject({
       actor_id: OWNER,
@@ -54,9 +60,16 @@ describe('a roll of a combat', () => {
     const reply = await roller(request({ visibility: 'gm', spec: '1d20-2' }));
     expect(reply).toStrictEqual({
       ok: true,
-      roll: { id: SECRET_ID, spec: '1d20-2', total: 4, natural: 6 },
+      roll: { id: SECRET_ID, spec: '1d20-2', total: 4, natural: 6, faces: [6] },
     });
     expect(store.rows[0]).toMatchObject({ visibility: 'gm', total: null, outcome: null });
+  });
+
+  test('shows the faces of the dice that count', async () => {
+    const { roller } = setup([5, 3, 99]);
+    expect(await roller(request({ spec: '2d6kh1' }))).toMatchObject({
+      roll: { total: 5, faces: [5] },
+    });
   });
 
   test('has no natural when there is no d20', async () => {

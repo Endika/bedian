@@ -1,6 +1,6 @@
 // Generated from src/server/combat/castTargets.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type AreaTemplate, areaCells, cellOfCode } from '../../domain/board/areaCells.ts';
-import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { allegianceOf, type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import { distanceFeet, type Footprint, nearestCell } from '../../domain/board/distance.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
@@ -45,6 +45,30 @@ export function aimedAt(
     targets.push(token);
   }
   return { ok: true, targets };
+}
+
+/** The nearest foe that the group sees within `leapFeet` of the one just hit, and not in `hit`. */
+export function leapFrom(
+  { state, member }: ActContext,
+  from: BoardToken,
+  { rangeFeet, leapFeet }: { rangeFeet: number; leapFeet: number },
+  hit: readonly string[],
+): BoardToken | undefined {
+  const { map, tokens } = state.board;
+  const { token: caster } = member;
+  const feetTo = (token: BoardToken) => distanceFeet(map, from, token);
+  return tokens
+    .filter(
+      (token) =>
+        !hit.includes(token.id) &&
+        token.copyOf === null &&
+        allegianceOf(token.side) !== allegianceOf(caster.side) &&
+        canFight(token) &&
+        isShownToPlayers(token) &&
+        feetTo(token) <= leapFeet &&
+        reached(map, caster, token, rangeFeet) === null,
+    )
+    .sort((a, b) => feetTo(a) - feetTo(b))[0];
 }
 
 const side = (from: number, size: number, to: number, cells: number): number => {

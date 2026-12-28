@@ -61,16 +61,33 @@ describe('what the server rolls for a spell is what its text says', () => {
       const harm = (dice: SpellDice, damageTypeId: string) =>
         `${textOf(dice)} (de )?daño (de )?${damageTypes[damageTypeId as keyof typeof damageTypes].name}`;
       const also = effect.kind === 'save' ? effect.also : undefined;
+      const around = effect.kind === 'attack' ? effect.also : undefined;
+      const choice = effect.kind === 'attack' ? effect.orTypeIds : undefined;
+      const nameOf = (id: string) => damageTypes[id as keyof typeof damageTypes].name;
       const adds = effect.kind === 'attack' && effect.addsModifier;
       const said = adds
         ? `daño de ${damageTypes[effect.damageTypeId as keyof typeof damageTypes].name} igual a ${textOf(effect.dice)} más tu modificador por aptitud mágica`
         : effect.kind === 'heal'
           ? `${textOf(effect.dice)} más tu modificador por aptitud mágica`
-          : `${harm(effect.dice, effect.damageTypeId)}${also ? ` y ${harm(also.dice, also.damageTypeId)}` : ''}`;
+          : choice
+            ? `${textOf(effect.dice)} de daño del tipo (elegido|que elijas)`
+            : `${harm(effect.dice, effect.damageTypeId)}${also ? ` y ${harm(also.dice, also.damageTypeId)}` : ''}`;
       expect(spell.description, spell.id).toMatch(new RegExp(said, 'i'));
       if (effect.kind !== 'heal' && !adds) {
         const kinds = spell.description.match(/(?<!\bo )\d+d\d+ (\+ \d+ )?(de )?daño/g);
-        expect(kinds, spell.id).toHaveLength(also ? 2 : 1);
+        expect(kinds, spell.id).toHaveLength(also || around ? 2 : 1);
+        if (around) {
+          expect(spell.description).toMatch(
+            new RegExp(
+              `a ${metres(around.aroundFeet)} menos de él .* ${harm(around.dice, around.damageTypeId)}`,
+              'i',
+            ),
+          );
+        }
+        const kindsSaid = /ácido, [^.:]*? (?:o|u) \p{L}+/u.exec(spell.description)?.[0];
+        expect(kindsSaid?.split(/, | o /).sort(), spell.id).toEqual(
+          choice && [effect.damageTypeId, ...choice].map((id) => nameOf(id).toLowerCase()).sort(),
+        );
       }
     }),
   );
@@ -90,7 +107,11 @@ describe('what the server rolls for a spell is what its text says', () => {
       );
       const save = /tirada de salvación de (\p{L}+)/u.exec(description)?.[1];
       const ability = profile.abilities.find(
-        (one) => 'abilityId' in effect && one.id === effect.abilityId,
+        ({ id: one }) =>
+          one ===
+          (effect.kind === 'attack'
+            ? effect.also?.abilityId
+            : 'abilityId' in effect && effect.abilityId),
       );
       expect(ability?.name, id).toBe(save);
       expect(/mitad d/.test(description), id).toBe(
@@ -134,7 +155,8 @@ describe('what the server rolls for a spell is what its text says', () => {
   it(
     'how it grows',
     everySpell((spell, effect) => {
-      const { count, die, more } = effect.dice;
+      const { count, die, more } =
+        (effect.kind === 'attack' ? effect.also?.dice : undefined) ?? effect.dice;
       const text = spell.higherLevel ?? '';
       const also = effect.kind === 'save' ? effect.also : undefined;
       expect(also?.dice.more, spell.id).toBe(/aumentan en/.test(text) ? more : undefined);

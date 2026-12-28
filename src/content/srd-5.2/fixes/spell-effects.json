@@ -733,5 +733,48 @@
     },
     "damageTypeId": "force",
     "again": "bonus"
+  },
+  "sorcerous-burst": {
+    "kind": "attack",
+    "rangeFeet": 120,
+    "dice": {
+      "count": 1,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "fire",
+    "orTypeIds": ["acid", "cold", "psychic", "lightning", "thunder", "poison"],
+    "explodes": true
+  },
+  "chromatic-orb": {
+    "kind": "attack",
+    "rangeFeet": 90,
+    "dice": {
+      "count": 3,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "fire",
+    "orTypeIds": ["acid", "cold", "lightning", "thunder", "poison"],
+    "leapFeet": 30
+  },
+  "ice-knife": {
+    "kind": "attack",
+    "rangeFeet": 60,
+    "dice": {
+      "count": 1,
+      "die": 10
+    },
+    "damageTypeId": "piercing",
+    "also": {
+      "dice": {
+        "count": 2,
+        "die": 6,
+        "more": 1
+      },
+      "damageTypeId": "cold",
+      "abilityId": "dex",
+      "aroundFeet": 5
+    }
   }
 }

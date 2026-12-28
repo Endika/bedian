@@ -147,10 +147,8 @@ test('a spell is aimed at creatures, the same one twice too, at a cell or at not
     slotLevel: 9,
     targetIds: [id(4), id(4)],
   });
-  expect(act({ ...cast, metamagic: 'subtle-spell' })).toStrictEqual({
-    ...cast,
-    metamagic: 'subtle-spell',
-  });
+  const more = { metamagic: 'subtle-spell', damageTypeId: 'cold' };
+  expect(act({ ...cast, ...more })).toStrictEqual({ ...cast, ...more });
   expect(act({ ...unaimed, point })).toStrictEqual({ ...unaimed, targetIds: [], point });
   expect(act({ ...cast, targetIds: many(20) })).not.toBeNull();
   expect(act(unaimed)).toStrictEqual({ ...unaimed, targetIds: [] });
@@ -159,6 +157,7 @@ test('a spell is aimed at creatures, the same one twice too, at a cell or at not
       spellId: ['Fireball', undefined],
       slotLevel: [0, 10, 1.5, null],
       metamagic: ['Subtle Spell', null],
+      damageTypeId: ['Cold', null],
       targetIds: [[], many(21), ['x']],
       point: [point],
     }),

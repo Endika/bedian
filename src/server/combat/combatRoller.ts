@@ -14,6 +14,8 @@ export type CombatRoll = {
   total: number;
   /** 0 when the roll has no d20. */
   natural: number;
+  /** Of the dice that count. */
+  faces?: readonly number[];
 };
 
 export type CombatRollRequest = {
@@ -62,7 +64,13 @@ export function createCombatRoller(deps: {
     if (outcome === null) return { ok: false, error: 'unavailable' };
     return {
       ok: true,
-      roll: { id: roll.id, spec, total: outcome.total, natural: naturalOf(outcome) },
+      roll: {
+        id: roll.id,
+        spec,
+        total: outcome.total,
+        natural: naturalOf(outcome),
+        faces: outcome.dice.flatMap(({ value, discarded }) => (discarded ? [] : [value])),
+      },
     };
   };
 }

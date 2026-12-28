@@ -1571,12 +1571,20 @@ describe('a spell that the server casts whole', () => {
     expect(awards).toStrictEqual([]);
   });
 
-  test('carries the metamagic it is cast with', async () => {
+  test('carries the metamagic and the kind of damage it is cast with', async () => {
     const { cast, combat, spells } = casting(true);
     combat.answers.act = { ok: true, round: 1, position: 2, cast: { spellId: 'fireball' } };
-    await cast({ spellId: 'fireball', targetIds: [FOE], metamagic: 'subtle-spell' });
+    await cast({
+      spellId: 'fireball',
+      targetIds: [FOE],
+      metamagic: 'subtle-spell',
+      damageType: 'cold',
+    });
     expect(spells.asked[0]).toMatchObject({ metamagic: 'subtle-spell' });
-    expect(combat.calls[0]?.args.at(-1)).toMatchObject({ metamagic: 'subtle-spell' });
+    expect(combat.calls[0]?.args.at(-1)).toMatchObject({
+      metamagic: 'subtle-spell',
+      damageTypeId: 'cold',
+    });
   });
 
   test('is only paid for when it harms and no combat runs, or when the server does not roll it', async () => {

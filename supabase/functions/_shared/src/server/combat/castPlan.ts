@@ -7,12 +7,21 @@ import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
 import { freeKey } from '../../domain/character/spellSlots.ts';
 import { plusDamage } from '../../domain/dice/plainDamage.ts';
 import type { SpellEffect } from '../../domain/rules/RuleProfile.ts';
+import type { LoadedBoard } from '../board/ports.ts';
 import type { CastAct } from './actBody.ts';
 import type { Plan, PlanReply } from './actContext.ts';
 import { criticalDamage } from './attackDice.ts';
 import { type AttackResult, planAttack } from './attackPlan.ts';
 import { createBlows } from './blows.ts';
-import { aimedAt, bestCaught, caughtIn, type Falls, isFriendSeen, refused } from './castTargets.ts';
+import {
+  aimedAt,
+  bestCaught,
+  caughtIn,
+  type Falls,
+  isFriendSeen,
+  leapFrom,
+  refused,
+} from './castTargets.ts';
 import { areaLines, effectLines, groupSees } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import { healed } from './healing.ts';
@@ -26,6 +35,7 @@ import {
   type SheetChange,
   type TokenChange,
 } from './ports.ts';
+import { clearLine } from './reach.ts';
 import type { SaveContext } from './savePlan.ts';
 import { resolveSaves, type Save, type SaveResult } from './saveResolution.ts';
 
@@ -79,16 +89,38 @@ async function graze(
   return strike(ctx, { name, damage, ...UNAVOIDABLE }, [target]);
 }
 
+/** What it does around whom it was aimed at, friends and its own caster too. */
+async function shatter(
+  ctx: CastContext,
+  board: LoadedBoard,
+  { name, also: dice, saveDc }: DirectSpell,
+  { abilityId, damageTypeId, aroundFeet }: NonNullable<Of<'attack'>['also']>,
+  target: BoardToken,
+) {
+  const near = board.tokens.filter(
+    (token) =>
+      token.copyOf === null &&
+      canFight(token) &&
+      distanceFeet(board.map, target, token) <= aroundFeet &&
+      clearLine(board.map, target, token),
+  );
+  const damage = [{ dice: dice as string, damageTypeId }];
+  const save = { name, abilityId, dc: saveDc, damage, halfOnSuccess: false };
+  return strike({ ...ctx, state: { ...ctx.state, board } }, save, near);
+}
+
 /** A ray meant for who has already fallen is lost. */
 async function shoot(
   ctx: CastContext,
   spell: DirectSpell,
-  { melee = false, rangeFeet, damageTypeId, drains }: Of<'attack'>,
+  { melee = false, rangeFeet, damageTypeId, drains, leapFeet = 0, also }: Of<'attack'>,
   targets: readonly BoardToken[],
 ): Promise<DoneReply> {
   const { name, dice, targets: count, attackBonus, once = 0, halfOnMiss, ofSorcerer } = spell;
   const blows = createBlows(ctx.state.board);
   let left = once;
+  let leaps = spell.leaps ?? 0;
+  const saves: SaveResult[] = [];
   const events: CombatEvent[] = [];
   const attacks: (AttackResult & { targetId: string })[] = [];
   const heals: SpellHeal[] = [];
@@ -99,8 +131,11 @@ async function shoot(
     normalFeet: melee ? null : rangeFeet,
     longFeet: null,
     favoured: ofSorcerer === true,
+    explodes: spell.explodes,
+    leaps: leaps > 0,
   };
-  for (const { id } of spread(targets, count)) {
+  const aims = spread(targets, count).map(({ id }) => id);
+  for (const id of aims) {
     const board = blows.board();
     const target = board.tokens.find((token) => token.id === id) as BoardToken;
     if (!canFight(target)) continue;
@@ -130,6 +165,19 @@ async function shoot(
       events.push(...(await effectLines(ctx.actor, effect, ctx.member.token, null, ctx.nextId)));
       heals.push({ tokenId: change.id, amount: gained, hitPoints: change.hpCurrent as number });
     }
+    if (result.twins && leaps > 0) {
+      const after = { ...now, state: { ...now.state, board: blows.board() } };
+      const next = leapFrom(after, target, { rangeFeet, leapFeet }, aims);
+      if (next) aims.push(next.id);
+      leaps -= 1;
+    }
+    if (also) {
+      const shattered = await shatter(now, blows.board(), spell, also, target);
+      if (!shattered.ok) return shattered;
+      blows.add(shattered);
+      events.push(...shattered.events);
+      saves.push(...shattered.saves);
+    }
     if (!halfOnMiss || result.outcome !== 'miss' || target.copyOf !== null) continue;
     const grazed = await graze(now, spell, damageTypeId, target);
     if (!grazed.ok) return grazed;
@@ -144,7 +192,11 @@ async function shoot(
       tokens: blows.tokens(),
       sheets: blows.sheets(),
       events,
-      told: { attacks, ...(heals.length > 0 && { heals }) },
+      told: {
+        attacks,
+        ...(heals.length > 0 && { heals }),
+        ...(saves.length > 0 && { saves }),
+      },
     },
   };
 }
@@ -376,6 +428,16 @@ const unleashed = (spell: DirectSpell, { conditions }: BoardToken): DirectSpell 
   return { ...spell, ofSorcerer, saveDc: spell.saveDc + (ofSorcerer ? 1 : 0) };
 };
 
+/** Null when that is not one of the kinds it lets its caster choose. */
+function ofKind(spell: DirectSpell, damageTypeId: string | undefined): DirectSpell | null {
+  const { effect } = spell;
+  const { damageTypeId: own, orTypeIds } = effect as Partial<Of<'attack'>>;
+  if (damageTypeId === undefined || damageTypeId === own) return spell;
+  return orTypeIds?.includes(damageTypeId)
+    ? { ...spell, effect: { ...effect, damageTypeId } as SpellEffect }
+    : null;
+}
+
 /** Spends the slot and the action only with what the spell does: refused, it costs nothing. */
 export async function planCast(
   ctx: CastContext,
@@ -392,7 +454,9 @@ export async function planCast(
     metamagic,
   });
   if (!read.ok) return read;
-  const spell = unleashed(read.spell, token);
+  const chosen = ofKind(read.spell, act.damageTypeId);
+  if (chosen === null) return refused('invalid_request');
+  const spell = unleashed(chosen, token);
   const { economy, effect, line } = spell;
 
   const allowance = policy.allowance(

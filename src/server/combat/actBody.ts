@@ -140,6 +140,7 @@ const cast = mapped(
       spellId: slug,
       slotLevel: optional(whole(1, 9)),
       metamagic: optional(slug),
+      damageTypeId: optional(slug),
       /** The same twice takes two of the rays. */
       targetIds: optional(between(1, MAX_TARGETS, uuid)),
       /** With neither, an area falls where it is worth the most. */
@@ -147,11 +148,12 @@ const cast = mapped(
     }),
     ({ targetIds, point }) => targetIds === undefined || point === undefined,
   ),
-  ({ slotLevel, metamagic, targetIds = [], point, ...read }) => ({
+  ({ slotLevel, metamagic, damageTypeId, targetIds = [], point, ...read }) => ({
     ...read,
     targetIds,
     ...(slotLevel !== undefined && { slotLevel }),
     ...(metamagic !== undefined && { metamagic }),
+    ...(damageTypeId !== undefined && { damageTypeId }),
     ...(point && { point }),
   }),
 );
