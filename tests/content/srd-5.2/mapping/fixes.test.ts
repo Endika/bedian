@@ -107,6 +107,13 @@ const valid = {
       conditionId: 'restrained',
       lasts: 'end',
     },
+    smite: {
+      kind: 'smite',
+      rangeFeet: 0,
+      dice: { count: 2, die: 8 },
+      damageTypeId: 'radiant',
+      against: { creatureTypeIds: ['fiend'], count: 1 },
+    },
     spirits: {
       kind: 'aura',
       rangeFeet: 0,
@@ -209,6 +216,7 @@ describe('parseClassFixes', () => {
       'spellEffects: burst.leapFeet?',
       'spellEffects: burst.conditionId?',
       'spellEffects: burst.lasts?',
+      'spellEffects: smite.against?',
       'ruleSections: 1.sidebar?',
     ]);
   });

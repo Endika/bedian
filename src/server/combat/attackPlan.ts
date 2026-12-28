@@ -331,7 +331,11 @@ export async function planAttack(
   const strike = { toHit, outcome, dealt, harm };
   const mayAdd = duel.mine.features?.some(({ blow }) => blow !== undefined) === true;
   const marks: TurnMark[] = sneak.length > 0 ? ['sneak-attack'] : [];
-  if (mayAdd && totalOf(dealt) > 0) marks.push(hitMark(target.id));
+  const byHand = 'weaponId' in act.source && !reach.ranged;
+  if ((mayAdd || byHand) && totalOf(dealt) > 0) {
+    marks.push(hitMark(target.id), ...(byHand ? (['melee'] as const) : []));
+    if (byHand && crit) marks.push('crit');
+  }
   return {
     ok: true,
     plan: {

@@ -67,6 +67,13 @@ export type SpellEffect =
       readonly damageTypeId: string;
     })
   | (AimedSpell & { readonly kind: 'sure'; readonly damageTypeId: string })
+  /** Added to the last blow of the turn that landed with a melee weapon or a bare hand. */
+  | (AimedSpell & {
+      readonly kind: 'smite';
+      readonly damageTypeId: string;
+      /** More dice against those creatures. */
+      readonly against?: { readonly creatureTypeIds: readonly string[]; readonly count: number };
+    })
   /** Adds the modifier of the spellcasting ability. */
   | (AimedSpell & { readonly kind: 'heal' })
   | (AimedSpell & {

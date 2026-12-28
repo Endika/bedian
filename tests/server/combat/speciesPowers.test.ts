@@ -265,7 +265,7 @@ describe('what a goliath adds to a blow', () => {
     expect(w.requests().at(-1)).toMatchObject({ purpose: 'Daño', visibility: 'gm' });
   });
 
-  test('leaves a mark of the blow for whoever may add to it, and for no other', async () => {
+  test('leaves a mark of the blow for whoever may add to it', async () => {
     const large = own({ id: 'large-form', economy: 'bonus' });
     const marksAfter = async (feature: Own) => {
       const w = await wielding(feature);
@@ -274,8 +274,7 @@ describe('what a goliath adds to a blow', () => {
       ok(await w.swing(ANA, GOB1));
       return w.row(ARIA).marks;
     };
-    expect(await marksAfter(burn)).toStrictEqual([hitMark(GOB1)]);
-    expect(await marksAfter(own({ id: 'stonecunning', economy: 'bonus' }))).toStrictEqual([]);
+    expect(await marksAfter(burn)).toStrictEqual([hitMark(GOB1), 'melee']);
   });
 
   test('is offered only after a blow', () => {

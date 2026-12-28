@@ -115,7 +115,7 @@ export function directSpell(
     spell: {
       id: spellId,
       name,
-      economy: repeats ? again : castingTime === 'Acción adicional' ? 'bonus' : 'action',
+      economy: repeats ? again : castingTime.startsWith('Acción adicional') ? 'bonus' : 'action',
       ...(repeats && { repeats, concentrates: { spellId, level: keptAt } }),
       effect,
       ...power,

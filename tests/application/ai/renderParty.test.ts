@@ -261,6 +261,19 @@ describe('the sheets of the party', () => {
     );
   });
 
+  test('says when a smite is cast', () => {
+    const paladin = makeCharacter({
+      classes: [classLevels('paladin', 2)],
+      spells: {
+        byClass: { paladin: { cantripIds: [], preparedIds: ['divine-smite'], spellbookIds: [] } },
+        bonusCantripIds: {},
+      },
+    });
+    expect(renderParty([{ character: paladin, tokenId: null }], full, 'm')).toContain(
+      'divine-smite (1, whole, right after it lands a melee attack, on whoever took it)',
+    );
+  });
+
   describe('the homebrew items', () => {
     const itemsOf = (...items: HomebrewItem[]) => {
       const character = makeCharacter({ homebrew: items });

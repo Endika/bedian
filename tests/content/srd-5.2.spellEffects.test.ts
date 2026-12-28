@@ -116,6 +116,22 @@ describe('what the server rolls for a spell is what its text says', () => {
   );
 
   it(
+    'whether it is added to a blow, and against whom it does more',
+    everySpell(({ id, castingTime, description }, effect) => {
+      expect(effect.kind === 'smite', id).toBe(
+        /tras acertar .* ataque sin armas/.test(castingTime),
+      );
+      const against = effect.kind === 'smite' ? effect.against : undefined;
+      const said = /aumenta en (\d)d\d+ si el objetivo es (.*)\./.exec(description);
+      expect(against?.count, id).toBe(said ? Number(said[1]) : undefined);
+      const names = against?.creatureTypeIds.map(
+        (type) => `un ${profile.creatureTypes.find((one) => one.id === type)?.name.toLowerCase()}`,
+      );
+      expect(names?.join(' o '), id).toBe(said?.[2]);
+    }),
+  );
+
+  it(
     'how it grows',
     everySpell((spell, effect) => {
       const { count, die, more } = effect.dice;

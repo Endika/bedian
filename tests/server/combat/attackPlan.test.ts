@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { FighterAttack } from '../../../src/server/combat/ports';
+import { type FighterAttack, hitMark, lastMeleeHit } from '../../../src/server/combat/ports';
 import { openMap } from '../../domain/board/moveFixtures';
 import { aria, bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
 import { ANA, ARIA, BRAN, GM, GOB1, GOB2, ORC, SHADE } from './world';
@@ -118,7 +118,7 @@ describe('the Sneak Attack of a rogue', () => {
     ok(await w.swing(ANA, GOB1));
     expect(dice(w)).toStrictEqual(['1d20+5', '1d8+3', '2d6']);
     expect(w.token(GOB1).hpCurrent).toBe(30 - 6 - 5);
-    expect(w.row(ARIA).marks).toStrictEqual(['sneak-attack']);
+    expect(w.row(ARIA).marks).toStrictEqual(['sneak-attack', hitMark(GOB1), 'melee']);
     ok(await w.swing(ANA, GOB1));
     expect(dice(w)).toHaveLength(5);
   });
@@ -158,7 +158,7 @@ describe('the Sneak Attack of a rogue', () => {
       w.roll(12, 3);
       ok(await w.swing(ANA, GOB1));
       expect(dice(w)).toStrictEqual(['1d20+5', '1d8+3']);
-      expect(w.row(ARIA).marks).toStrictEqual([]);
+      expect(w.row(ARIA).marks).toStrictEqual([hitMark(GOB1), 'melee']);
     }
   });
 
@@ -458,5 +458,53 @@ describe('the type of damage an attack tells', () => {
     const [gm, all] = rollLinesOf(hidden.lines());
     expect(bodyOf(gm as never)).toMatchObject({ damage_type_id: 'slashing' });
     expect(bodyOf(all as never)).not.toHaveProperty('damage_type_id');
+  });
+});
+
+describe('the mark of a blow', () => {
+  test.each([
+    ['longsword', [12, 3], GOB1, [hitMark(GOB1), 'melee']],
+    ['longsword', [20, 3], GOB1, [hitMark(GOB1), 'melee', 'crit']],
+    ['longsword', [2], GOB1, []],
+    ['longbow', [20, 3], ORC, []],
+  ] as const)('with a %s and %j', async (weaponId, dice, target, marks) => {
+    const w = await fight();
+    if (target === ORC) Object.assign(w.token(ORC), { x: 8, y: 1 });
+    w.roll(...dice);
+    ok(await w.swing(ANA, target, { weaponId }));
+    expect(w.row(ARIA).marks).toStrictEqual(marks);
+  });
+
+  test('is left at range only for a feature that may add to it', async () => {
+    const shot = async (...blows: (object | undefined)[]) => {
+      const w = await fight();
+      Object.assign(w.token(ORC), { x: 8, y: 1 });
+      const features = blows.map((blow, index) => ({
+        id: `f${index}`,
+        economy: 'none',
+        max: null,
+        spent: 0,
+        ...(blow && { blow }),
+      }));
+      w.fighters.fighters.set(ARIA, { ...aria, features } as never);
+      w.roll(20, 3);
+      ok(await w.swing(ANA, ORC, { weaponId: 'longbow' }));
+      return w.row(ARIA).marks;
+    };
+    const blow = { damage: null, conditionId: 'prone' };
+    expect(await shot(undefined, blow)).toStrictEqual([hitMark(ORC)]);
+    expect(await shot(undefined)).toStrictEqual([]);
+  });
+
+  test('is of no blow when none landed', () => {
+    expect(lastMeleeHit({ marks: ['melee'] })).toBeNull();
+  });
+
+  test('is not left by what somebody makes up', async () => {
+    const w = await fight();
+    w.roll(12, 3);
+    const custom = { bonus: 5, damage: '1d8', damageTypeId: 'fire', range: 'melee' as const };
+    ok(await w.swing(GM, GOB1, { custom }));
+    expect(w.row(ARIA).marks).toStrictEqual([]);
   });
 });

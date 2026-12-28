@@ -1220,6 +1220,23 @@
       "concentration": false,
       "description": "El objetivo sufre 2d8 de daño radiante adicional del ataque. Este daño aumenta en 1d8 si el objetivo es un infernal o un muerto viviente.",
       "duration": "Instantáneo",
+      "effect": {
+        "against": {
+          "count": 1,
+          "creatureTypeIds": [
+            "fiend",
+            "undead"
+          ]
+        },
+        "damageTypeId": "radiant",
+        "dice": {
+          "count": 2,
+          "die": 8,
+          "more": 1
+        },
+        "kind": "smite",
+        "rangeFeet": 0
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "divine-smite",
       "level": 1,
@@ -3333,6 +3350,16 @@
       "concentration": true,
       "description": "El objetivo del golpe recibe 2d6 de daño radiante adicional del ataque. Hasta que el conjuro termine, el objetivo emitirá luz brillante en un radio de 1,5 m, las tiradas de ataque contra él tendrán ventaja y no podrá beneficiarse del estado de invisible.",
       "duration": "Concentración, hasta 1 minuto",
+      "effect": {
+        "damageTypeId": "radiant",
+        "dice": {
+          "count": 2,
+          "die": 6,
+          "more": 1
+        },
+        "kind": "smite",
+        "rangeFeet": 0
+      },
       "higherLevel": "El daño aumenta en 1d6 por cada nivel por encima de 2 que tenga el espacio.",
       "id": "shining-smite",
       "level": 2,
