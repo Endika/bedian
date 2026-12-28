@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type {
   BoardSummary,
+  CreatedBoard,
   PlaceManyRequest,
 } from '../../../../src/application/board/BoardGateway';
 import { boardErrorMessage } from '../../../../src/application/board/boardMessages';
@@ -26,6 +27,7 @@ import {
   groupArrivedMessage,
   IMPROVISED_MADE_MESSAGE,
   IMPROVISED_NAME_MESSAGE,
+  IMPROVISED_REUSED_MESSAGE,
   NO_DOSSIER_MESSAGE,
   UNREADABLE_DOSSIER_MESSAGE,
 } from '../../../../src/application/campaign/play/playMessages';
@@ -159,7 +161,8 @@ function stubBoard(
         sourceMapId: mapId,
         active: false,
       });
-      return { ok: true as const, value: { boardId, version: 1 } };
+      const value: CreatedBoard = { boardId, version: 1 };
+      return { ok: true as const, value };
     }),
   };
 }
@@ -997,6 +1000,22 @@ describe('an improvised scene', () => {
     ).toBeTruthy();
     const maps = await seated.maps.list();
     expect(maps.ok && maps.value.maps).toHaveLength(2);
+  });
+
+  test('says when the map was already on the table, as its board is the same', async () => {
+    const seated = await seat();
+    const board = await open(seated);
+    board.create.mockResolvedValueOnce({
+      ok: true,
+      value: { boardId: 'b2', version: 3, reused: true },
+    });
+    await cards();
+    open_();
+    fireEvent.input(nameField(), { target: { value: 'Emboscada' } });
+    fireEvent.change(mapField(), { target: { value: MAP_B } });
+    make();
+    expect(await screen.findByText(IMPROVISED_REUSED_MESSAGE)).toBeTruthy();
+    expect(screen.queryByText(IMPROVISED_MADE_MESSAGE)).toBeNull();
   });
 
   test('lists only the boards no scene of the dossier takes the group to', async () => {

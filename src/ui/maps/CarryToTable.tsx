@@ -95,6 +95,9 @@ function CarryForm({ id, mapId, mapName, options, onClose }: FormProps) {
         error={fieldError?.field === 'name' ? fieldError.message : undefined}
         onInput={setName}
       />
+      <p class="form-note">
+        Si la campaña ya tiene un tablero de este mapa, se abrirá ese mismo, tal como quedó.
+      </p>
       {problem ? (
         <p class="form-error" role="alert">
           {problem}

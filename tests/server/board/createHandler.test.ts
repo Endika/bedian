@@ -130,6 +130,14 @@ describe('making a board from a map', () => {
     expect(boards.made[0]).toMatchObject({ campaignId: CAMPAIGN, name: 'Sala del trono' });
   });
 
+  test('a map the campaign already has on the table is that same board, as it was left', async () => {
+    const { boards, create } = setup();
+    await create('gm');
+    const boardId = boards.made[0]?.id;
+    expect(await create('gm', { name: 'Otra' })).toMatchObject({ ok: true, boardId, reused: true });
+    expect(boards.made).toMatchObject([{ name: 'Sala del trono' }]);
+  });
+
   test('players are shown the map projection: secret doors as walls, no zones, no tokens', async () => {
     const { boards, create } = setup();
     await create('gm');
@@ -338,9 +346,14 @@ describe('making a board from a map', () => {
   });
 
   test('a campaign with twenty boards cannot have another', async () => {
-    const { create } = setup();
-    for (let i = 0; i < 20; i += 1) expect(await create('gm')).toMatchObject({ ok: true });
-    expect(await create('gm')).toStrictEqual({ ok: false, error: 'too_many_boards' });
+    const { library, create } = setup();
+    const another = (n: number) => {
+      const mapId = `e1000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+      library.add('gm', mapId, libraryMap());
+      return create('gm', { mapId });
+    };
+    for (let n = 0; n < 20; n += 1) expect(await another(n)).toMatchObject({ ok: true });
+    expect(await another(20)).toStrictEqual({ ok: false, error: 'too_many_boards' });
   });
 });
 

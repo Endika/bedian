@@ -67,6 +67,17 @@ describe('going to the map of a place', () => {
     expect(activator.activations).toHaveLength(2);
   });
 
+  test('two people going at once for the first time end on the same board, made once', async () => {
+    const { creator, go } = setup();
+    const replies = await Promise.all([go('gm'), go('gm')]);
+    expect(creator.made).toHaveLength(1);
+    const boardId = creator.made[0]?.id;
+    expect(replies).toStrictEqual([
+      { ok: true, boardId, created: true },
+      { ok: true, boardId, created: false },
+    ]);
+  });
+
   test('a player, or a stranger, is told the campaign is not there and nothing is made', async () => {
     const { activator, creator, go } = setup();
     for (const user of ['u1', 'stranger']) {

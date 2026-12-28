@@ -2,7 +2,8 @@ import type { BoardResult } from './results';
 /** The map is copied: the library keeps its own. */
 export type CreateBoardRequest = { campaignId: string; mapId: string; name: string };
 
-export type CreatedBoard = { boardId: string; version: number };
+/** `reused` is the board the campaign already had of that map, as it was left. */
+export type CreatedBoard = { boardId: string; version: number; reused?: boolean };
 
 export type BoardSummary = {
   id: string;
@@ -29,7 +30,7 @@ export type GatheredParty = { placed: number; version: number };
 export type WentToMap = { boardId: string; created: boolean };
 
 export type CampaignBoards = {
-  /** Game master only, from their own map. The tokens have no owner; the party sees from them. */
+  /** Game master only, from their own map, one board for each. The tokens have no owner; the party sees from them. */
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
   /** Game master only, from their own map; the board is made if there is none. */
   goToMap(campaignId: string, mapId: string): Promise<BoardResult<WentToMap>>;

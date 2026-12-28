@@ -1162,6 +1162,17 @@ describe('create', () => {
     sourceMapId: 'm1',
   });
 
+  test('tells when the campaign already had a board of that map', async () => {
+    const reply = { id: BOARD, version: 4, reused: true };
+    const { api } = fakeApi({ rpc: { data: reply, error: null } });
+    expect(await createServerBoardCreator(api).create(newBoard())).toStrictEqual({
+      ok: true,
+      boardId: BOARD,
+      version: 4,
+      reused: true,
+    });
+  });
+
   test('makes the board in one call with both maps, the name and the background, and answers its id and version', async () => {
     const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
     const whole = { ...secretMap, background: { assetId: 'a1' } };
@@ -1175,7 +1186,7 @@ describe('create', () => {
     expect(calls).toStrictEqual([
       [
         'rpc',
-        'board_create',
+        'board_create_once',
         {
           p_campaign_id: 'c1',
           p_name: 'Sala del trono',
