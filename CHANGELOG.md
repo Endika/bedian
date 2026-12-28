@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.360.2](https://github.com/Endika/bedian/compare/v0.360.1...v0.360.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* ask again when a deed is told and no tool called ([30a5642](https://github.com/Endika/bedian/commit/30a5642f1c55cf3a821729615d1a9f27428c6330))
+* tell the game master the name of each spell ([17de69c](https://github.com/Endika/bedian/commit/17de69c9d6b4c5883350eb61950d559ad35a7bf3))
+
 ## [0.360.1](https://github.com/Endika/bedian/compare/v0.360.0...v0.360.1) (2026-12-28)
 
 
