@@ -30,6 +30,7 @@ describe('the words for a state', () => {
     expect(inRoom(36).sort()).toStrictEqual(['0 PG', 'Bien', 'Grave', 'Herida']);
     expect(wordFor('down', 100)).toBe('Fuera de combate');
     expect(wordFor('down', 99)).toBe('0 PG');
+    expect(wordFor('bloodied', 'Muy mal'.length * 6.2)).toBe('Muy mal');
   });
 });
 
