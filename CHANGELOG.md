@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.356.0](https://github.com/Endika/bedian/compare/v0.355.0...v0.356.0) (2026-12-28)
+
+
+### Features
+
+* cast hellish rebuke as a reaction ([7796c25](https://github.com/Endika/bedian/commit/7796c25e44cd3d3624cc12288284f0c9ebf74ed9))
+
 ## [0.355.0](https://github.com/Endika/bedian/compare/v0.354.0...v0.355.0) (2026-12-28)
 
 
