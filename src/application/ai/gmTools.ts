@@ -21,6 +21,7 @@ const IN_PLAY = new Set([
   'go_to_place',
   'apply_damage',
   'heal',
+  'break_wall',
   'set_condition',
   'stabilize',
   'creature_roll',

@@ -1,6 +1,6 @@
 // Generated from src/server/ai/moveTool.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { allegianceOf, type BoardToken, toMapToken } from '../../domain/board/BoardToken.ts';
-import { asIfOpened, doorsOnTheWay } from '../../domain/board/doorsOnTheWay.ts';
+import { asIfOpened, doorsOnTheWay, withOpenDoors } from '../../domain/board/doorsOnTheWay.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import { findPath, type Route } from '../../domain/board/findPath.ts';
 import { findPathNear } from '../../domain/board/findPathNear.ts';
@@ -9,8 +9,8 @@ import { type Box, propBox } from '../../domain/board/props.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { ByProfile } from '../ByProfile.ts';
+import type { ChangeMap } from '../board/changeMap.ts';
 import type { MoveReply, Stopped } from '../board/moveHandler.ts';
-import type { OpenDoors } from '../board/openDoors.ts';
 import type { LoadedBoard, MoveAttack } from '../board/ports.ts';
 import type { Fall } from '../combat/damage.ts';
 import type { ToolCall } from './gmPorts.ts';
@@ -26,7 +26,7 @@ export type Walked =
 export type MoveToolDeps = {
   move(userId: string, body: unknown, key?: string): Promise<Walked>;
   movementFor: ByProfile<MovementPolicy>;
-  openDoors: OpenDoors;
+  changeMap: ChangeMap;
   /** During a combat nobody opens a door they do not reach. */
   combats: { current(campaignId: string): Promise<unknown> };
 };
@@ -129,7 +129,7 @@ const refusal = (call: ToolCall, reply: Extract<Walked, { ok: false }>): ToolRes
     : fail(call, reply.error);
 
 /** Without `free`, a token short of movement walks as far as it gets. */
-export function createMoveTool({ move, movementFor, openDoors, combats }: MoveToolDeps) {
+export function createMoveTool({ move, movementFor, changeMap, combats }: MoveToolDeps) {
   return async (
     context: ToolContext,
     call: ToolCall,
@@ -178,7 +178,7 @@ export function createMoveTool({ move, movementFor, openDoors, combats }: MoveTo
     const doors = doorsOnTheWay(board.map, mover, cells).map(({ edge }) => edge);
     let { version: at } = board;
     if (doors.length > 0) {
-      const opened = await openDoors(board, doors);
+      const opened = await changeMap(board, withOpenDoors(board.map, doors));
       if (!opened.ok) return fail(call, opened.error);
       at = opened.version;
     }

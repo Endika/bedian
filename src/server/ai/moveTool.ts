@@ -1,5 +1,5 @@
 import { allegianceOf, type BoardToken, toMapToken } from '../../domain/board/BoardToken';
-import { asIfOpened, doorsOnTheWay } from '../../domain/board/doorsOnTheWay';
+import { asIfOpened, doorsOnTheWay, withOpenDoors } from '../../domain/board/doorsOnTheWay';
 import type { Cell } from '../../domain/board/edges';
 import { findPath, type Route } from '../../domain/board/findPath';
 import { findPathNear } from '../../domain/board/findPathNear';
@@ -8,8 +8,8 @@ import { type Box, propBox } from '../../domain/board/props';
 import { validateMove } from '../../domain/board/validateMove';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { ByProfile } from '../ByProfile';
+import type { ChangeMap } from '../board/changeMap';
 import type { MoveReply, Stopped } from '../board/moveHandler';
-import type { OpenDoors } from '../board/openDoors';
 import type { LoadedBoard, MoveAttack } from '../board/ports';
 import type { Fall } from '../combat/damage';
 import type { ToolCall } from './gmPorts';
@@ -25,7 +25,7 @@ export type Walked =
 export type MoveToolDeps = {
   move(userId: string, body: unknown, key?: string): Promise<Walked>;
   movementFor: ByProfile<MovementPolicy>;
-  openDoors: OpenDoors;
+  changeMap: ChangeMap;
   /** During a combat nobody opens a door they do not reach. */
   combats: { current(campaignId: string): Promise<unknown> };
 };
@@ -128,7 +128,7 @@ const refusal = (call: ToolCall, reply: Extract<Walked, { ok: false }>): ToolRes
     : fail(call, reply.error);
 
 /** Without `free`, a token short of movement walks as far as it gets. */
-export function createMoveTool({ move, movementFor, openDoors, combats }: MoveToolDeps) {
+export function createMoveTool({ move, movementFor, changeMap, combats }: MoveToolDeps) {
   return async (
     context: ToolContext,
     call: ToolCall,
@@ -177,7 +177,7 @@ export function createMoveTool({ move, movementFor, openDoors, combats }: MoveTo
     const doors = doorsOnTheWay(board.map, mover, cells).map(({ edge }) => edge);
     let { version: at } = board;
     if (doors.length > 0) {
-      const opened = await openDoors(board, doors);
+      const opened = await changeMap(board, withOpenDoors(board.map, doors));
       if (!opened.ok) return fail(call, opened.error);
       at = opened.version;
     }
