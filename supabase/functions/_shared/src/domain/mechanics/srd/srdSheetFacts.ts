@@ -10,6 +10,7 @@ import { freeSpells, magicRecoveries, sorceryOf } from './classMagic.ts';
 import { featProficiencies, featSpells } from './featChoices.ts';
 import { multiclassEntry } from './multiclass.ts';
 import { featuresOf, type ResolvedCharacter, resolveCharacter } from './resolveCharacter.ts';
+import { spellBoosts } from './spellBoosts.ts';
 import { alwaysPreparedSpellIds } from './subclassSpells.ts';
 import { weaponTraining } from './weaponAttacks.ts';
 
@@ -203,6 +204,7 @@ export function srdSheetFacts(
     ],
     freeSpells: freeSpells(resolved),
     alteredSpellIds: alteredSpellIds(resolved),
+    spellBoosts: spellBoosts(resolved, stats),
     recoveries: magicRecoveries(resolved),
     sorcery: sorceryOf(resolved),
     stealthDisadvantage: resolved.bodyArmor?.stealthDisadvantage === true,

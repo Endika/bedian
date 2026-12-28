@@ -122,12 +122,86 @@ describe('a spell as a character casts it', () => {
   test('is refused when it is not ready, not known to roll, changed, blocked or out of slots', () => {
     expect(codeOf(wizard(5), 'lightning-bolt')).toBe('spell_not_ready');
     expect(codeOf(wizard(5), 'shield')).toBe('not_direct');
-    const evoker = { classes: [classLevels('wizard', 6, { subclassId: 'evoker' })] };
-    expect(codeOf(wizard(6, evoker), 'fireball')).toBe('not_direct');
+    const sorcerer = caster('sorcerer', 5, { prepared: ['fireball'] });
+    expect(codeOf(sorcerer, 'fireball')).toBe('not_direct');
     const clad = { equipment: [worn('plate-armor')] };
     expect(codeOf(wizard(5, clad), 'fireball')).toBe('armor_blocks');
     expect(codeOf(wizard(5, clad), 'fire-bolt')).toBe('armor_blocks');
     expect(codeOf(wizard(5, { spentSlots: { '3': 2 } }), 'fireball')).toBe('no_slots_left');
+  });
+});
+
+describe('what the features of its caster add', () => {
+  const evoker = (level: number, prepared: string[] = []) =>
+    caster(
+      'wizard',
+      level,
+      { cantrips: ['fire-bolt', 'acid-splash'], prepared: ['fireball', ...prepared] },
+      { classes: [classLevels('wizard', level, { subclassId: 'evoker' })] },
+    );
+  const life = (level: number, spentSlots: Character['spentSlots'] = {}) =>
+    caster(
+      'cleric',
+      level,
+      { prepared: ['cure-wounds'] },
+      { classes: [classLevels('cleric', level, { subclassId: 'life-domain' })], spentSlots },
+    );
+  const spellOf = (...of: Parameters<typeof direct>) => {
+    const read = direct(...of);
+    return read.ok ? read.spell : null;
+  };
+
+  test('an evoker halves the cantrips that are saved, and no spell of anybody else', () => {
+    const halved = { effect: { halfOnSuccess: true } };
+    expect(spellOf(evoker(3), 'acid-splash')).toMatchObject(halved);
+    expect(spellOf(wizard(3), 'fire-bolt')).not.toHaveProperty('effect.halfOnSuccess');
+    expect(spellOf(evoker(3), 'fire-bolt')).not.toHaveProperty('effect.halfOnSuccess');
+    const cleric = caster('cleric', 3, { cantrips: ['sacred-flame'] });
+    expect(spellOf(cleric, 'sacred-flame')).toMatchObject({ effect: { halfOnSuccess: false } });
+  });
+
+  test('an evoker spares friends, harms who escapes and hits harder once', () => {
+    expect(spellOf(evoker(9), 'fireball', 4)).toMatchObject({ dice: '9d6', spares: 5 });
+    expect(spellOf(evoker(10), 'fireball')).toMatchObject({ dice: '8d6+3', spares: 4 });
+    expect(spellOf(evoker(10), 'fireball')).not.toHaveProperty('once');
+    expect(spellOf(evoker(10, ['magic-missile']), 'magic-missile')).toMatchObject({
+      dice: '1d4+1',
+      once: 3,
+    });
+    expect(spellOf(evoker(6, ['magic-missile']), 'magic-missile')).not.toHaveProperty('once');
+    expect(spellOf(evoker(3), 'fire-bolt')).toMatchObject({ halfOnMiss: true });
+    expect(spellOf(evoker(3), 'fire-bolt')).not.toHaveProperty('spares');
+    const splash = spellOf(evoker(3), 'acid-splash');
+    expect(splash).toMatchObject({ effect: { halfOnSuccess: true } });
+    expect(splash).not.toHaveProperty('halfOnMiss');
+    expect(spellOf(wizard(5), 'fire-bolt')).not.toHaveProperty('halfOnMiss');
+  });
+
+  test('a warlock adds its Charisma to each ray and reaches further', () => {
+    const warlock = caster(
+      'warlock',
+      5,
+      { cantrips: ['eldritch-blast'] },
+      {
+        baseAbilityScores: abilityScores(10, 10, 10, 10, 10, 16),
+        classFeatureChoices: {
+          'warlock-eldritch-invocations': { invocations: ['agonizing-blast', 'eldritch-spear'] },
+        },
+      },
+    );
+    expect(spellOf(warlock, 'eldritch-blast')).toMatchObject({
+      dice: '1d10+3',
+      targets: 2,
+      effect: { rangeFeet: 270 },
+    });
+  });
+
+  test('a cleric of life heals more with a slot, itself too, and at last the most', () => {
+    expect(spellOf(life(3), 'cure-wounds', 2)).toMatchObject({ dice: '4d8+4' });
+    expect(spellOf(life(3), 'cure-wounds', 2)).not.toHaveProperty('healsCaster');
+    expect(spellOf(life(6), 'cure-wounds')).toMatchObject({ dice: '2d8+3', healsCaster: 3 });
+    expect(spellOf(life(17), 'cure-wounds')).toMatchObject({ dice: '19', healsCaster: 3 });
+    expect(spellOf(life(17), 'cure-wounds')).not.toHaveProperty('once');
   });
 });
 

@@ -3,13 +3,13 @@ import { distanceFeet } from '../../domain/board/distance';
 import { canFight } from '../../domain/board/vitalStatus';
 import type { DirectSpell } from '../../domain/character/DirectSpell';
 import { plusDamage } from '../../domain/dice/plainDamage';
-import type { SpellArea, SpellEffect } from '../../domain/rules/RuleProfile';
+import type { SpellEffect } from '../../domain/rules/RuleProfile';
 import type { CastAct } from './actBody';
 import type { Plan, PlanReply } from './actContext';
 import { type AttackResult, planAttack } from './attackPlan';
 import { createBlows } from './blows';
-import { aimedAt, bestCaught, caughtIn, refused } from './castTargets';
-import { areaLines } from './combatLog';
+import { aimedAt, bestCaught, caughtIn, type Falls, refused } from './castTargets';
+import { areaLines, groupSees } from './combatLog';
 import { leftOf, spentWhole } from './economy';
 import { castLines, mend, type SpellHeal, slotSpent } from './mending';
 import type { Casters, CombatEvent, SheetChange, TokenChange } from './ports';
@@ -41,35 +41,73 @@ type DoneReply = { ok: true; done: Done } | Extract<PlanReply<never>, { ok: fals
 const spread = (targets: readonly BoardToken[], count: number): BoardToken[] =>
   Array.from({ length: count }, (_, index) => targets[index % targets.length] as BoardToken);
 
+// Stryker disable next-line StringLiteral,BooleanLiteral: equivalent, nobody rolls
+const UNAVOIDABLE = { abilityId: 'dex', dc: null, halfOnSuccess: false } as const;
+
+/** Half of the damage of a ray that missed. */
+async function graze(
+  ctx: CastContext,
+  { name, dice }: DirectSpell,
+  damageTypeId: string,
+  target: BoardToken,
+) {
+  const rolled = await ctx.roll({
+    spec: dice,
+    purpose: name,
+    visibility: groupSees([ctx.member.token]) ? 'public' : 'gm',
+  });
+  if (!rolled.ok) return rolled;
+  const damage = [{ dice: String(Math.floor(rolled.roll.total / 2)), damageTypeId }];
+  return strike(ctx, { name, damage, ...UNAVOIDABLE }, [target]);
+}
+
 /** A ray meant for who has already fallen is lost. */
 async function shoot(
   ctx: CastContext,
-  { name, dice, targets: count, attackBonus }: DirectSpell,
+  spell: DirectSpell,
   { melee = false, rangeFeet, damageTypeId }: Of<'attack'>,
   targets: readonly BoardToken[],
 ): Promise<DoneReply> {
+  const { name, dice, targets: count, attackBonus, once = 0, halfOnMiss } = spell;
   const blows = createBlows(ctx.state.board);
+  let left = once;
   const events: CombatEvent[] = [];
   const attacks: (AttackResult & { targetId: string })[] = [];
-  const spell = {
+  const ray = {
     name,
     bonus: attackBonus,
     reachFeet: melee ? rangeFeet : null,
     normalFeet: melee ? null : rangeFeet,
     longFeet: null,
-    damage: [{ dice, damageTypeId }],
   };
   for (const { id } of spread(targets, count)) {
     const board = blows.board();
-    if (!canFight(board.tokens.find((token) => token.id === id) as BoardToken)) continue;
-    const planned = await planAttack(
-      { ...ctx, state: { ...ctx.state, board }, fighters: blows.fightersFrom(ctx.fighters) },
-      { targetId: id, source: { spell }, economy: 'none' },
-    );
+    const target = board.tokens.find((token) => token.id === id) as BoardToken;
+    if (!canFight(target)) continue;
+    const now = {
+      ...ctx,
+      state: { ...ctx.state, board },
+      fighters: blows.fightersFrom(ctx.fighters),
+    };
+    const damage = [{ dice: plusDamage(dice, left), damageTypeId }];
+    const planned = await planAttack(now, {
+      targetId: id,
+      source: { spell: { ...ray, damage } },
+      economy: 'none',
+    });
     if (!planned.ok) return planned;
+    const { result } = planned.plan;
     blows.add(planned.plan);
     events.push(...planned.plan.events);
-    attacks.push({ targetId: id, ...planned.plan.result });
+    attacks.push({ targetId: id, ...result });
+    if (result.damage !== undefined) left = 0;
+    if (!halfOnMiss || result.outcome !== 'miss' || target.copyOf !== null) continue;
+    const grazed = await graze(now, spell, damageTypeId, target);
+    if (!grazed.ok) return grazed;
+    blows.add(grazed);
+    events.push(...grazed.events);
+    const { damage: lost, fell } = grazed.saves[0] as SaveResult;
+    Object.assign(attacks.at(-1) as AttackResult, { damage: lost, ...(fell && { fell }) });
   }
   return {
     ok: true,
@@ -92,20 +130,20 @@ async function strike(ctx: CastContext, save: Save, targets: readonly BoardToken
   return resolved.ok ? { ...resolved, saves: toldTo(ctx, targets, resolved.saves) } : resolved;
 }
 
-function caughtBy(ctx: CastContext, act: CastAct, area: SpellArea, rangeFeet: number) {
+function caughtBy(ctx: CastContext, act: CastAct, falls: Falls) {
   const { point, targetIds } = act;
-  if (point) return caughtIn(ctx, area, rangeFeet, { point });
+  if (point) return caughtIn(ctx, falls, { point });
   const [id] = targetIds;
-  if (id === undefined) return bestCaught(ctx, area, rangeFeet);
+  if (id === undefined) return bestCaught(ctx, falls);
   const target = ctx.state.board.tokens.find((token) => token.id === id);
   return !target || (ctx.role === 'player' && !isShownToPlayers(target))
     ? refused('target_not_found')
-    : caughtIn(ctx, area, rangeFeet, { target });
+    : caughtIn(ctx, falls, { target });
 }
 
 async function burst(
   ctx: CastContext,
-  { name, dice, also: alsoDice, saveDc }: DirectSpell,
+  { name, dice, also: alsoDice, saveDc, spares = 0 }: DirectSpell,
   effect: Of<'save'>,
   act: CastAct,
 ): Promise<DoneReply> {
@@ -132,7 +170,7 @@ async function burst(
       return refused('out_of_range');
     }
   } else {
-    const caught = caughtBy(ctx, act, area, rangeFeet);
+    const caught = caughtBy(ctx, act, { area, rangeFeet, spares });
     if (!caught.ok) return caught;
     targets = caught.targets;
     drawn = await areaLines(
@@ -151,7 +189,7 @@ async function burst(
 /** All the darts of a creature hit it at once. */
 async function pelt(
   ctx: CastContext,
-  { name, targets: count }: DirectSpell,
+  { name, targets: count, once = 0 }: DirectSpell,
   { dice: { count: dice, die, plus = 0 }, damageTypeId }: Of<'sure'>,
   targets: readonly BoardToken[],
 ): Promise<DoneReply> {
@@ -160,12 +198,11 @@ async function pelt(
   const sheets: SheetChange[] = [];
   const events: CombatEvent[] = [];
   const saves: SaveResult[] = [];
-  for (const target of new Set(darts)) {
+  for (const [index, target] of [...new Set(darts)].entries()) {
     const own = darts.filter((one) => one === target).length;
-    const damage = [{ dice: plusDamage(`${dice * own}d${die}`, plus * own), damageTypeId }];
-    // Stryker disable next-line StringLiteral,BooleanLiteral: equivalent, nobody rolls
-    const unavoidable = { abilityId: 'dex', dc: null, halfOnSuccess: false } as const;
-    const struck = await strike(ctx, { name, damage, ...unavoidable }, [target]);
+    const added = plus * own + (index === 0 ? once : 0);
+    const damage = [{ dice: plusDamage(`${dice * own}d${die}`, added), damageTypeId }];
+    const struck = await strike(ctx, { name, damage, ...UNAVOIDABLE }, [target]);
     if (!struck.ok) return struck;
     tokens.push(...struck.tokens);
     sheets.push(...struck.sheets);

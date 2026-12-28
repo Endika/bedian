@@ -75,6 +75,26 @@ export interface Sorcery {
   readonly slotCosts: readonly number[];
 }
 
+/** What the features of a character change of a spell. */
+export interface SpellBoost {
+  /** Added to each roll of its damage. */
+  readonly each?: number;
+  /** Added to a single one. */
+  readonly once?: number;
+  /** Half of its damage to whom it would have done none. */
+  readonly halfOnMiss?: boolean;
+  /** Added to its range. */
+  readonly rangeFeet?: number;
+  /** Its area spares one friend and one more for each level. */
+  readonly sculpts?: boolean;
+  /** 2 more and one for each level of the slot, to each. */
+  readonly healsMore?: boolean;
+  /** As much to its caster when it heals another. */
+  readonly healsCaster?: boolean;
+  /** The most of each die. */
+  readonly healsWhole?: boolean;
+}
+
 export interface SheetFacts {
   readonly hitDice: readonly { readonly level: number; readonly die: number }[];
   readonly featureGroups: readonly SheetFeatureGroup[];
@@ -87,8 +107,10 @@ export interface SheetFacts {
   };
   readonly spellSources: readonly SheetSpellSource[];
   readonly freeSpells: readonly FreeSpell[];
-  /** With an effect that a feature of the character changes. */
+  /** With an effect that a feature changes beyond what `spellBoosts` tells. */
   readonly alteredSpellIds: readonly string[];
+  /** By spell id. */
+  readonly spellBoosts: Readonly<Record<string, SpellBoost>>;
   readonly recoveries: readonly MagicRecovery[];
   readonly sorcery: Sorcery | null;
   /** The armor worn gives disadvantage on Stealth. */

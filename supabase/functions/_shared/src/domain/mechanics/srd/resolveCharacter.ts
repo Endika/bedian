@@ -83,6 +83,19 @@ export function featuresOf({ levels, definition }: ResolvedClass): ClassFeature[
   ];
 }
 
+/** Those it has reached, and the options it chose in them. */
+export const ownFeatureIds = ({
+  classes,
+  featureOptions,
+}: Pick<ResolvedCharacter, 'classes' | 'featureOptions'>): string[] => [
+  ...classes.flatMap((one) =>
+    featuresOf(one)
+      .filter(({ level }) => level <= one.levels.level)
+      .map(({ id }) => id),
+  ),
+  ...featureOptions.map(({ option }) => option.id),
+];
+
 function resolveClass(levels: ClassLevels, profile: RuleProfile): ResolvedClass {
   const definition = find('unknown-class', profile.classes, levels.classId);
   if (levels.subclassId !== null) {

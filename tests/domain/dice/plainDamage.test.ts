@@ -3,6 +3,7 @@ import {
   isFixedDamage,
   isPlainDamage,
   MAX_DAMAGE_LENGTH,
+  mostOf,
   plusDamage,
 } from '../../../src/domain/dice/plainDamage';
 
@@ -36,4 +37,9 @@ test('a damage with points added is the same dice with a bigger constant', () =>
     ['1d8+3', '1d8', '1d8-1', '2d6-2', '1d12-3', '4', '-1'].map((one) => plus(one)),
   ).toStrictEqual(['1d8+5', '1d8+2', '1d8+1', '2d6', '1d12-1', '6', '1']);
   expect(plus('10d10+12', 4)).toBe('10d10+16');
+});
+
+test('the most of some dice is all of them at their highest', () => {
+  expect(mostOf('5d8')).toBe('40');
+  expect(mostOf('12d4')).toBe('48');
 });

@@ -13,6 +13,14 @@ export interface DirectSpell extends SpellPower {
   readonly saveDc: number;
   /** Of the spellcasting ability. */
   readonly modifier: number;
+  /** Added to a single roll of its damage, when each target or ray has its own. */
+  readonly once?: number;
+  /** A ray that misses does half of its damage. */
+  readonly halfOnMiss?: boolean;
+  /** How many friends its area leaves out. */
+  readonly spares?: number;
+  /** What its caster recovers when it heals another. */
+  readonly healsCaster?: number;
   /** Not for a cantrip. */
   readonly line?: AwardLine;
   /** What it takes, when it takes something; `was` counts those spent before. */

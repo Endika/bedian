@@ -766,3 +766,131 @@ test('the game master may aim a spell at a creature the group does not see', asy
   ok(await w.cast('magic-missile', [SHADE], {}, GM));
   expect(w.hp(SHADE)).toBeLessThan(30);
 });
+
+describe('what the features of the caster change', () => {
+  const known = (w: Awaited<ReturnType<typeof casting>>, id: string, over: Partial<DirectSpell>) =>
+    w.spells.known.set(id, { ...(w.spells.known.get(id) as DirectSpell), ...over });
+
+  test('a bolt that misses does half', async () => {
+    const w = await casting();
+    known(w, 'fire-bolt', { halfOnMiss: true });
+    w.roll(2, 9);
+    expect(await w.cast('fire-bolt', [ORC])).toMatchObject({
+      cast: { attacks: [{ targetId: ORC, outcome: 'miss', damage: 4 }] },
+    });
+    expect(w.hp(ORC)).toBe(26);
+    expect(w.requests()[1]).toMatchObject({ purpose: 'fire-bolt', visibility: 'public' });
+    expect(w.lines().map(({ kind }) => kind)).toStrictEqual([
+      'combat_roll',
+      'combat_roll',
+      'combat_effect',
+    ]);
+    expect(w.specs()).toStrictEqual(['2d20kl1+6', '2d10']);
+  });
+
+  test('a bolt that misses may fell who it grazes, and is rolled in secret when nobody sees it', async () => {
+    const w = await casting();
+    known(w, 'fire-bolt', { halfOnMiss: true });
+    w.token(ORC).hpCurrent = 4;
+    Object.assign(w.token(ARIA), { side: 'foe', hidden: true });
+    w.roll(2, 9);
+    expect(await w.cast('fire-bolt', [ORC], {}, GM)).toMatchObject({
+      cast: { attacks: [{ damage: 4, fell: 'down' }] },
+    });
+    expect(w.requests()[1]?.visibility).toBe('gm');
+  });
+
+  test('a bolt that misses a copy does nothing, and one that never grazes neither', async () => {
+    const w = await casting();
+    known(w, 'fire-bolt', { halfOnMiss: true });
+    w.token(ORC).copyOf = GOB1;
+    w.roll(2);
+    ok(await w.cast('fire-bolt', [ORC]));
+    const plain = await casting();
+    plain.roll(2);
+    ok(await plain.cast('fire-bolt', [ORC]));
+    expect([w.requests().length, plain.requests().length]).toStrictEqual([1, 1]);
+  });
+
+  test('a bolt that misses stops when its dice cannot be rolled', async () => {
+    const w = await casting();
+    known(w, 'fire-bolt', { halfOnMiss: true });
+    w.roll(2);
+    w.dice.failOnRequest(w.dice.requests.length + 2, 'rate_limited');
+    expect(await w.cast('fire-bolt', [ORC])).toStrictEqual(refused('rate_limited'));
+    expect(w.row(ARIA).actionUsed).toBe(false);
+  });
+
+  test('a bolt that hits does its damage and no more', async () => {
+    const w = await casting();
+    known(w, 'fire-bolt', { halfOnMiss: true });
+    w.roll(15, 9);
+    ok(await w.cast('fire-bolt', [ORC]));
+    expect(w.hp(ORC)).toBe(21);
+    expect(w.specs()).toStrictEqual(['2d20kl1+6', '2d10']);
+  });
+
+  test('only the first ray that lands hits harder', async () => {
+    const w = await casting();
+    known(w, 'scorching-ray', { once: 3 });
+    w.roll(2, 15, 4, 15, 4);
+    ok(await w.cast('scorching-ray', [ORC]));
+    expect(w.specs()).toStrictEqual(
+      ['1d20+6', '1d20+6', '2d6+3', '1d20+6', '2d6'].map((spec) => spec.replace('1d20', '2d20kl1')),
+    );
+  });
+
+  test('only the darts of the first creature hit harder', async () => {
+    const w = await casting();
+    known(w, 'magic-missile', { once: 3 });
+    w.roll(4, 4);
+    ok(await w.cast('magic-missile', [GOB1, GOB2]));
+    expect(w.specs()).toStrictEqual(['2d4+5', '1d4+1']);
+  });
+
+  test('an area leaves out the friends it can, and never a foe', async () => {
+    for (const [spares, caught] of [
+      [0, [BRAN, LIA, GOB1]],
+      [1, [LIA, GOB1]],
+      [4, [GOB1]],
+    ] as const) {
+      const w = await casting();
+      known(w, 'fireball', { spares });
+      Object.assign(w.token(BRAN), { x: 3, y: 0 });
+      Object.assign(w.token(LIA), { x: 4, y: 0 });
+      Object.assign(w.token(GOB1), { x: 3, y: 1 });
+      for (const id of [GOB2, ORC, SHADE]) Object.assign(w.token(id), { x: 9, y: 9 });
+      const before = new Map([BRAN, LIA, GOB1].map((id) => [id, w.hp(id)]));
+      w.roll(9, ...caught.map(() => 1));
+      ok(await w.cast('fireball', { x: 3, y: 0 }));
+      const hurt = [BRAN, LIA, GOB1].filter((id) => w.hp(id) !== before.get(id));
+      expect(hurt).toStrictEqual(caught);
+    }
+  });
+
+  test('who heals another recovers too, on top of its own share', async () => {
+    const w = await casting();
+    known(w, 'mass-healing-word', { healsCaster: 2, dice: '1' });
+    Object.assign(w.token(ARIA), { hpCurrent: 3 });
+    Object.assign(w.token(LIA), { hpCurrent: 5 });
+    expect(await w.cast('mass-healing-word', [ARIA, LIA])).toMatchObject({
+      cast: {
+        heals: [
+          { tokenId: ARIA, amount: 4 },
+          { tokenId: LIA, amount: 4 },
+          { tokenId: ARIA, amount: 2, hitPoints: 9 },
+        ],
+      },
+    });
+    expect(w.hp(ARIA)).toBe(9);
+    expect(w.specs()).toStrictEqual([]);
+  });
+
+  test('who heals only itself recovers no more', async () => {
+    const w = await casting();
+    known(w, 'healing-word', { healsCaster: 2, dice: '1' });
+    Object.assign(w.token(ARIA), { hpCurrent: 3 });
+    ok(await w.cast('healing-word', [ARIA]));
+    expect(w.hp(ARIA)).toBe(7);
+  });
+});
