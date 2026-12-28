@@ -147,7 +147,9 @@ describe('what the server rolls for a spell is what its text says', () => {
           drains,
       );
       expect(/termin[ae]n? su turno|acabe su turno/.test(description), id).toBe('lasts' in effect);
-      expect('conditionId' in effect, id).toBe(id === 'black-tentacles');
+      expect('conditionId' in effect, id).toBe(
+        ['black-tentacles', 'ensnaring-strike'].includes(id),
+      );
     }),
   );
 
@@ -170,6 +172,9 @@ describe('what the server rolls for a spell is what its text says', () => {
     everySpell(({ id, castingTime, description }, effect) => {
       expect(effect.kind === 'smite', id).toBe(
         /tras acertar .* ataque sin armas/.test(castingTime),
+      );
+      expect(effect.kind === 'snare', id).toBe(
+        /tras acertar a una criatura con un arma$/.test(castingTime),
       );
       const against = effect.kind === 'smite' ? effect.against : undefined;
       const said = /aumenta en (\d)d\d+ si el objetivo es (.*)\./.exec(description);

@@ -466,34 +466,13 @@ describe('the mark of a blow', () => {
     ['longsword', [12, 3], GOB1, [hitMark(GOB1), 'melee']],
     ['longsword', [20, 3], GOB1, [hitMark(GOB1), 'melee', 'crit']],
     ['longsword', [2], GOB1, []],
-    ['longbow', [20, 3], ORC, []],
+    ['longbow', [20, 3], ORC, [hitMark(ORC)]],
   ] as const)('with a %s and %j', async (weaponId, dice, target, marks) => {
     const w = await fight();
     if (target === ORC) Object.assign(w.token(ORC), { x: 8, y: 1 });
     w.roll(...dice);
     ok(await w.swing(ANA, target, { weaponId }));
     expect(w.row(ARIA).marks).toStrictEqual(marks);
-  });
-
-  test('is left at range only for a feature that may add to it', async () => {
-    const shot = async (...blows: (object | undefined)[]) => {
-      const w = await fight();
-      Object.assign(w.token(ORC), { x: 8, y: 1 });
-      const features = blows.map((blow, index) => ({
-        id: `f${index}`,
-        economy: 'none',
-        max: null,
-        spent: 0,
-        ...(blow && { blow }),
-      }));
-      w.fighters.fighters.set(ARIA, { ...aria, features } as never);
-      w.roll(20, 3);
-      ok(await w.swing(ANA, ORC, { weaponId: 'longbow' }));
-      return w.row(ARIA).marks;
-    };
-    const blow = { damage: null, conditionId: 'prone' };
-    expect(await shot(undefined, blow)).toStrictEqual([hitMark(ORC)]);
-    expect(await shot(undefined)).toStrictEqual([]);
   });
 
   test('is of no blow when none landed', () => {

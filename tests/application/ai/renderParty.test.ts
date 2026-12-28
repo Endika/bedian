@@ -291,6 +291,21 @@ describe('the sheets of the party', () => {
     );
   });
 
+  test('says when a snare is cast', () => {
+    const ranger = makeCharacter({
+      classes: [classLevels('ranger', 2)],
+      spells: {
+        byClass: {
+          ranger: { cantripIds: [], preparedIds: ['ensnaring-strike'], spellbookIds: [] },
+        },
+        bonusCantripIds: {},
+      },
+    });
+    expect(renderParty([{ character: ranger, tokenId: null }], full, 'm')).toContain(
+      'ensnaring-strike (1, whole, right after it hits with a weapon, on whoever took it)',
+    );
+  });
+
   test('says which spell burns on', () => {
     const wizard = makeCharacter({
       classes: [classLevels('wizard', 3)],
