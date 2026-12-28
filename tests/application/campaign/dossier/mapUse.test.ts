@@ -49,8 +49,9 @@ test('names every campaign that uses it, and none of the others', async () => {
 });
 
 test('says nothing when no campaign uses it', async () => {
-  const { add, campaigns, dossiers } = table();
+  const { store, add, campaigns, dossiers } = table();
   await add('La torre', [TOWER]);
+  store.seedCampaign('ana', 'Sin dosier');
   expect(await mapUseNote(campaigns, dossiers, CAVE)).toBeNull();
 });
 
