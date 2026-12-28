@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.351.0](https://github.com/Endika/bedian/compare/v0.350.0...v0.351.0) (2026-12-28)
+
+
+### Features
+
+* add a smite to the blow that landed ([8123772](https://github.com/Endika/bedian/commit/8123772eb025d38872cb52103dcc9172b612643c))
+
 ## [0.350.0](https://github.com/Endika/bedian/compare/v0.349.0...v0.350.0) (2026-12-28)
 
 
