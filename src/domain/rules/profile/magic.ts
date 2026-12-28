@@ -71,6 +71,8 @@ export type SpellEffect =
       readonly drains?: boolean;
       /** Casting it hits nobody yet: that is for doing it again. */
       readonly readies?: boolean;
+      /** Cast long before: hurling it is what takes the action. */
+      readonly hurled?: boolean;
       readonly damageTypeId: string;
       /** Its caster may choose any of these instead. */
       readonly orTypeIds?: readonly string[];
@@ -95,7 +97,13 @@ export type SpellEffect =
       readonly against?: { readonly creatureTypeIds: readonly string[]; readonly count: number };
     })
   /** Adds the modifier of the spellcasting ability. */
-  | (AimedSpell & { readonly kind: 'heal' })
+  | (AimedSpell & {
+      readonly kind: 'heal';
+      /** As many points as its `count`, with neither dice nor modifier. */
+      readonly fixed?: boolean;
+      /** Conditions that it ends too. */
+      readonly cures?: readonly string[];
+    })
   | (AimedSpell & {
       readonly kind: 'save';
       readonly abilityId: AbilityId;

@@ -129,17 +129,18 @@ describe('the sheets of the party', () => {
   });
 
   test('gives a cantrip the dice of the level of the whole character', () => {
-    const druid = makeCharacter({
-      classes: [classLevels('druid', 3), classLevels('fighter', 2)],
+    const warlock = makeCharacter({
+      classes: [classLevels('warlock', 3), classLevels('fighter', 2)],
+      classFeatureChoices: {
+        'warlock-eldritch-invocations': { invocations: ['agonizing-blast'] },
+      },
       spells: {
-        byClass: {
-          druid: { cantripIds: ['produce-flame'], preparedIds: [], spellbookIds: [] },
-        },
+        byClass: { warlock: { cantripIds: ['poison-spray'], preparedIds: [], spellbookIds: [] } },
         bonusCantripIds: {},
       },
     });
-    expect(renderParty([{ character: druid, tokenId: null }], full, 'm')).toContain(
-      'produce-flame (attack, 2d8)',
+    expect(renderParty([{ character: warlock, tokenId: null }], full, 'm')).toContain(
+      'poison-spray (attack, 2d12)',
     );
   });
 

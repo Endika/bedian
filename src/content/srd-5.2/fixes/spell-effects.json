@@ -821,5 +821,26 @@
     "dice": { "count": 1, "die": 6, "more": 1 },
     "damageTypeId": "fire",
     "later": { "dice": { "count": 1, "die": 6, "more": 1 }, "when": "start", "until": "con" }
+  },
+  "heal": {
+    "kind": "heal",
+    "rangeFeet": 60,
+    "dice": { "count": 70, "die": 1, "more": 10 },
+    "fixed": true,
+    "cures": ["blinded", "deafened", "poisoned"]
+  },
+  "heat-metal": {
+    "kind": "sure",
+    "rangeFeet": 60,
+    "dice": { "count": 2, "die": 8, "more": 1 },
+    "damageTypeId": "fire",
+    "again": "bonus"
+  },
+  "produce-flame": {
+    "kind": "attack",
+    "rangeFeet": 60,
+    "dice": { "count": 1, "die": 8, "more": 1 },
+    "damageTypeId": "fire",
+    "hurled": true
   }
 }

@@ -282,6 +282,7 @@ const spellEffect = tagged<unknown>('kind', {
     halfOnMiss: boolean,
     drains: boolean,
     readies: boolean,
+    hurled: boolean,
     orTypeIds: strings,
     explodes: boolean,
     leapFeet: finite,
@@ -293,7 +294,7 @@ const spellEffect = tagged<unknown>('kind', {
     }),
   }),
   sure: withOptional(shape({ ...spellBase, damageTypeId: string }), spellOptions),
-  heal: withOptional(shape(spellBase), spellOptions),
+  heal: withOptional(shape(spellBase), { ...spellOptions, fixed: boolean, cures: strings }),
   save: withOptional(
     shape({ ...spellBase, abilityId: string, damageTypeId: string, halfOnSuccess: boolean }),
     {

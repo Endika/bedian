@@ -307,6 +307,11 @@ describe('what the features of its caster add', () => {
     expect(spellOf(own, 'scorching-ray')).not.toHaveProperty('halfOnMiss');
   });
 
+  test('takes the action to hurl a flame lit before', () => {
+    const druid = caster('druid', 5, { cantrips: ['produce-flame'] });
+    expect(spellOf(druid, 'produce-flame')).toMatchObject({ economy: 'action', dice: '2d8' });
+  });
+
   test('is a reaction when its text says so', () => {
     const warlock = caster('warlock', 3, { prepared: ['hellish-rebuke'] });
     expect(spellOf(warlock, 'hellish-rebuke')).toMatchObject({ economy: 'reaction', dice: '3d10' });

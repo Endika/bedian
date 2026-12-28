@@ -38,6 +38,7 @@ describe('what the features of a character add to its spells', () => {
       'healing-word': word,
       'mass-healing-word': word,
       'mass-cure-wounds': word,
+      heal: word,
     });
     expect(of('cleric', 6, 'life-domain')['cure-wounds']).toStrictEqual({
       healsMore: true,
@@ -59,9 +60,14 @@ describe('what the features of a character add to its spells', () => {
   test('is Wisdom on those of a druid, that later reach further', () => {
     const druid = (level: number) =>
       chose('druid', level, 'druid-elemental-fury', 'fury', 'druid-potent-spellcasting');
-    expect(druid(14)).toStrictEqual({ 'poison-spray': { each: 2 }, 'starry-wisp': { each: 2 } });
+    expect(druid(14)).toStrictEqual({
+      'poison-spray': { each: 2 },
+      'produce-flame': { each: 2 },
+      'starry-wisp': { each: 2 },
+    });
     expect(druid(15)).toStrictEqual({
       'poison-spray': { each: 2, rangeFeet: 300 },
+      'produce-flame': { each: 2, rangeFeet: 300 },
       'starry-wisp': { each: 2, rangeFeet: 300 },
     });
   });
