@@ -49,6 +49,8 @@ interface AimedSpell {
   readonly dice: SpellDice;
   /** One when left out. */
   readonly targets?: SpellTargets;
+  /** What doing it again takes, in each turn while its caster keeps it up. */
+  readonly again?: 'action' | 'bonus';
 }
 
 /** What the server rolls for a spell; anything else its text does is left to the game master. */
@@ -56,6 +58,12 @@ export type SpellEffect =
   | (AimedSpell & {
       readonly kind: 'attack';
       readonly melee?: boolean;
+      /** That of the spellcasting ability, to the damage. */
+      readonly addsModifier?: boolean;
+      /** Its caster recovers half of the damage. */
+      readonly drains?: boolean;
+      /** Casting it hits nobody yet: that is for doing it again. */
+      readonly readies?: boolean;
       readonly damageTypeId: string;
     })
   | (AimedSpell & { readonly kind: 'sure'; readonly damageTypeId: string })

@@ -100,7 +100,7 @@ const roller = createCombatRoller({
   secrets: createServerRollSecrets(admin),
 });
 const { log, onFault } = observing('combat');
-const { combats, store } = composeConcentration(admin, {
+const { combats, concentrations, store } = composeConcentration(admin, {
   store: boards,
   combats: createServerCombatStore(admin),
   fighters,
@@ -137,6 +137,7 @@ Deno.serve(
         casters: createCasters({
           sheets: createServerAwardStore(admin),
           profiles,
+          concentrations,
           readSpell: directSpell,
         }),
         flow,

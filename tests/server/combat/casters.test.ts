@@ -17,9 +17,13 @@ const known = () =>
           : { character: ilan, profileId: characterId === 'odd' ? 'house' : 'srd-5.2' },
     },
     profiles: { load: async (id) => (id === 'srd-5.2' ? profile : null) },
-    readSpell: (character, rules, { spellId, level }) =>
-      character === ilan && rules === profile && spellId === 'fire-bolt' && level === 2
-        ? { ok: true, spell: bolt }
+    concentrations: {
+      of: async ([characterId = '']) =>
+        characterId === 'keeper' ? [{ characterId, spellId: 'moonbeam', level: 3 }] : [],
+    },
+    readSpell: (character, rules, { spellId, level, keptAt }) =>
+      character === ilan && rules === profile && spellId !== 'wish' && level === 2
+        ? { ok: true, spell: { ...bolt, id: `${spellId} ${keptAt}` } }
         : { ok: false, code: 'spell_not_ready' },
   });
 
@@ -27,8 +31,14 @@ test('reads the spell on the sheet of its caster, with the rules of that sheet',
   const casters = known();
   const ready = (characterId: string, spellId = 'fire-bolt') =>
     casters.ready('c1', characterId, { spellId, level: 2 });
-  expect(await ready('ilan')).toStrictEqual({ ok: true, spell: bolt });
+  expect(await ready('ilan')).toStrictEqual({ ok: true, spell: { id: 'fire-bolt undefined' } });
   expect(await ready('ilan', 'wish')).toStrictEqual({ ok: false, error: 'spell_not_ready' });
   expect(await ready('nobody')).toStrictEqual({ ok: false, error: 'unavailable' });
   expect(await ready('odd')).toStrictEqual({ ok: false, error: 'unavailable' });
+});
+
+test('says at what level its caster keeps up that same spell', async () => {
+  const kept = (spellId: string) => known().ready('c1', 'keeper', { spellId, level: 2 });
+  expect(await kept('moonbeam')).toStrictEqual({ ok: true, spell: { id: 'moonbeam 3' } });
+  expect(await kept('fire-bolt')).toStrictEqual({ ok: true, spell: { id: 'fire-bolt undefined' } });
 });

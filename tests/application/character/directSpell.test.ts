@@ -82,6 +82,47 @@ describe('a spell as a character casts it', () => {
     });
   });
 
+  test('is done again with no slot while it is kept up, as strong as it was cast', () => {
+    const cleric = caster('cleric', 5, { prepared: ['spiritual-weapon', 'cure-wounds'] });
+    const again = (spellId: string, keptAt?: number) =>
+      directSpell(cleric, profile, { spellId, keptAt });
+    expect(again('spiritual-weapon')).toMatchObject({
+      spell: { economy: 'bonus', dice: '1d8+2', slot: { key: '2' } },
+    });
+    const druid = caster(
+      'druid',
+      5,
+      { prepared: ['moonbeam'] },
+      { spentSlots: { '2': 3, '3': 2 } },
+    );
+    const moved = directSpell(druid, profile, { spellId: 'moonbeam', level: 2, keptAt: 3 });
+    expect(moved).toMatchObject({
+      spell: {
+        repeats: true,
+        economy: 'action',
+        dice: '3d10',
+        concentrates: { spellId: 'moonbeam', level: 3 },
+      },
+    });
+    expect(moved).not.toHaveProperty('spell.slot');
+    expect(moved).not.toHaveProperty('spell.line');
+    expect(again('spiritual-weapon', 3)).toMatchObject({
+      spell: { economy: 'bonus', dice: '2d8+2' },
+    });
+    // Only what may be done again is.
+    expect(again('cure-wounds', 1)).toMatchObject({ spell: { slot: { key: '1' } } });
+    expect(again('cure-wounds', 1)).not.toHaveProperty('spell.repeats');
+    expect(again('cure-wounds')).not.toHaveProperty('spell.repeats');
+  });
+
+  test('takes the action of the blade, not the one that lit it', () => {
+    const druid = caster('druid', 5, { prepared: ['flame-blade'] });
+    expect(direct(druid, 'flame-blade')).toMatchObject({ spell: { economy: 'bonus' } });
+    expect(directSpell(druid, profile, { spellId: 'flame-blade', keptAt: 2 })).toMatchObject({
+      spell: { economy: 'action', dice: '3d6+2' },
+    });
+  });
+
   test('takes a bonus action when its time says so', () => {
     const cleric = caster('cleric', 1, { prepared: ['healing-word'] });
     expect(direct(cleric, 'healing-word')).toMatchObject({

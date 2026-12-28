@@ -38,6 +38,15 @@ const burst = (
   area: { shape, feet },
 });
 
+const touch = (over: object): SpellEffect => ({
+  kind: 'attack',
+  melee: true,
+  rangeFeet: 5,
+  dice: { count: 3, die: 6 },
+  damageTypeId: 'necrotic',
+  ...over,
+});
+
 const SPELLS = [
   spell('fire-bolt', {
     kind: 'attack',
@@ -140,6 +149,12 @@ const SPELLS = [
     },
     { concentrates: { spellId: 'mind-spike', level: 2 } },
   ),
+  spell('drain', touch({ drains: true })),
+  spell('blade', touch({ readies: true, again: 'action' }), {
+    ...slotted('blade', 2),
+    economy: 'bonus',
+  }),
+  spell('blade-lit', touch({ readies: true, again: 'action' }), { repeats: true }),
   spell('fireball', burst('sphere', 5, 30), slotted('fireball', 3)),
   spell('burning-hands', burst('cone', 15, 0), slotted('burning-hands', 1)),
   spell('lightning-bolt', burst('line', 30, 0), slotted('lightning-bolt', 3)),
@@ -1020,5 +1035,84 @@ describe('a spell that lasts', () => {
     expect(own).toStrictEqual([
       { characterId: 'ch-aria', concentration: { spellId: 'mind-spike', level: 2 } },
     ]);
+  });
+});
+
+describe('a spell that is done again', () => {
+  /** What it writes, besides doing it. */
+  const writing = (w: Awaited<ReturnType<typeof casting>>) => {
+    const written: Parameters<typeof w.combats.apply>[0][] = [];
+    const { apply } = w.combats;
+    w.combats.apply = async (input) => {
+      written.push(input);
+      return apply(input);
+    };
+    return written;
+  };
+
+  test('gives its caster half of what it takes', async () => {
+    const w = await casting();
+    w.boards.board.tokens = [...w.boards.board.tokens].reverse();
+    const written = writing(w);
+    w.token(ARIA).hpCurrent = 4;
+    w.roll(15, 9);
+    expect(await w.cast('drain', [GOB1])).toMatchObject({
+      cast: {
+        attacks: [{ targetId: GOB1, damage: 9 }],
+        heals: [{ tokenId: ARIA, amount: 4, hitPoints: 8 }],
+      },
+    });
+    expect([w.hp(ARIA), w.hp(GOB1)]).toStrictEqual([8, 21]);
+    expect(amounts(w.lines(), 'heal')).toStrictEqual([4]);
+    expect(written[0]?.tokens).toContainEqual(expect.objectContaining({ id: ARIA, hpCurrent: 8 }));
+    expect(written[0]?.sheets).toContainEqual({ characterId: 'ch-aria', current: 8 });
+  });
+
+  test('is the only one that gives something back', async () => {
+    const w = await casting();
+    w.token(ARIA).hpCurrent = 4;
+    w.roll(15, 9);
+    expect(await w.cast('shocking-grasp', [GOB1])).not.toHaveProperty('cast.heals');
+    expect(w.hp(ARIA)).toBe(4);
+  });
+
+  test('gives nothing for a miss, nor to who lacks nothing', async () => {
+    const missed = await casting();
+    missed.token(ARIA).hpCurrent = 4;
+    missed.roll(1);
+    expect(await missed.cast('drain', [GOB1])).not.toHaveProperty('cast.heals');
+    expect(missed.hp(ARIA)).toBe(4);
+    const whole = await casting();
+    whole.token(ARIA).hpCurrent = whole.token(ARIA).hpMax;
+    whole.roll(15, 9);
+    expect(await whole.cast('drain', [GOB1])).not.toHaveProperty('cast.heals');
+    expect(amounts(whole.lines(), 'heal')).toStrictEqual([]);
+  });
+
+  test('is only made ready by casting it, and hits when it is done again', async () => {
+    const w = await casting();
+    const written = writing(w);
+    const lit = await w.cast('blade', [], { targetIds: undefined });
+    expect((lit as { cast: object }).cast).toStrictEqual({
+      spellId: 'blade',
+      level: 2,
+      again: 'action',
+    });
+    expect(w.requests()).toStrictEqual([]);
+    expect(w.lines().map(({ kind }) => kind)).toStrictEqual(['award']);
+    expect(written[0]?.sheets).toStrictEqual([
+      { characterId: 'ch-aria', slot: { key: '2', was: 1 } },
+    ]);
+    expect(w.combats.slots).toHaveLength(1);
+    expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false });
+    expect(await w.cast('blade-lit', [], { targetIds: undefined })).toStrictEqual(
+      refused('invalid_request'),
+    );
+    w.roll(15, 9);
+    expect(await w.cast('blade-lit', [GOB1])).toMatchObject({
+      cast: { attacks: [{ outcome: 'hit' }], again: 'action' },
+    });
+    expect(w.row(ARIA).actionUsed).toBe(true);
+    expect(w.combats.slots).toHaveLength(1);
   });
 });

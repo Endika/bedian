@@ -94,6 +94,11 @@ const aimText = (effect: SpellEffect, targets: number, unit: DistanceUnit): stri
   return area ? `an area ${reach}` : targets > 1 ? `up to ${targets} targets ${reach}` : reach;
 };
 
+const AGAIN: Readonly<Record<NonNullable<SpellEffect['again']>, string>> = {
+  action: 'then again each turn with an action',
+  bonus: 'then again each turn with a bonus action',
+};
+
 /** Dice go with those the model resolves, as it may remember the ones of another edition. */
 const spellText =
   (whole: ReadonlySet<string>, characterLevel: number, unit: DistanceUnit) =>
@@ -109,6 +114,7 @@ const spellText =
               spellPower(spell, effect, { characterLevel, slotLevel: spell.level }).targets,
               unit,
             ),
+            ...(effect.again ? [AGAIN[effect.again]] : []),
           ]
         : [...rollText(spell), ...diceAt(spell, characterLevel)]),
     ];
