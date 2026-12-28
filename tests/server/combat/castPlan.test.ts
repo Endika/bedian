@@ -676,6 +676,48 @@ describe('a spell with an area', () => {
     ok(await w.cast('fireball', [SHADE], {}, GM));
   });
 
+  describe('aimed at a creature', () => {
+    const caught = (reply: unknown) =>
+      (reply as { cast: { saves: { tokenId: string }[] } }).cast.saves.map((one) => one.tokenId);
+    const placed = async (at: Record<string, { x: number; y: number }>) => {
+      const w = await casting();
+      for (const id of [ARIA, BRAN, GOB1, GOB2, ORC, SHADE]) {
+        Object.assign(w.token(id), at[id] ?? { x: 0, y: 7 });
+      }
+      w.roll(9, 1, 1, 1);
+      return w;
+    };
+
+    test('falls to the side when that leaves a friend out', async () => {
+      const w = await placed({ [ORC]: { x: 5, y: 1 }, [BRAN]: { x: 4, y: 1 } });
+      expect(caught(await w.cast('fireball', [ORC]))).toStrictEqual([ORC]);
+    });
+
+    test('falls on it when nobody else is near', async () => {
+      const w = await placed({ [ORC]: { x: 5, y: 3 } });
+      ok(await w.cast('fireball', [ORC]));
+      const drawn = w.lines().find(({ kind }) => kind === 'combat_area');
+      const { cells } = bodyOf(drawn as never);
+      expect(cells).toContain(cellCode({ x: 4, y: 3 }));
+      expect(cells).toContain(cellCode({ x: 6, y: 3 }));
+      expect(cells).toContain(cellCode({ x: 5, y: 4 }));
+    });
+
+    test('never leaves it for more foes elsewhere', async () => {
+      const w = await placed({
+        [ORC]: { x: 6, y: 7 },
+        [GOB1]: { x: 4, y: 1 },
+        [GOB2]: { x: 5, y: 1 },
+      });
+      expect(caught(await w.cast('fireball', [ORC]))).toStrictEqual([ORC]);
+    });
+
+    test('moves to catch one more foe with it', async () => {
+      const w = await placed({ [ORC]: { x: 5, y: 1 }, [GOB1]: { x: 7, y: 1 } });
+      expect(caught(await w.cast('fireball', [ORC]))).toStrictEqual([GOB1, ORC]);
+    });
+  });
+
   test('stops when its dice cannot be rolled', async () => {
     const w = await casting();
     w.dice.failNext('rate_limited');

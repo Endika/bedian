@@ -170,22 +170,34 @@ export function caughtIn(
     : { ok: true, at: point, cells, targets };
 }
 
-/** The fewest friends, and then the most foes, of those the group sees; never where there is no foe. */
-export function bestCaught(ctx: ActContext, falls: Falls): Caught | Refused {
-  const { map } = ctx.state.board;
+/** Every cell in reading order, or the nearest to that one first. */
+function cellsFrom(map: GridMap, near: Cell | undefined): Cell[] {
+  const cells = Array.from({ length: map.width * map.height }, (_, cell) => ({
+    x: cell % map.width,
+    y: Math.floor(cell / map.width),
+  }));
+  if (!near) return cells;
+  const feet = (cell: Cell) => distanceFeet(map, { ...near, size: 1 }, { ...cell, size: 1 });
+  return cells.sort((one, other) => feet(one) - feet(other));
+}
+
+/**
+ * The fewest friends, and then the most foes, of those the group sees; never where there is no foe.
+ * With a `target` it always catches it, and falls as near to it as it can.
+ */
+export function bestCaught(ctx: ActContext, falls: Falls, target?: BoardToken): Caught | Refused {
+  const { board } = ctx.state;
   let best: { caught: Caught; friends: number; foes: number } | null = null;
-  const cells = Array.from({ length: map.width * map.height }, (_, cell) => cell);
-  for (const cell of cells) {
-    const point = { x: cell % map.width, y: Math.floor(cell / map.width) };
+  for (const point of cellsFrom(board.map, target && nearestCell(ctx.member.token, target))) {
     const caught = caughtIn(ctx, falls, { point });
     if (!caught.ok) continue;
     const seen = caught.targets.filter(isShownToPlayers);
     const foes = seen.filter(({ side }) => side === 'foe').length;
     const friends = seen.length - foes;
-    if (foes === 0) continue;
+    if (target ? !caught.targets.includes(target) : foes === 0) continue;
     if (!best || friends < best.friends || (friends === best.friends && foes > best.foes)) {
       best = { caught, friends, foes };
     }
   }
-  return best?.caught ?? refused('nobody_there');
+  return best?.caught ?? (target ? caughtIn(ctx, falls, { target }) : refused('nobody_there'));
 }

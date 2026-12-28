@@ -271,7 +271,7 @@ function caughtBy(ctx: CastContext, act: CastAct, falls: Falls) {
   const target = ctx.state.board.tokens.find((token) => token.id === id);
   return !target || (ctx.role === 'player' && !isShownToPlayers(target))
     ? refused('target_not_found')
-    : caughtIn(ctx, falls, { target });
+    : bestCaught(ctx, falls, target);
 }
 
 /** What it will do again, to whom it `reach`es. */
