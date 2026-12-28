@@ -96,12 +96,12 @@ describe('the way out by a side', () => {
     ['left', { x: 0, y: 4 }],
     ['right', { x: 8, y: 4 }],
   ] as const)('goes straight to the %s', (side, out) => {
-    expect(wayOutBy(plaza, middle, side)).toStrictEqual(out);
+    expect(wayOutBy(plaza, middle, side, [])).toStrictEqual(out);
   });
 
   test('is none for whoever is by that side already', () => {
-    expect(wayOutBy(plaza, { x: 3, y: 1 }, 'top')).toBeNull();
-    expect(wayOutBy(plaza, { x: 3, y: 1 }, 'left')).toStrictEqual({ x: 0, y: 1 });
+    expect(wayOutBy(plaza, { x: 3, y: 1 }, 'top', [])).toBeNull();
+    expect(wayOutBy(plaza, { x: 3, y: 1 }, 'left', [])).toStrictEqual({ x: 0, y: 1 });
   });
 
   test('leaves the cells of others to them', () => {
@@ -116,8 +116,8 @@ describe('the way out by a side', () => {
   test('is none when a wall is in the way or nobody could stand there', () => {
     const across = Array.from({ length: 9 }, (_, x) => x);
     const walled = across.reduce((map, x) => withWall(map, { x, y: 2 }, { x, y: 3 }), plaza);
-    expect(wayOutBy(walled, middle, 'top')).toBeNull();
-    expect(wayOutBy(walled, middle, 'bottom')).toStrictEqual({ x: 4, y: 8 });
-    expect(wayOutBy(withTerrain(plaza, middle, 'impassable'), middle, 'top')).toBeNull();
+    expect(wayOutBy(walled, middle, 'top', [])).toBeNull();
+    expect(wayOutBy(walled, middle, 'bottom', [])).toStrictEqual({ x: 4, y: 8 });
+    expect(wayOutBy(withTerrain(plaza, middle, 'impassable'), middle, 'top', [])).toBeNull();
   });
 });

@@ -61,23 +61,19 @@ function farthest(cells: readonly Cell[], side: Side, near: Cell): Cell {
 }
 
 /** The ground that can be walked from there without opening a door. */
-const groundFrom = (map: GridMap, { x, y }: Cell): Cell[] | undefined =>
+const groundFrom = (map: GridMap, { x, y }: Cell): Cell[] =>
   regionsOf(map, openGroundOf(map))
-    .find((cells) => cells.includes(y * map.width + x))
-    ?.map((index) => cellAt(map, index));
+    .filter((cells) => cells.includes(y * map.width + x))
+    .flat()
+    .map((index) => cellAt(map, index));
 
 /** Where to walk from `at` to leave by that side. Null when it is there already or no way goes there. */
-export function wayOutBy(
-  map: GridMap,
-  at: Cell,
-  side: Side,
-  taken: readonly Cell[] = [],
-): Cell | null {
+export function wayOutBy(map: GridMap, at: Cell, side: Side, taken: readonly Cell[]): Cell | null {
   if (sideOf(map, at) === side) return null;
-  const free = groundFrom(map, at)?.filter(
+  const free = groundFrom(map, at).filter(
     ({ x, y }) => !taken.some((other) => other.x === x && other.y === y),
   );
-  const out = farthest(free ?? [], side, at);
+  const out = farthest(free, side, at);
   return sideOf(map, out) === side ? out : null;
 }
 
@@ -90,5 +86,5 @@ export function wayInFrom(map: GridMap, from: GridMap, cell: Cell): Cell | null 
   const entrance = entranceOf(map);
   const side = arrivalSide(from, cell);
   if (!entrance || !side) return null;
-  return farthest(groundFrom(map, entrance) ?? [], side, entrance);
+  return farthest(groundFrom(map, entrance), side, entrance);
 }

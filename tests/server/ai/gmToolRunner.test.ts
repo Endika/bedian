@@ -881,6 +881,14 @@ describe('go_to_place', () => {
       }
     });
 
+    test('leaves it to the trip to say that the board is gone', async () => {
+      const { run, boards, bodies, stub } = setup({ tokens: tokens() }, openMap(9, 9));
+      stub.travel = trip;
+      boards.load = async () => null;
+      expect(await run(context(), leave('north'))).toMatchObject({ ok: true });
+      expect(bodies.travel).toHaveLength(1);
+    });
+
     test('goes on when the walk is refused, and stays when something stops it', async () => {
       const refused = setup({ tokens: tokens() }, openMap(9, 9));
       Object.assign(refused.stub, { travel: trip, move: { ok: false, error: 'stale_version' } });
