@@ -183,7 +183,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
           await deps.combat.act(campaignId, key, caster.id, castAct(call.args)),
         );
       }
-      if (combat === null && read.ok && read.spell.effect.kind === 'heal') {
+      if (read.ok && read.spell.effect.kind === 'heal') {
         const cast = { kind: 'cast', tokenId: caster.id, spellId, targetIds } as const;
         return castResult(
           call,

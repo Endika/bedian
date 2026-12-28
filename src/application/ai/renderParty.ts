@@ -86,7 +86,7 @@ function rollText(spell: Spell): string[] {
 }
 
 const aimText = (effect: SpellEffect, unit: DistanceUnit): string => {
-  const area = effect.kind === 'save' && effect.area !== undefined;
+  const area = 'area' in effect;
   if (effect.rangeFeet === 0) return 'an area from itself';
   const reach = `within ${lengthWords(feetToMeters(effect.rangeFeet), unit)}`;
   return area ? `an area ${reach}` : reach;
