@@ -108,6 +108,12 @@ describe('the way out by a side', () => {
     expect(wayOutBy(plaza, lead, 'left', [lead])).toStrictEqual({ x: 0, y: 4 });
   });
 
+  test('is on the side of the middle they come from when no cell is in the middle', () => {
+    const even = openMap(8, 9);
+    expect(wayOutBy(even, { x: 1, y: 4 }, 'top', [])).toStrictEqual({ x: 3, y: 0 });
+    expect(wayOutBy(even, { x: 6, y: 4 }, 'top', [])).toStrictEqual({ x: 4, y: 0 });
+  });
+
   test('is the gate for whoever stands outside the walls too', () => {
     const rows = [0, 1, 2, 3, 5, 6, 7, 8];
     const walled = rows.reduce(
