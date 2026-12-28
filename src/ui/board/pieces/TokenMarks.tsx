@@ -1,11 +1,7 @@
 import type { View } from '../../../application/board/editor/viewport';
 import type { BarMark } from '../../../application/board/table/barMarks';
 import { badgeLayout, type ConditionMark } from '../../../application/board/table/conditionMarks';
-import {
-  barFill,
-  HP_STATE_LABELS,
-  type HpMark,
-} from '../../../application/board/table/hitPointBars';
+import { barFill, type HpMark, wordFor } from '../../../application/board/table/hitPointBars';
 import { footprint, type Mark, place } from './geometry';
 
 /** Tells the game master it has a script. */
@@ -21,7 +17,7 @@ export function ScriptMark({ view, at }: { view: View; at: Mark }) {
 }
 
 /** From this cell size a token carries its state's word under the bar. */
-const WORD_FROM_CELL_PX = 36;
+const WORD_FROM_CELL_PX = 32;
 
 const thinBar = (view: View): number => Math.max(4, Math.min(view.cellPx * 0.12, 8));
 const insetOf = (view: View): number => Math.max(2, view.cellPx * 0.06);
@@ -56,7 +52,7 @@ export function HpBar({ view, mark }: { view: View; mark: HpMark }) {
         <text class="piece-hp-word" x={box.x + box.width / 2} y={y - 3} text-anchor="middle">
           {mark.numbers
             ? `${mark.numbers.current}/${mark.numbers.max}`
-            : HP_STATE_LABELS[mark.state]}
+            : wordFor(mark.state, box.width)}
         </text>
       ) : null}
     </g>

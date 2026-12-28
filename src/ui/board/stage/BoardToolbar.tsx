@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
 import {
   fitView,
+  type Inset,
   MAX_CELL_PX,
   MIN_CELL_PX,
-  NO_INSET,
   type Size,
   stepZoom,
   type View,
@@ -178,6 +178,7 @@ type ViewToolsProps = {
   seen: View;
   screen: Size;
   onView(view: View): void;
+  fitInset(): Inset;
   search: Search;
   /** The token that would search, if the person may. */
   searcher: BoardToken | null;
@@ -192,6 +193,7 @@ function ViewTools({
   seen,
   screen,
   onView,
+  fitInset,
   search,
   searcher,
   freeMove,
@@ -228,7 +230,7 @@ function ViewTools({
         label="Ver todo el tablero"
         text="Ver todo"
         tip="Ver todo el tablero · 0"
-        onClick={() => onView(fitView(map, screen, NO_INSET))}
+        onClick={() => onView(fitView(map, screen, fitInset()))}
       />
       <ToolButton
         icon="search"

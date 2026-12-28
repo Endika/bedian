@@ -4,6 +4,7 @@ import {
   HP_STATE_LABELS,
   hpMarks,
   hpSummary,
+  wordFor,
 } from '../../../../src/application/board/table/hitPointBars';
 import { HP_STATES } from '../../../../src/domain/board/hitPoints';
 import { boardToken } from '../../../server/board/boardFixtures';
@@ -21,6 +22,14 @@ describe('the words for a state', () => {
       bloodied: 'Muy mal',
       down: 'Fuera de combate',
     });
+  });
+
+  test('are short where the whole does not fit, so that they do not cover the next token', () => {
+    const inRoom = (room: number) => HP_STATES.map((state) => wordFor(state, room));
+    expect(inRoom(200).sort()).toStrictEqual(Object.values(HP_STATE_LABELS).sort());
+    expect(inRoom(36).sort()).toStrictEqual(['0 PG', 'Bien', 'Grave', 'Herida']);
+    expect(wordFor('down', 100)).toBe('Fuera de combate');
+    expect(wordFor('down', 99)).toBe('0 PG');
   });
 });
 

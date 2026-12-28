@@ -1,4 +1,12 @@
-import { BASE_CELL_PX, fitView, keepInReach, type Size, type View } from '../editor/viewport';
+import {
+  BASE_CELL_PX,
+  fitView,
+  type Inset,
+  keepInReach,
+  NO_INSET,
+  type Size,
+  type View,
+} from '../editor/viewport';
 
 /** `token` position is top left cell and side in cells; zoom unchanged. */
 export function centerOn(
@@ -25,11 +33,12 @@ export function startView(
   token: Parameters<typeof centerOn>[1] | null,
   screen: Size,
   before: Size | null,
+  inset: Inset = NO_INSET,
 ): View | null {
   if (before && before.width === screen.width && isPortrait(before) === isPortrait(screen)) {
     return null;
   }
-  const whole = fitView(map, screen);
+  const whole = fitView(map, screen, inset);
   if (token === null || whole.cellPx >= BASE_CELL_PX) return whole;
   return keepInReach(centerOn({ cellPx: BASE_CELL_PX, x: 0, y: 0 }, token, screen), map, screen);
 }
