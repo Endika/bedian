@@ -137,7 +137,7 @@ describe('a saving throw', () => {
   });
 });
 
-test('a spell is aimed at creatures, the same one twice too, or at a cell', () => {
+test('a spell is aimed at creatures, the same one twice too, at a cell or at nothing', () => {
   const cast = { kind: 'cast', spellId: 'fireball', targetIds: [id(4)] };
   const { targetIds: _, ...unaimed } = cast;
   const point = { x: 0, y: MAX_SIDE - 1 };
@@ -149,7 +149,7 @@ test('a spell is aimed at creatures, the same one twice too, or at a cell', () =
   });
   expect(act({ ...unaimed, point })).toStrictEqual({ ...unaimed, targetIds: [], point });
   expect(act({ ...cast, targetIds: many(20) })).not.toBeNull();
-  expect(act(unaimed)).toBeNull();
+  expect(act(unaimed)).toStrictEqual({ ...unaimed, targetIds: [] });
   expect(
     slipsThrough(act, cast, {
       spellId: ['Fireball', undefined],

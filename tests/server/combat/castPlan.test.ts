@@ -5,7 +5,7 @@ import type { SpellEffect } from '../../../src/domain/rules/RuleProfile';
 import { companionSeat } from '../../../src/server/combat/aiCombat';
 import { withWall } from '../../domain/board/moveFixtures';
 import { bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
-import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, ORC, SHADE } from './world';
+import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, LIA, ORC, SHADE } from './world';
 
 const NUMBERS = { attackBonus: 6, saveDc: 14, modifier: 3 };
 
@@ -402,6 +402,75 @@ describe('a spell with an area', () => {
     w.dice.failNext('rate_limited');
     expect(await w.cast('fireball', [ORC])).toStrictEqual(refused('rate_limited'));
     expect(w.combats.slots).toStrictEqual([]);
+  });
+});
+
+describe('an area aimed at nothing', () => {
+  const caught = (reply: unknown) =>
+    (reply as { cast: { saves: { tokenId: string }[] } }).cast.saves.map(({ tokenId }) => tokenId);
+
+  test('falls where it catches the most foes', async () => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { x: 0, y: 7 });
+    Object.assign(w.token(BRAN), { x: 1, y: 7 });
+    w.roll(9, 1, 1);
+    expect(caught(await w.cast('fireball', [], { targetIds: undefined }))).toStrictEqual([
+      GOB1,
+      GOB2,
+    ]);
+  });
+
+  test('spares a friend before it catches one more foe', async () => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { x: 0, y: 7 });
+    Object.assign(w.token(BRAN), { x: 3, y: 1 });
+    Object.assign(w.token(GOB1), { x: 2, y: 1 });
+    Object.assign(w.token(GOB2), { x: 4, y: 1 });
+    Object.assign(w.token(ORC), { x: 6, y: 7 });
+    w.roll(9, 1);
+    const spared = caught(await w.cast('fireball', [], { targetIds: undefined }));
+    expect(spared).toHaveLength(1);
+    expect(spared).not.toContain(BRAN);
+  });
+
+  test('leaves a place with a friend for a later one without, though it catches no more', async () => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { x: 0, y: 5 });
+    Object.assign(w.token(BRAN), { x: 0, y: 0 });
+    Object.assign(w.token(GOB1), { x: 1, y: 0 });
+    for (const id of [GOB2, ORC, SHADE]) Object.assign(w.token(id), { x: 30, y: 7 });
+    w.roll(9, 1);
+    expect(caught(await w.cast('fireball', [], { targetIds: undefined }))).toStrictEqual([GOB1]);
+  });
+
+  test('burns a friend when no foe can be reached without it, and counts none unseen', async () => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { x: 0, y: 0 });
+    Object.assign(w.token(BRAN), { x: 1, y: 0 });
+    Object.assign(w.token(GOB1), { x: 2, y: 0 });
+    Object.assign(w.token(GOB2), { x: 7, y: 7 });
+    Object.assign(w.token(ORC), { x: 7, y: 6 });
+    Object.assign(w.token(SHADE), { x: 0, y: 6 });
+    Object.assign(w.token(LIA), { x: 0, y: 7 });
+    w.roll(9, 1, 1);
+    expect(caught(await w.cast('burning-hands', [], { targetIds: undefined }))).toStrictEqual([
+      BRAN,
+      GOB1,
+    ]);
+    const none = await casting();
+    for (const id of [GOB1, GOB2, ORC]) none.token(id).hpCurrent = 0;
+    expect(await none.cast('fireball', [], { targetIds: undefined })).toStrictEqual(
+      refused('nobody_there'),
+    );
+  });
+
+  test('is only for a spell with one', async () => {
+    const w = await casting();
+    for (const id of ['fire-bolt', 'sacred-flame', 'magic-missile', 'healing-word']) {
+      expect(await w.cast(id, [], { targetIds: undefined })).toStrictEqual(
+        refused('invalid_request'),
+      );
+    }
   });
 });
 

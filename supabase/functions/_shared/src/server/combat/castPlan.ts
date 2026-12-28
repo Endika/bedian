@@ -3,12 +3,12 @@ import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken
 import { canFight } from '../../domain/board/vitalStatus.ts';
 import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
 import { plusDamage } from '../../domain/dice/plainDamage.ts';
-import type { SpellEffect } from '../../domain/rules/RuleProfile.ts';
+import type { SpellArea, SpellEffect } from '../../domain/rules/RuleProfile.ts';
 import type { CastAct } from './actBody.ts';
 import type { Plan, PlanReply } from './actContext.ts';
 import { type AttackResult, planAttack } from './attackPlan.ts';
 import { createBlows } from './blows.ts';
-import { aimedAt, caughtIn, refused } from './castTargets.ts';
+import { aimedAt, bestCaught, caughtIn, refused } from './castTargets.ts';
 import { areaLines, effectLines, groupSees } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import { healed } from './healing.ts';
@@ -92,6 +92,17 @@ async function strike(ctx: CastContext, save: Save, targets: readonly BoardToken
   return resolved.ok ? { ...resolved, saves: toldTo(ctx, targets, resolved.saves) } : resolved;
 }
 
+function caughtBy(ctx: CastContext, act: CastAct, area: SpellArea, rangeFeet: number) {
+  const { point, targetIds } = act;
+  if (point) return caughtIn(ctx, area, rangeFeet, { point });
+  const [id] = targetIds;
+  if (id === undefined) return bestCaught(ctx, area, rangeFeet);
+  const target = ctx.state.board.tokens.find((token) => token.id === id);
+  return !target || (ctx.role === 'player' && !isShownToPlayers(target))
+    ? refused('target_not_found')
+    : caughtIn(ctx, area, rangeFeet, { target });
+}
+
 async function burst(
   ctx: CastContext,
   { name, dice, saveDc }: DirectSpell,
@@ -106,7 +117,6 @@ async function burst(
     damage: [{ dice, damageTypeId }],
     halfOnSuccess,
   };
-  const { tokens } = ctx.state.board;
   let targets: readonly BoardToken[];
   let drawn: CombatEvent[] = [];
   if (area === undefined) {
@@ -114,12 +124,7 @@ async function burst(
     if (!aimed.ok) return aimed;
     targets = aimed.targets;
   } else {
-    const named = tokens.find(({ id }) => id === act.targetIds[0]);
-    if (!act.point && (!named || (ctx.role === 'player' && !isShownToPlayers(named)))) {
-      return refused('target_not_found');
-    }
-    const aim = act.point ? { point: act.point } : { target: named as BoardToken };
-    const caught = caughtIn(ctx, area, rangeFeet, aim);
+    const caught = caughtBy(ctx, act, area, rangeFeet);
     if (!caught.ok) return caught;
     targets = caught.targets;
     drawn = await areaLines(
@@ -229,7 +234,8 @@ export async function planCast(
   // The action a surge gives back may not be for magic.
   if (economy === 'action' && row.surged) return refused('nothing_left');
   if (act.targetIds.length > spell.targets) return refused('invalid_request');
-  if (act.point && !('area' in effect)) return refused('invalid_request');
+  const falls = 'area' in effect;
+  if (!falls && act.targetIds.length === 0) return refused('invalid_request');
 
   const said: CombatEvent[] = line
     ? [{ actor, kind: 'award', visibility: 'all', body: { who: [token.label], ...line } }]
