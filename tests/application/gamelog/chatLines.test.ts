@@ -447,6 +447,8 @@ describe('the combat lines', () => {
     ['condition_off', { conditionId: 'surrendered' }, 'vuelve a la lucha'],
     ['condition_on', { conditionId: 'raging' }, 'entra en furia'],
     ['condition_off', { conditionId: 'raging' }, 'sale de su furia'],
+    ['condition_on', { conditionId: 'innate-sorcery' }, 'desata su Hechicería innata'],
+    ['condition_off', { conditionId: 'innate-sorcery' }, 'deja de desatar su Hechicería innata'],
     ['condition_on', { conditionId: 'concentrating' }, 'se concentra en un conjuro'],
     ['condition_off', { conditionId: 'concentrating' }, 'deja de concentrarse'],
     ['action', {}, 'actúa'],

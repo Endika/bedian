@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
-import { RAGING } from '../../domain/board/tokenConditions';
+import { INNATE_SORCERY, RAGING } from '../../domain/board/tokenConditions';
 import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
 import type { FeatureLeft } from '../../domain/character/ClassFeatures';
 import type { Touch } from './attackTargets';
@@ -7,7 +7,7 @@ import type { Act, ActionId, CombatEntry, CombatView, Resources } from './Combat
 import {
   ACTION_FIRST,
   ACTION_LABELS,
-  ALREADY_RAGING,
+  ALREADY_ACTIVE,
   AT_FULL_HEALTH,
   attacksLeftText,
   currentEntry,
@@ -68,6 +68,11 @@ const action = (id: ActionId, why: string | null): BarAction => ({
   why,
 });
 
+const LASTING: Partial<Record<ActionId, string>> = {
+  rage: RAGING,
+  'innate-sorcery': INNATE_SORCERY,
+};
+
 const featureWhy = (
   { id, economy, uses }: FeatureLeft,
   actor: BoardToken,
@@ -79,7 +84,8 @@ const featureWhy = (
   }
   if (id === 'reckless-attack') return left.action ? null : NO_ACTION_LEFT;
   if (id === 'action-surge') return left.action || left.attacksLeft > 0 ? ACTION_FIRST : null;
-  if (id === 'rage' && actor.conditions.includes(RAGING)) return ALREADY_RAGING;
+  const lasts = LASTING[id];
+  if (lasts && actor.conditions.includes(lasts)) return ALREADY_ACTIVE;
   if (economy === 'action') return left.action ? null : NO_ACTION_LEFT;
   if (economy === 'bonus' && !left.bonus) return NO_BONUS_LEFT;
   return id === 'second-wind' && actor.hpCurrent === actor.hpMax ? AT_FULL_HEALTH : null;

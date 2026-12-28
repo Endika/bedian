@@ -13,6 +13,8 @@ export interface DirectSpell extends SpellPower {
   readonly saveDc: number;
   /** Of the spellcasting ability. */
   readonly modifier: number;
+  /** Cast as a sorcerer, so an unleashed innate sorcery favours it. */
+  readonly ofSorcerer?: boolean;
   /** Added to a single roll of its damage, when each target or ray has its own. */
   readonly once?: number;
   /** A ray that misses does half of its damage. */

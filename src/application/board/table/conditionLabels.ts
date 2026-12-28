@@ -1,5 +1,10 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
-import { CONCENTRATING, RAGING, SURRENDERED } from '../../../domain/board/tokenConditions';
+import {
+  CONCENTRATING,
+  INNATE_SORCERY,
+  RAGING,
+  SURRENDERED,
+} from '../../../domain/board/tokenConditions';
 import { statusOf } from '../../../domain/board/vitalStatus';
 
 export const CONDITION_IDS: readonly { id: string; name: string; code: string }[] = [
@@ -23,6 +28,7 @@ export const TOKEN_CONDITIONS: typeof CONDITION_IDS = [
   ...CONDITION_IDS,
   { id: SURRENDERED, name: 'Rendido', code: 'Re' },
   { id: RAGING, name: 'En furia', code: 'Fu' },
+  { id: INNATE_SORCERY, name: 'Hechicería innata', code: 'Hi' },
   { id: CONCENTRATING, name: 'Concentración', code: 'Co' },
 ];
 

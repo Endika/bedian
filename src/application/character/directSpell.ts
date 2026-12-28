@@ -19,7 +19,7 @@ const castingOf = (sources: readonly SheetSpellSource[], spellId: string) =>
     .filter(({ cantripIds, preparedIds, grantedIds }) =>
       [...cantripIds, ...preparedIds, ...grantedIds].includes(spellId),
     )
-    .flatMap((source) => source.casting ?? [])
+    .flatMap(({ id, casting }) => (casting ? [{ ...casting, sourceId: id }] : []))
     .sort((a, b) => b.attackBonus - a.attackBonus)[0];
 
 const boosted = (effect: SpellEffect, { rangeFeet = 0, halfOnMiss }: SpellBoost): SpellEffect => {
@@ -96,9 +96,10 @@ export function directSpell(
     spell.level === 0 || repeats ? null : castSpell(character, profile, { spellId, level });
   if (cast?.ok === false) return refused(cast.code);
   const { spellBoosts, spellSources } = factsOf(character, profile);
-  const { abilityId, attackBonus, saveDc } = castingOf(spellSources, spellId) as NonNullable<
-    SheetSpellSource['casting']
-  >;
+  const { abilityId, attackBonus, saveDc, sourceId } = castingOf(
+    spellSources,
+    spellId,
+  ) as NonNullable<ReturnType<typeof castingOf>>;
   const slotLevel = (repeats ? keptAt : cast?.line.amount) ?? 0;
   const { modifier } = stats.abilities.find(({ id }) => id === abilityId) as AbilityStats;
   const { dice, ...power } = boostedPower(
@@ -121,6 +122,7 @@ export function directSpell(
       dice: adds ? plusDamage(dice, modifier) : dice,
       attackBonus,
       saveDc,
+      ...(sourceId === 'class-sorcerer' && { ofSorcerer: true }),
       modifier,
       ...(cast && { line: cast.line }),
       ...(cast?.slot && { slot: cast.slot }),

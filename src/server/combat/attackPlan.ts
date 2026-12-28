@@ -50,7 +50,10 @@ export type AskedAttack = {
   economy: Economy | 'none';
 };
 
-type Attack = Omit<FighterAttack, 'source' | 'id'>;
+type Attack = Omit<FighterAttack, 'source' | 'id'> & {
+  /** Rolled with advantage. */
+  favoured?: boolean;
+};
 
 const customAttack = ({ bonus, damage, damageTypeId, range }: CustomAttack): Attack => ({
   name: 'Ataque',
@@ -168,6 +171,7 @@ function aim(
       ranged: reach.ranged,
       byStrength: attack.byStrength,
       longRange: reach.longRange,
+      favoured: attack.favoured,
       hostileAdjacent: hostileNearby(board.map, actor, board.tokens, policy),
     },
   );

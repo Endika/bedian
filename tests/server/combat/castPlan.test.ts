@@ -170,6 +170,12 @@ const SPELLS = [
     },
     { economy: 'bonus' },
   ),
+  spell(
+    'wild-bolt',
+    { kind: 'attack', rangeFeet: 30, dice: { count: 1, die: 10 }, damageTypeId: 'fire' },
+    { ofSorcerer: true },
+  ),
+  spell('wild-burst', burst('sphere', 5, 30), { ofSorcerer: true }),
   spell('drain', touch({ drains: true })),
   spell('blade', touch({ readies: true, again: 'action' }), {
     ...slotted('blade', 2),
@@ -1209,5 +1215,31 @@ describe('a spell added to a blow', () => {
     expect(await fallen.cast('smite', [], { targetIds: undefined })).toStrictEqual(
       refused('invalid_target'),
     );
+  });
+});
+
+describe('an innate sorcery let loose', () => {
+  /** What the attack rolls, and the difficulty of the burst. */
+  const cast = async (bolt: string, fire: string, conditions: string[]) => {
+    const rolling = await casting();
+    Object.assign(rolling.token(ARIA), { x: 1, y: 7, conditions });
+    rolling.roll(12, 5);
+    await rolling.cast(bolt, [ORC]);
+    const bursting = await casting();
+    bursting.token(ARIA).conditions = conditions;
+    bursting.roll(9, 5);
+    await bursting.cast(fire, [ORC]);
+    const [save] = bursting
+      .lines()
+      .map(bodyOf)
+      .filter(({ what }) => what === 'save');
+    return [rolling.specs()[0], save?.against];
+  };
+
+  test('favours the spells of a sorcerer, and no other', async () => {
+    const loose = ['innate-sorcery'];
+    expect(await cast('wild-bolt', 'wild-burst', loose)).toStrictEqual(['2d20kh1+6', 15]);
+    expect(await cast('wild-bolt', 'wild-burst', [])).toStrictEqual(['1d20+6', 14]);
+    expect(await cast('fire-bolt', 'fireball', loose)).toStrictEqual(['1d20+6', 14]);
   });
 });

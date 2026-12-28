@@ -50,6 +50,8 @@ export interface AttackSituation {
   readonly longRange: boolean;
   /** A hostile creature within 5 feet that can act. */
   readonly hostileAdjacent: boolean;
+  /** By what the attack itself is. */
+  readonly favoured?: boolean | undefined;
 }
 
 export interface AttackMode {

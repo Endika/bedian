@@ -1,5 +1,5 @@
 // Generated from src/domain/mechanics/srd/srdCombat.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { RAGING } from '../../board/tokenConditions.ts';
+import { INNATE_SORCERY, RAGING } from '../../board/tokenConditions.ts';
 import type { AbilityId } from '../../rules/RuleProfile.ts';
 import type {
   AttackMode,
@@ -38,6 +38,7 @@ const AUTO_FAILED_SAVES = ['paralyzed', 'stunned', 'unconscious', 'petrified'];
  */
 const FIGHT_CONDITIONS = [
   RAGING,
+  INNATE_SORCERY,
   'blinded',
   'charmed',
   'deafened',
@@ -115,7 +116,7 @@ export const srdCombat: CombatPolicy = {
   attackMode(
     attacker,
     target,
-    { distanceFeet, ranged, byStrength, longRange, hostileAdjacent },
+    { distanceFeet, ranged, byStrength, longRange, hostileAdjacent, favoured },
   ): AttackMode {
     const adjacent = distanceFeet <= MELEE_FEET;
     const targetProne = target.conditions.includes('prone');
@@ -124,6 +125,7 @@ export const srdCombat: CombatPolicy = {
       target.reckless === true ||
       (attacker.reckless === true && byStrength === true) ||
       attacker.conditions.includes('invisible') ||
+      favoured === true ||
       (targetProne && adjacent);
     const disadvantage =
       has(attacker, ATTACKER_HAMPERED) ||

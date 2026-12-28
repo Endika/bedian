@@ -1,7 +1,7 @@
 // Generated from src/server/combat/featurePlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import { distanceFeet } from '../../domain/board/distance.ts';
-import { RAGING } from '../../domain/board/tokenConditions.ts';
+import { INNATE_SORCERY, RAGING } from '../../domain/board/tokenConditions.ts';
 import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type {
   ClassFeature,
@@ -118,25 +118,37 @@ async function curePoison(ctx: ActContext, aim: FeatureAim): Promise<DoneReply> 
   };
 }
 
-async function rage(ctx: ActContext): Promise<DoneReply> {
-  const { token } = ctx.member;
-  if (token.conditions.includes(RAGING)) return { ok: false, error: 'already_active' };
-  const effect = { what: 'condition_on', conditionId: RAGING } as const;
-  return {
-    ok: true,
-    done: {
-      change: { id: token.id, conditions: [...token.conditions, RAGING] },
-      events: await effectLines(ctx.actor, effect, token, null, ctx.nextId),
-    },
+const unleash =
+  (conditionId: string) =>
+  async (ctx: ActContext): Promise<DoneReply> => {
+    const { token } = ctx.member;
+    if (token.conditions.includes(conditionId)) return { ok: false, error: 'already_active' };
+    const effect = { what: 'condition_on', conditionId } as const;
+    return {
+      ok: true,
+      done: {
+        change: { id: token.id, conditions: [...token.conditions, conditionId] },
+        events: await effectLines(ctx.actor, effect, token, null, ctx.nextId),
+      },
+    };
   };
-}
 
 /** What they do is already a line. */
-const SAYS_ITSELF: readonly ClassFeatureId[] = ['rage', 'bonus-strike', 'flurry-strike'];
+const SAYS_ITSELF: readonly ClassFeatureId[] = [
+  'rage',
+  'innate-sorcery',
+  'bonus-strike',
+  'flurry-strike',
+];
 
 const DOES: Partial<
   Record<ClassFeatureId, (ctx: ActContext, aim: FeatureAim, pool: number) => Promise<DoneReply>>
-> = { rage, 'lay-on-hands': layHands, 'cure-poison': curePoison };
+> = {
+  rage: unleash(RAGING),
+  'innate-sorcery': unleash(INNATE_SORCERY),
+  'lay-on-hands': layHands,
+  'cure-poison': curePoison,
+};
 
 /** None before Flurry of Blows is used. */
 function flurryLeft({ strike }: Pick<ClassFeature, 'strike'>, { marks }: CombatantRow): number {

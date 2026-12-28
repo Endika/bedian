@@ -319,7 +319,12 @@ describe('the features of its class', () => {
     expect(why(surge, { action: false, attacksLeft: 1 })).toBe(early);
     expect(why(channel, spent)).toBe('La acción ya está gastada.');
     expect(why(channel, { bonus: false })).toBeNull();
-    expect(why(rage, {}, { ...hurt, conditions: ['raging'] })).toBe('Ya está en furia.');
+    expect(why(rage, {}, { ...hurt, conditions: ['raging'] })).toBe('Ya lo tiene en marcha.');
+    const innate = counted('innate-sorcery', 'bonus', 1);
+    expect(why(innate, {}, { ...hurt, conditions: ['raging'] })).toBeNull();
+    expect(why(innate, {}, { ...hurt, conditions: ['innate-sorcery'] })).toBe(
+      'Ya lo tiene en marcha.',
+    );
     expect(why(dash, {}, { ...hurt, conditions: ['raging'] })).toBeNull();
   });
 });
