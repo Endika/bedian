@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.352.0](https://github.com/Endika/bedian/compare/v0.351.0...v0.352.0) (2026-12-28)
+
+
+### Features
+
+* let innate sorcery favour the spells of a sorcerer ([3e312aa](https://github.com/Endika/bedian/commit/3e312aadc1b6612f4deb9e13947cb0845265949d))
+
 ## [0.351.0](https://github.com/Endika/bedian/compare/v0.350.0...v0.351.0) (2026-12-28)
 
 
