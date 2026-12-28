@@ -47,8 +47,8 @@ export function diceAt(
   characterLevel: number,
 ): string[] {
   const dice = diceOf(spell);
-  if (spell.level > 0 || dice.length === 0) return dice;
-  const grown = [...(spell.higherLevel ?? '').matchAll(/(\d+) \((\d+d\d+)\)/g)]
+  if (spell.level > 0 || spell.higherLevel === null || dice.length === 0) return dice;
+  const grown = [...spell.higherLevel.matchAll(/(\d+) \((\S+)\)/g)]
     .filter(([, level]) => Number(level) <= characterLevel)
     .map(([, , more]) => more as string);
   return grown.length > 0 ? grown.slice(-1) : dice;
