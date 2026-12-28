@@ -458,6 +458,49 @@ describe('the turns of a combat', () => {
     });
   });
 
+  describe('the answer to a player in their turn', () => {
+    const told = { narration: say('La esfera arrolla al goblin.') };
+    const answer = async (wrote: string | undefined, steps: readonly Step[], mayEnd = true) => {
+      const played = setup({ steps });
+      played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      const reply = await playGmTurn(
+        played.deps,
+        context({
+          combat: { combatId: 'k1', round: 1, position: 1, plays: false },
+          wrote,
+          ...(mayEnd ? { endTurn: () => undefined } : {}),
+        }),
+        scene,
+      );
+      return { reply: ok(reply), requests: played.requests };
+    };
+
+    test('it is asked for once more when it tells a deed and calls nothing', async () => {
+      const done = { narration: say('El capitán cae.'), toolCalls: [attack('a1')] };
+      const { reply, requests } = await answer('Le ataco.', [
+        told,
+        done,
+        { narration: done.narration },
+      ]);
+      expect(JSON.stringify(requests[1])).toContain(
+        '- nothing was done: no call was sent, so nothing that the answer tells has happened',
+      );
+      expect(reply.blocks).toStrictEqual(done.narration);
+    });
+
+    test('it is asked for only once', async () => {
+      expect((await answer('Le ataco.', [told, told, told])).requests).toHaveLength(2);
+    });
+
+    test.each([
+      ['who asks something', '¿Le veo desde aquí?', true],
+      ['who wrote nothing', undefined, true],
+      ['whose turn it is not', 'Le ataco.', false],
+    ])('it is not asked for with one %s', async (_, wrote, mayEnd) => {
+      expect((await answer(wrote, [told, told], mayEnd)).requests).toHaveLength(1);
+    });
+  });
+
   describe('the turn of a creature that does nothing', () => {
     const idle = { narration: say('El capitán agoniza y no actúa.') };
     const captain = boardToken({ side: 'foe', label: 'Capitán', hpCurrent: 27, hpMax: 58 });
