@@ -13,7 +13,7 @@ import {
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
-import { noTravel } from '../../fakes/fakeTravel';
+import { noBoardYet, noTravel } from '../../fakes/fakeTravel';
 import { noConcentration, noLastingEffect } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
@@ -149,6 +149,7 @@ describe('the spend', () => {
       patch: async () => ({ ok: false, error: 'unavailable' }),
       roll: async () => ({ ok: false, error: 'unavailable' }),
       travel: noTravel,
+      boardOfPlace: noBoardYet,
       rest: noRest,
       giveHomebrew: noGift,
       award: noGift,

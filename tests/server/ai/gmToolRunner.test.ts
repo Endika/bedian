@@ -30,6 +30,7 @@ import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, boardToken, FOE, HIDDEN_FOE, T1, T2, table } from '../board/boardFixtures';
 
 const BOARD_CAMPAIGN = board().campaignId;
+const KNOWN_PLACE = 'f0000000-0000-4000-8000-000000000001';
 
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
 const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
@@ -83,6 +84,8 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     roll?: RollReply;
     patch?: PatchReply;
     travel?: TravelReply;
+    /** The board of the place, once the party has been there. */
+    known?: string;
     search?: SearchReply;
     rest?: ApplyReply;
     lost?: string[];
@@ -140,6 +143,8 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       bodies.travel.push(asked);
       return stub.travel ?? { ok: false, error: 'place_not_found' };
     },
+    boardOfPlace: async (campaignId, placeId) =>
+      campaignId === BOARD_CAMPAIGN && placeId === KNOWN_PLACE ? (stub.known ?? null) : null,
     search: async (...asked) => {
       const reply = await searching(...asked);
       return stub.search ?? reply;
@@ -831,7 +836,7 @@ describe('move_token with others along', () => {
 });
 
 describe('go_to_place', () => {
-  const PLACE = 'f0000000-0000-4000-8000-000000000001';
+  const PLACE = KNOWN_PLACE;
   const go = () => call('go_to_place', { placeId: PLACE });
 
   test('takes the party to the place from the board of the turn, as the game master', async () => {
@@ -865,6 +870,30 @@ describe('go_to_place', () => {
       expect(await run(context(), leave(side))).toMatchObject({ ok: true });
       expect(boards.board.tokens[1]).toMatchObject(at);
       expect(bodies.travel).toHaveLength(1);
+    });
+
+    test('goes back by the way the party knows, whatever side it is said to be', async () => {
+      const map = { ...openMap(9, 9), passages: [{ to: 'b-new', x: 8, y: 6 }] };
+      for (const side of ['north', 'inside']) {
+        const { run, boards, stub } = setup({ tokens: tokens() }, map);
+        Object.assign(stub, { travel: trip, known: 'b-new' });
+        expect(await run(context(), leave(side))).toMatchObject({ ok: true });
+        expect(boards.board.tokens[1]).toMatchObject({ x: 8, y: 6 });
+      }
+    });
+
+    test('takes the side when the way to the place it knows is not on this map', async () => {
+      const { run, boards, stub } = setup({ tokens: tokens() }, openMap(9, 9));
+      Object.assign(stub, { travel: trip, known: 'b-new' });
+      await run(context(), leave('south'));
+      expect(boards.board.tokens[1]).toMatchObject({ x: 4, y: 8 });
+    });
+
+    test('walks nowhere when they leave from the inside', async () => {
+      const { run, bodies, stub } = setup({ tokens: tokens() }, openMap(9, 9));
+      stub.travel = trip;
+      expect(await run(context(), leave('inside'))).toMatchObject({ ok: true });
+      expect(bodies.move).toStrictEqual([]);
     });
 
     test('goes on when it stands there already, nobody leads or they flee a combat', async () => {

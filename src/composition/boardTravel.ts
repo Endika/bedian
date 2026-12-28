@@ -46,8 +46,10 @@ export function composeTravel(
     ambientScripts: new Set(),
     newId,
   });
+  const places = createServerPlaceSource(admin);
+  const sources = createServerBoardSources(admin);
   const travel = createPlaceTravel({
-    places: createServerPlaceSource(admin),
+    places,
     boards,
     async askForMap(campaignId, placeId, companionIds) {
       await gameEvents.append({
@@ -71,7 +73,7 @@ export function composeTravel(
     }),
     goToMap: createGoToMapHandler({
       roles,
-      sources: createServerBoardSources(admin),
+      sources,
       make: createBoardMaker({
         boards: createServerBoardCreator(admin),
         roles,
@@ -91,5 +93,9 @@ export function composeTravel(
       newId,
     }),
   });
-  return { travel, placeMany };
+  const boardOfPlace = async (campaignId: string, placeId: string): Promise<string | null> => {
+    const mapId = (await places.find(campaignId, placeId))?.mapId;
+    return mapId ? sources.newestFrom(campaignId, mapId) : null;
+  };
+  return { travel, boardOfPlace, placeMany };
 }

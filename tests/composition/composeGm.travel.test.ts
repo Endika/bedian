@@ -4,6 +4,7 @@ import { packMap, toColumns } from '../../src/application/board/mapCodec';
 import { composeGm } from '../../src/composition/composeGm';
 import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
+import type { GridMap } from '../../src/domain/board/GridMap';
 import type { RuleProfile } from '../../src/domain/rules/RuleProfile';
 import { silentTelemetry } from '../../src/server/telemetry/Telemetry';
 import { openMap } from '../domain/board/moveFixtures';
@@ -53,17 +54,21 @@ const goTo = (placeId: string, companionIds?: string[]) => ({
 const tokenRow = (over: Parameters<typeof storedToken>[0]) =>
   storedToken({ id: HERO, owner_id: USER, y: 1, ...over });
 
-const boardRow = (boardId: string, version: number) => ({
+const boardRow = (boardId: string, version: number, map = openMap(8, 5)) => ({
   id: boardId,
   campaign_id: CAMPAIGN,
   version,
   schema_version: 3,
   background_asset_id: null,
-  board_secrets: { data: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))) },
+  board_secrets: { data: JSON.parse(JSON.stringify(packMap(map))) },
   campaigns: { profile_id: 'srd-5.2', active_board_id: null },
 });
 
-function fakeAdmin(existing: string | null, dossier = makeLinkedDossier()) {
+function fakeAdmin(
+  existing: string | null,
+  dossier = makeLinkedDossier(),
+  from: GridMap = openMap(8, 5),
+) {
   const asked: unknown[][] = [];
   const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
   const library = toColumns({
@@ -90,7 +95,7 @@ function fakeAdmin(existing: string | null, dossier = makeLinkedDossier()) {
     [EXISTING]: [],
   };
   const boardsById: Record<string, unknown> = {
-    [FROM]: boardRow(FROM, 4),
+    [FROM]: boardRow(FROM, 4, from),
     [NEW]: boardRow(NEW, 1),
     [EXISTING]: boardRow(EXISTING, 7),
   };
@@ -133,7 +138,7 @@ function fakeAdmin(existing: string | null, dossier = makeLinkedDossier()) {
           });
         }
         if (table === 'boards') return done(boardsById[boardId]);
-        if (table === 'fog') return done(null);
+        if (table === 'fog' || table === 'combats') return done(null);
         throw new Error(`unexpected table ${table}`);
       },
     };
@@ -145,6 +150,7 @@ function fakeAdmin(existing: string | null, dossier = makeLinkedDossier()) {
       rpcs.push({ fn, args });
       if (fn === 'board_create') return done({ id: NEW, version: 1 });
       if (fn === 'board_activate') return done(null);
+      if (fn === 'board_apply_move') return done(5);
       if (fn === 'board_apply_transfer') return done({ from_version: 5, to_version: 2 });
       if (fn === 'board_apply_place_many') return done(3);
       if (fn === 'append_game_event') return done({ seq: 1 });
@@ -161,8 +167,9 @@ async function travel(
   dossier = makeLinkedDossier(),
   companionIds?: string[],
   call: object = goTo(placeId, companionIds),
+  from?: GridMap,
 ) {
-  const world = fakeAdmin(existing, dossier);
+  const world = fakeAdmin(existing, dossier, from);
   const requests: { context: unknown }[] = [];
   const queue = [answer([call]), answer([])];
   const handle = composeGm({
@@ -247,6 +254,17 @@ describe('go_to_place through the whole game master turn', () => {
       p_moves: [{ id: HERO, x: expect.any(Number), y: expect.any(Number) }],
     });
     expect(JSON.stringify(requests[1]?.context)).toContain(NEW);
+  });
+
+  test('looks for the way back to a place the party has been to', async () => {
+    const map = { ...openMap(8, 5), passages: [{ to: EXISTING, x: 6, y: 4 }] };
+    const args = [PLACE, undefined, undefined, undefined, undefined] as const;
+    const { rpcs } = await travel(EXISTING, ...args, map);
+    expect(rpcs.find(({ fn }) => fn === 'board_apply_move')?.args).toMatchObject({
+      p_token_id: HERO,
+      p_x: 6,
+      p_y: 4,
+    });
   });
 
   test('keeps who goes along with the request for the map', async () => {

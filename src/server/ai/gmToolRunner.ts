@@ -1,6 +1,6 @@
 import { withBreach } from '../../domain/board/breach';
 import type { Cell } from '../../domain/board/edges';
-import { type Side, wayOutBy } from '../../domain/board/passages';
+import { passageTo, type Side, wayOutBy } from '../../domain/board/passages';
 import type { PatchReply } from '../board/patchHandler';
 import type { BoardReader, LoadedBoard } from '../board/ports';
 import type { SearchReply } from '../board/searchHandler';
@@ -40,6 +40,8 @@ export type ToolRunnerDeps = MoveToolDeps &
       placeId: string,
       companionIds: readonly string[],
     ): Promise<TravelReply>;
+    /** Null when the party has not been to the place. */
+    boardOfPlace(campaignId: string, placeId: string): Promise<string | null>;
     rest(userId: string, body: unknown): Promise<ApplyReply>;
     giveHomebrew: GiveHomebrew;
     award: GiveAward;
@@ -113,19 +115,22 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
 
   const walk = createWalkTool(deps, targets);
 
-  /** Whoever leads walks to that side of the map, unless they flee a combat. Null when nothing stops it. */
+  /**
+   * Whoever leads walks to the way the party knows, else to that side of the map, unless they flee a
+   * combat. Null when nothing stops it.
+   */
   async function stoppedLeaving(context: ToolContext, call: ToolCall): Promise<ToolResult | null> {
     const side = SIDES[call.args.leaveBy as string];
-    // Stryker disable next-line ConditionalExpression: equivalent, no way out goes by no side
-    if (!side) return null;
     const board = await boardOf(context);
     const lead = board?.tokens.find(isRealParty);
     if (!lead) return null;
-    if ((await deps.combats.current(context.campaignId)) !== null) return null;
     const { map, tokens } = board as LoadedBoard;
-    const out = wayOutBy(map, lead, side, tokens);
+    const there = await deps.boardOfPlace(context.campaignId, call.args.placeId as string);
+    const known = there && passageTo(map, there);
+    const out = known || (side ? wayOutBy(map, lead, side, tokens) : null);
     // Stryker disable next-line ConditionalExpression: equivalent, a walk to nowhere is refused
     if (!out) return null;
+    if ((await deps.combats.current(context.campaignId)) !== null) return null;
     const { data } = await walk(context, { ...call, args: { tokenId: lead.id, ...out } });
     return data.stopped === true
       ? fail(call, 'stopped_on_the_way', data, STOPPED_ON_THE_WAY)

@@ -27,7 +27,7 @@ import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
-import { noTravel } from '../../fakes/fakeTravel';
+import { noBoardYet, noTravel } from '../../fakes/fakeTravel';
 import { noConcentration, noLastingEffect } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
@@ -192,6 +192,7 @@ export function setup(options: Options = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
+    boardOfPlace: noBoardYet,
     giveHomebrew: noGift,
     award: noGift,
     endConcentration: noConcentration,

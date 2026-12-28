@@ -5,3 +5,5 @@ export const noTravel: ToolRunnerDeps['travel'] = async () => ({
   ok: false,
   error: 'place_not_found',
 });
+
+export const noBoardYet: ToolRunnerDeps['boardOfPlace'] = async () => null;
