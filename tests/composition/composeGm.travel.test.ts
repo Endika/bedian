@@ -267,6 +267,11 @@ describe('go_to_place through the whole game master turn', () => {
     });
   });
 
+  test('says that a place is not one of the campaign', async () => {
+    const { body } = await travel(EXISTING, dossierId(77));
+    expect(body.tools).toMatchObject([{ ok: false, code: 'place_not_found' }]);
+  });
+
   test('keeps who goes along with the request for the map', async () => {
     const { rpcs } = await travel(null, PLACE, undefined, makeDossier(), [HERO]);
     expect(rpcs.find(({ args }) => args.p_kind === 'map_wanted')?.args.p_body).toStrictEqual({
