@@ -4,6 +4,7 @@ import { asIfOpened, doorsOnTheWay, withOpenDoors } from '../../domain/board/doo
 import type { Cell } from '../../domain/board/edges.ts';
 import { findPath, type Route } from '../../domain/board/findPath.ts';
 import { findPathNear } from '../../domain/board/findPathNear.ts';
+import type { Trap } from '../../domain/board/GridMap.ts';
 import { occupantsFor } from '../../domain/board/occupantsFor.ts';
 import { type Box, propBox } from '../../domain/board/props.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
@@ -45,18 +46,30 @@ const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
       };
 
 const TRAP_DONE =
-  'its saving throws and its damage are rolled and written already: tell how it goes off and whom it hurts, and send no roll, force_save or apply_damage for it. Whoever has no "fell" is still up';
+  'its saving throws and its damage are rolled and written already: tell how it goes off, as what trapIs says and nothing else, and whom it hurts, and send no roll, force_save or apply_damage for it. Whoever has no "fell" is still up';
 const TRAP_IS_YOURS = 'the map does not say what it does: that is yours to play';
 
+const TRAP_PENDING =
+  'the server has yet to write what it does and will do it by itself: tell only that it goes off, and send no roll, force_save or apply_damage for it';
+
+/** Without it a burst of fire is told as a poisoned needle. */
+const natureOf = ({ damageTypeId, conditionId, burstFeet }: Trap): string =>
+  [damageTypeId, conditionId, burstFeet && `a burst of ${burstFeet} feet around it`]
+    .filter(Boolean)
+    .join(', ');
+
 /** What the trap did, so that nobody rolls it again. */
-export const trapData = (trap: Sprung | null | undefined): ResultData =>
-  !trap
-    ? {}
-    : {
-        trapWentOff: trap.name || 'a trap',
-        ...(trap.harm && { trapDid: (trap.harm.saves as string) ?? JSON.stringify(trap.harm) }),
-        trapNote: trap.harm ? TRAP_DONE : TRAP_IS_YOURS,
-      };
+export const trapData = (sprung: Sprung | null | undefined): ResultData => {
+  if (!sprung) return {};
+  const { name, trap, harm } = sprung;
+  const hurts = trap && (trap.damage || trap.conditionId);
+  return {
+    trapWentOff: name || 'a trap',
+    ...(hurts && { trapIs: natureOf(trap) }),
+    ...(harm && { trapDid: (harm.saves as string) ?? JSON.stringify(harm) }),
+    trapNote: harm ? TRAP_DONE : hurts ? TRAP_PENDING : TRAP_IS_YOURS,
+  };
+};
 
 const outOfMovement = (end: Cell, short: boolean): ResultData =>
   short
