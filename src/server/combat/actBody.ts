@@ -132,7 +132,29 @@ const action = mapped(
 );
 export type ActionAct = ReturnType<typeof action>;
 
-export type Act = AttackAct | SaveAct | ActionAct;
+/** The server works out all the rest: the dice, the difficulty, whom an area catches and the slot. */
+const cast = mapped(
+  where(
+    fields({
+      kind: literal('cast'),
+      spellId: slug,
+      slotLevel: optional(whole(1, 9)),
+      /** The same twice takes two of the rays. */
+      targetIds: optional(between(1, MAX_TARGETS, uuid)),
+      point: optional(fields({ x: cell, y: cell })),
+    }),
+    ({ targetIds, point }) => (targetIds === undefined) !== (point === undefined),
+  ),
+  ({ slotLevel, targetIds = [], point, ...read }) => ({
+    ...read,
+    targetIds,
+    ...(slotLevel !== undefined && { slotLevel }),
+    ...(point && { point }),
+  }),
+);
+export type CastAct = ReturnType<typeof cast>;
+
+export type Act = AttackAct | SaveAct | ActionAct | CastAct;
 
 /** The server decides who rolls, the armour class and what a hit does. */
 export const parseActBody = reader(
@@ -140,7 +162,7 @@ export const parseActBody = reader(
     campaignId: uuid,
     requestKey: uuid,
     tokenId: uuid,
-    act: tagged<Act>('kind', { attack, save, action }),
+    act: tagged<Act>('kind', { attack, save, action, cast }),
   }),
 );
 export type ActBody = Body<typeof parseActBody>;

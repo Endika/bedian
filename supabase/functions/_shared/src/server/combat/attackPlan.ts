@@ -44,7 +44,12 @@ const CUSTOM_RANGE_FEET = 1000;
 const CUSTOM_REACH_FEET = 5;
 
 /** 'none': a feature has already paid for it. */
-export type AskedAttack = Omit<AttackAct, 'kind' | 'economy'> & { economy: Economy | 'none' };
+export type AskedAttack = {
+  targetId: string;
+  /** `spell`: what its caster rolls, already worked out. */
+  source: AttackAct['source'] | { spell: Attack };
+  economy: Economy | 'none';
+};
 
 type Attack = Omit<FighterAttack, 'source' | 'id'>;
 
@@ -57,7 +62,8 @@ const customAttack = ({ bonus, damage, damageTypeId, range }: CustomAttack): Att
   damage: [{ dice: damage, damageTypeId }],
 });
 
-function chosenAttack(source: AttackAct['source'], fighter: Fighter): Attack | null {
+function chosenAttack(source: AskedAttack['source'], fighter: Fighter): Attack | null {
+  if ('spell' in source) return source.spell;
   if ('custom' in source) return customAttack(source.custom);
   const [kind, id] =
     'entry' in source ? (['entry', source.entry] as const) : (['weapon', source.weaponId] as const);

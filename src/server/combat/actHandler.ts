@@ -10,9 +10,10 @@ import { type Act, type ActBody, parseActBody } from './actBody';
 import type { ActError, PlanReply } from './actContext';
 import { planAction } from './actionPlan';
 import { type AttackResult, planAttack } from './attackPlan';
+import { type CastContext, type CastResult, planCast } from './castPlan';
 import type { CombatRoller } from './combatRoller';
-import type { CombatCampaign, CombatStore, Fighters } from './ports';
-import { planSave, type SaveContext, type SaveResult } from './savePlan';
+import type { Casters, CombatCampaign, CombatStore, Fighters } from './ports';
+import { planSave, type SaveResult } from './savePlan';
 import { isUp } from './standing';
 import type { TurnFlow } from './turnFlow';
 import { currentSlot, type Member } from './turnOrder';
@@ -27,12 +28,14 @@ export type ActReply =
       replayed?: true;
       attack?: AttackResult;
       saves?: SaveResult[];
+      cast?: CastResult;
     }
   | { ok: false; error: ActError };
 
 export type ActCoreDeps = {
   combats: CombatStore;
   fighters: Fighters;
+  casters: Casters;
   flow: TurnFlow;
   roller: CombatRoller;
   combatFor: ByProfile<CombatPolicy>;
@@ -47,9 +50,10 @@ export type ActSeat =
   | { role: 'gm'; actor: EventActor }
   | { role: 'player'; actor: EventActor; controls(member: Member): boolean };
 
-type Planned = { attack?: AttackResult; saves?: SaveResult[] };
+type Planned = { attack?: AttackResult; saves?: SaveResult[]; cast?: CastResult };
 
-async function planOf(context: SaveContext, act: Act): Promise<PlanReply<Planned>> {
+async function planOf(context: CastContext, act: Act): Promise<PlanReply<Planned>> {
+  if (act.kind === 'cast') return planCast(context, act);
   if (act.kind === 'save') return planSave(context, act);
   if (act.kind === 'action') return planAction(context, act);
   const planned = await planAttack(context, act);
@@ -63,7 +67,7 @@ const ATTEMPTS = 2;
 
 /** Dice are keyed by the request, so a retry or a moved board rolls the same. */
 export function createActCore(deps: ActCoreDeps) {
-  const { combats, fighters, flow, roller, combatFor, visionFor, sha256 } = deps;
+  const { combats, fighters, casters, flow, roller, combatFor, visionFor, sha256 } = deps;
 
   return async (seat: ActSeat, campaign: CombatCampaign, request: ActBody): Promise<ActReply> => {
     const policy = combatFor(campaign.profileId);
@@ -92,7 +96,7 @@ export function createActCore(deps: ActCoreDeps) {
       }
       if (!isUp(member.token)) return { ok: false, error: 'cannot_act' };
 
-      const context: SaveContext = {
+      const context: CastContext = {
         role,
         actor,
         state,
@@ -100,6 +104,7 @@ export function createActCore(deps: ActCoreDeps) {
         seenNow: () => cellsSeenNow(board.map, board.tokens, vision),
         policy,
         fighters,
+        casters,
         nextId: ids,
         roll: async ({ spec, purpose, visibility }) =>
           roller({

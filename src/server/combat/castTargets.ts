@@ -1,0 +1,107 @@
+import { type AreaTemplate, areaCells, cellOfCode } from '../../domain/board/areaCells';
+import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
+import { distanceFeet, type Footprint, nearestCell } from '../../domain/board/distance';
+import type { Cell } from '../../domain/board/edges';
+import type { GridMap } from '../../domain/board/GridMap';
+import { canFight, statusOf } from '../../domain/board/vitalStatus';
+import type { SpellArea } from '../../domain/rules/RuleProfile';
+import type { ActContext, ActError } from './actContext';
+import { clearLine } from './reach';
+
+type Refused = { ok: false; error: ActError };
+
+export const refused = (error: ActError): Refused => ({ ok: false, error });
+
+function reached(map: GridMap, from: Footprint, to: Footprint, feet: number): Refused | null {
+  if (distanceFeet(map, from, to) > feet) return refused('out_of_range');
+  return clearLine(map, from, to) ? null : refused('no_line_of_sight');
+}
+
+const canHeal = (token: BoardToken): boolean =>
+  token.copyOf === null && token.hpCurrent !== null && statusOf(token) !== 'dead';
+
+const canHarm = (caster: BoardToken) => (token: BoardToken) =>
+  token.id !== caster.id && canFight(token);
+
+/** The creatures it is aimed at, as they were named. */
+export function aimedAt(
+  { state, member, role }: ActContext,
+  ids: readonly string[],
+  { rangeFeet, heals }: { rangeFeet: number; heals: boolean },
+): { ok: true; targets: BoardToken[] } | Refused {
+  const { map, tokens } = state.board;
+  const { token: caster } = member;
+  const fits = heals ? canHeal : canHarm(caster);
+  const targets: BoardToken[] = [];
+  for (const id of ids) {
+    const token = tokens.find((one) => one.id === id);
+    if (!token || (role === 'player' && !isShownToPlayers(token))) {
+      return refused('target_not_found');
+    }
+    if (!fits(token)) return refused('invalid_target');
+    const far = reached(map, caster, token, rangeFeet);
+    if (far) return far;
+    targets.push(token);
+  }
+  return { ok: true, targets };
+}
+
+const side = (from: number, size: number, to: number, cells: number): number => {
+  const before = Math.floor((cells - 1) / 2);
+  if (to < from) return from - (cells - before);
+  return to >= from + size ? from + size + before : from;
+};
+
+/** A cube goes next to its caster, on the side it is aimed at. */
+const beside = ({ x, y, size }: Footprint, aim: Cell, cells: number): Cell => ({
+  x: side(x, size, aim.x, cells),
+  y: side(y, size, aim.y, cells),
+});
+
+/** A cone and a line start at their caster. */
+const fromIt = (
+  { cellFeet }: GridMap,
+  caster: BoardToken,
+  { shape, feet }: SpellArea,
+  aim: Cell,
+): AreaTemplate =>
+  shape === 'cube'
+    ? { shape, feet, ...beside(caster, aim, Math.round(feet / cellFeet)) }
+    : { shape, feet, x: caster.x, y: caster.y, aim };
+
+const isOn = ({ width, height }: GridMap, { x, y }: Cell): boolean => x < width && y < height;
+
+/** Where the area falls and whom it catches, friends too; a wall shelters who is behind it. */
+export function caughtIn(
+  { state, member }: ActContext,
+  area: SpellArea,
+  rangeFeet: number,
+  aim: { point: Cell } | { target: BoardToken },
+): { ok: true; cells: number[]; targets: BoardToken[] } | Refused {
+  const { map, tokens } = state.board;
+  const { token: caster } = member;
+  const point = 'point' in aim ? aim.point : nearestCell(caster, aim.target);
+  if (!isOn(map, point)) return refused('invalid_request');
+  const fromCaster = rangeFeet === 0;
+  const spot = { ...point, size: 1 };
+  const far = fromCaster ? null : reached(map, caster, spot, rangeFeet);
+  if (far) return far;
+  if (fromCaster && distanceFeet(map, caster, spot) === 0) return refused('invalid_request');
+
+  const cells = areaCells(
+    fromCaster ? fromIt(map, caster, area, point) : { ...area, ...point },
+    map,
+  );
+  const origin = fromCaster ? caster : spot;
+  const inside = tokens.filter(
+    (token) =>
+      !(fromCaster && token.id === caster.id) &&
+      cells.some((code) => distanceFeet(map, { ...cellOfCode(code), size: 1 }, token) === 0),
+  );
+  const caught = inside.filter((token) => clearLine(map, origin, token));
+  if ('target' in aim && !caught.includes(aim.target)) {
+    return refused(inside.includes(aim.target) ? 'no_line_of_sight' : 'out_of_range');
+  }
+  const targets = caught.filter((token) => token.copyOf === null && canFight(token));
+  return targets.length === 0 ? refused('nobody_there') : { ok: true, cells, targets };
+}

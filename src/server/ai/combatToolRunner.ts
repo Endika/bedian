@@ -106,7 +106,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
   if (!reply.ok) {
     return fail(call, reply.error, {}, WHY_REFUSED[reply.error]);
   }
-  const { ok: _ok, attack, saves, ...turn } = reply;
+  const { ok: _ok, attack, saves, cast, ...turn } = reply;
   const critical = attack?.outcome === 'crit' && attack.fell === undefined;
   return succeed(
     call,
@@ -115,6 +115,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
       ...attack,
       ...standing(attack),
       saves: JSON.stringify(saves?.map((save) => ({ ...save, ...standing(save) }))),
+      cast: JSON.stringify(cast),
       note: turn.replayed ? REPLAYED_NOTE : critical ? CRITICAL_NOTE : undefined,
     }),
   );

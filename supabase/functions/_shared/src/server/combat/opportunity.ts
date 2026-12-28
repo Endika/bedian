@@ -9,6 +9,7 @@ import type { LoadedBoard, MoveAttack, WalkReactions, WalkReply } from '../board
 import type { ActContext, Plan } from './actContext.ts';
 import { GM_SEAT } from './aiCombat.ts';
 import { planAttack } from './attackPlan.ts';
+import { createBlows } from './blows.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import type {
   CombatantRow,
@@ -18,10 +19,8 @@ import type {
   Fighter,
   FighterAttack,
   Fighters,
-  SheetChange,
   SpentChange,
   StoredCombat,
-  TokenChange,
 } from './ports.ts';
 import { clearLine } from './reach.ts';
 import { mayReactTo, reactionAttack } from './reactors.ts';
@@ -49,78 +48,39 @@ type Scene = {
   disengaged: boolean;
 };
 
-/** An attack always says the hit points it leaves. */
-const changed = (token: BoardToken, change: TokenChange): BoardToken => ({
-  ...token,
-  hpCurrent: change.hpCurrent as number,
-  conditions: change.conditions ?? token.conditions,
-  deathSaves: {
-    successes: change.deathSuccesses ?? token.deathSaves.successes,
-    failures: change.deathFailures ?? token.deathSaves.failures,
-    stable: change.stable ?? token.deathSaves.stable,
-  },
-});
-
 const inOrder = (a: Reactor, b: Reactor): number =>
   a.row.position - b.row.position || a.token.id.localeCompare(b.token.id);
 
 function createCourse({ board, combat, walker: first }: Scene) {
-  let walker = first;
-  /** Set once an attack tells it; before that, the sheet says. */
-  let temporary: number | undefined;
+  const blows = createBlows({ ...board, tokens: withWalker(board.tokens, first) });
+  const walker = () => blows.board().tokens.find(({ id }) => id === first.id) as BoardToken;
   const reacted = new Map<string, CombatantRow>();
-  const tokens = new Map<string, TokenChange>();
-  const sheets = new Map<string, SheetChange>();
   const spent: SpentChange[] = [];
   const events: CombatEvent[] = [];
 
   const rowOf = ({ token, row }: Reactor) => reacted.get(token.id) ?? row;
 
   return {
-    walker: () => walker,
+    walker,
     events: () => events.length,
     rowOf,
     stateAt: ({ x, y }: Cell): State => ({
       combat,
-      board: { ...board, tokens: withWalker(board.tokens, { ...walker, x, y }) },
+      board: { ...board, tokens: withWalker(board.tokens, { ...walker(), x, y }) },
     }),
-    /** The sheets, minus what the walker has lost or spent on the way. */
-    fightersFrom: (known: Fighters): Fighters => ({
-      of: async (table, asked) => {
-        const found = await known.of(table, asked);
-        if (temporary === undefined) return found;
-        const mine = found.get(walker.id) as Fighter;
-        const { use } = sheets.get(walker.characterId as string) as SheetChange;
-        return new Map([
-          ...found,
-          [
-            walker.id,
-            { ...mine, temporaryHitPoints: temporary, endures: !use && mine.endures === true },
-          ],
-        ]);
-      },
-    }),
+    fightersFrom: blows.fightersFrom,
     add(reactor: Reactor, plan: Plan<unknown>) {
-      for (const change of plan.tokens) {
-        const before = tokens.get(change.id);
-        const blows = [before, change].flatMap((one) => one?.blows ?? []);
-        tokens.set(change.id, { ...before, ...change, blows });
-        walker = changed(walker, change);
-      }
-      for (const sheet of plan.sheets) {
-        sheets.set(sheet.characterId, { ...sheets.get(sheet.characterId), ...sheet });
-        temporary = sheet.temporary;
-      }
+      blows.add(plan);
       reacted.set(reactor.token.id, { ...rowOf(reactor), reactionUsed: true });
       spent.push(...plan.spent);
       events.push(...plan.events);
     },
     written: (): Omit<MoveAttack, 'requestKey'> => ({
-      tokens: [...tokens.values()],
-      sheets: [...sheets.values()],
+      tokens: blows.tokens(),
+      sheets: blows.sheets(),
       spent,
       events,
-      fell: !isUp(walker),
+      fell: !isUp(walker()),
     }),
   };
 }

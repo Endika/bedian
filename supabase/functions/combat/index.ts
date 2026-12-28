@@ -1,5 +1,6 @@
 import { observing } from '../_runtime/observing.ts';
 import { connect } from '../_runtime/project.ts';
+import { directSpell } from '../_shared/src/application/character/directSpell.ts';
 import type { CombatRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { composeConcentration } from '../_shared/src/composition/concentration.ts';
 import { composeTurnFlow } from '../_shared/src/composition/turnFlow.ts';
@@ -11,6 +12,10 @@ import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
+import {
+  createServerAwardStore,
+  type ServerAwardApi,
+} from '../_shared/src/infrastructure/supabase/serverAwardStore.ts';
 import {
   createServerBoardStore,
   type ServerBoardApi,
@@ -44,6 +49,7 @@ import {
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createActHandler } from '../_shared/src/server/combat/actHandler.ts';
+import { createCasters } from '../_shared/src/server/combat/casters.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
 import { createEndHandler } from '../_shared/src/server/combat/endHandler.ts';
 import { createEndTurnHandler } from '../_shared/src/server/combat/endTurnHandler.ts';
@@ -55,7 +61,8 @@ import { createEndpoint } from '../_shared/src/server/endpoint.ts';
 
 const project = connect('combat');
 const admin = project.admin<
-  ServerBoardApi &
+  ServerAwardApi &
+    ServerBoardApi &
     ServerCampaignAccessApi &
     ServerCombatApi &
     ServerFightersApi &
@@ -127,6 +134,11 @@ Deno.serve(
         roles,
         combats,
         fighters,
+        casters: createCasters({
+          sheets: createServerAwardStore(admin),
+          profiles,
+          readSpell: directSpell,
+        }),
         flow,
         roller,
         combatFor,

@@ -248,6 +248,14 @@ describe('force_save', () => {
     ]);
   });
 
+  test('says what a spell did when the act was one', async () => {
+    const { combat, run } = setup();
+    const cast = { spellId: 'fireball', level: 3, saves: [] };
+    combat.answers.act = { ok: true, round: 1, position: 1, cast };
+    const result = await run(context('k'), call('attack', { tokenId: T1, targetId: T2 }));
+    expect(result).toMatchObject({ data: { cast: JSON.stringify(cast) } });
+  });
+
   test('makes up an effect, with what a failure brings', async () => {
     const { combat, run } = setup();
     await run(

@@ -1,6 +1,7 @@
 import { awardOfCall } from '../application/ai/awardCall';
 import { creatureCalled } from '../application/ai/creatureCalled';
 import { homebrewOfCall } from '../application/ai/homebrewCall';
+import { directSpell } from '../application/character/directSpell';
 import type { Sha256 } from '../domain/dice/commitment';
 import { cryptoRng } from '../infrastructure/random/cryptoRng';
 import { composeRestStore, needsFor, restFor } from '../infrastructure/supabase/restSetup';
@@ -36,6 +37,7 @@ import { createSearchCore, type SearchSeat } from '../server/board/searchHandler
 import type { ActSeat } from '../server/combat/actHandler';
 import { type AiCombatDeps, createAiCombat } from '../server/combat/aiCombat';
 import { createCombatTurns } from '../server/combat/boardTurns';
+import { createCasters } from '../server/combat/casters';
 import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller';
 import { createLostSpells } from '../server/combat/concentration';
 import { createWalkReactions } from '../server/combat/opportunity';
@@ -97,10 +99,12 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     log,
     onLost: lostSpells.add,
   });
+  const awards = createServerAwardStore(admin);
   const combatDeps: AiCombatDeps = {
     store: combatBoards,
     combats,
     fighters,
+    casters: createCasters({ sheets: awards, profiles: deps.profiles, readSpell: directSpell }),
     seats: createServerCastSeats(admin),
     conditions: createServerConditions(deps.profiles),
     roller: combatRoller,
@@ -170,7 +174,6 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     homebrewFor,
     clock,
   });
-  const awards = createServerAwardStore(admin);
   const award = createAward({
     readCall: awardOfCall,
     awards,
