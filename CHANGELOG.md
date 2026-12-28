@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.355.0](https://github.com/Endika/bedian/compare/v0.354.0...v0.355.0) (2026-12-28)
+
+
+### Features
+
+* roll whole the rays that do more than hit ([6096901](https://github.com/Endika/bedian/commit/6096901d00e013cd7825ab7c75e1ea795683fea4))
+
 ## [0.354.0](https://github.com/Endika/bedian/compare/v0.353.0...v0.354.0) (2026-12-28)
 
 
