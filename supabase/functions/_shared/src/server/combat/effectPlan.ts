@@ -212,8 +212,12 @@ async function check(
   });
 }
 
-function reachedBy({ map, tokens }: LoadedBoard, cells: readonly number[], burst: Burst) {
-  const inside = new Set(cells);
+const burstCells = ({ map }: LoadedBoard, burst: Burst) =>
+  areaCells({ shape: 'sphere', ...burst }, map);
+
+function reachedBy(board: LoadedBoard, burst: Burst) {
+  const { map, tokens } = board;
+  const inside = new Set(burstCells(board, burst));
   return tokens.filter(
     (token) =>
       footprintCells(token).some((cell) => inside.has(cellCode(cell))) &&
@@ -227,11 +231,10 @@ async function save(
   request: SaveEffect,
 ): Promise<EffectPlanReply> {
   const { label, abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId, burst } = request;
-  const cells = burst ? areaCells({ shape: 'sphere', ...burst }, ctx.board.map) : [];
-  const caught = burst ? reachedBy(ctx.board, cells, burst) : [];
-  const targets = [token, ...caught.filter(({ id }) => id !== token.id)].filter(
-    (one) => one.copyOf === null && canFight(one),
-  );
+  const caught = burst
+    ? [token, ...reachedBy(ctx.board, burst).filter(({ id }) => id !== token.id)]
+    : [token];
+  const targets = caught.filter((one) => one.copyOf === null && canFight(one));
   if (targets.length === 0) return refuse('invalid_target');
   if (damage !== null && (!isPlainDamage(damage) || !isSlug(damageTypeId))) {
     return refuse('invalid_save');
@@ -244,7 +247,7 @@ async function save(
   const drawn = burst
     ? await areaLines(
         ctx.actor,
-        { shape: 'sphere', damageTypeId, cells, seen: ctx.seenNow() },
+        { shape: 'sphere', damageTypeId, cells: burstCells(ctx.board, burst), seen: ctx.seenNow() },
         null,
         ctx.nextId,
       )
