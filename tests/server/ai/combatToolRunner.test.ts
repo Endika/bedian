@@ -285,6 +285,18 @@ describe('force_save', () => {
       saves: [{ ...saves[0], targetFell: false }, saves[1]],
       attacks: [{ ...attacks[0], targetFell: false }],
     });
+    const noteOf = async (told: object) => {
+      combat.answers.act = { ok: true, round: 1, position: 1, cast: { ...cast, ...told } };
+      return String(
+        (await run(context('k'), call('attack', { tokenId: T1, targetId: T2 })))?.data.note,
+      );
+    };
+    const stillUp = 'Who has "targetFell" false is still up and fighting';
+    expect(await noteOf({ saves: [saves[1]] })).toContain(stillUp);
+    expect(await noteOf({ attacks: undefined })).toContain(stillUp);
+    expect(await noteOf({ saves: [saves[1]], attacks: undefined })).toBe(
+      'the slot, the action and the hit points are written already: narrate it, and send no other call for them',
+    );
   });
 
   test('makes up an effect, with what a failure brings', async () => {
