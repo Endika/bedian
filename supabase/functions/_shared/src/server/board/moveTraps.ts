@@ -80,11 +80,11 @@ export function createWalkTraps(deps: TrapDeps) {
             ? [{ zoneId: sprung.zoneId, tokenId: token.id, key: sprung.effectKey }]
             : []),
         ];
-        const did = pending.length === 0 ? null : await finishEffects(board, pending);
-        const harm = sprung?.effectKey && did?.get(sprung.effectKey);
+        const did = await finishEffects(board, pending);
+        const harm = sprung?.effectKey && did.get(sprung.effectKey);
         const trap = sprung &&
           cut && { name: cut.zone.name.trim(), trap: cut.zone.trap, ...(harm && { harm }) };
-        return { wrote: did !== null, trap };
+        return { wrote: pending.length > 0, trap };
       },
     };
   };
