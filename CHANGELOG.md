@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.337.1](https://github.com/Endika/bedian/compare/v0.337.0...v0.337.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* let cones and lines reach a diagonal as far as the board says ([d12e871](https://github.com/Endika/bedian/commit/d12e8712c0d491c5d03aeaff6d5abb9b15ce0ece))
+
 ## [0.337.0](https://github.com/Endika/bedian/compare/v0.336.2...v0.337.0) (2026-12-26)
 
 
