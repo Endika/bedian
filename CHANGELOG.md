@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.343.0](https://github.com/Endika/bedian/compare/v0.342.0...v0.343.0) (2026-12-28)
+
+
+### Features
+
+* pay sorcery points with the act that spends them ([bdb83a8](https://github.com/Endika/bedian/commit/bdb83a8b0b0a3f9f79ea992867bbe01d5e8f64c3))
+
 ## [0.342.0](https://github.com/Endika/bedian/compare/v0.341.0...v0.342.0) (2026-12-28)
 
 
