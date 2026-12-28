@@ -66,7 +66,11 @@ export type SpellEffect =
       readonly abilityId: AbilityId;
       readonly damageTypeId: string;
       readonly halfOnSuccess: boolean;
+      /** Damage of another kind, with the same save. */
+      readonly also?: { readonly dice: SpellDice; readonly damageTypeId: string };
       readonly area?: SpellArea;
+      /** How far from the first of its targets the others may be. */
+      readonly leapFeet?: number;
     });
 
 /** Times, ranges and durations are Spanish text, distances in metres. */

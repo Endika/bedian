@@ -37,4 +37,20 @@ describe('the power of a spell', () => {
     const word = { dice: { count: 2, die: 4, more: 1 }, targets: { count: 6 } };
     expect(spellPower(spell(3), word, at(9, 4))).toStrictEqual({ dice: '3d4', targets: 6 });
   });
+
+  test('its damage of another kind grows, or not, on its own', () => {
+    const storm = {
+      dice: { count: 2, die: 10, more: 1 },
+      also: { dice: { count: 4, die: 6 } },
+    };
+    expect(spellPower(spell(4), storm, at(9, 6))).toStrictEqual({
+      dice: '4d10',
+      targets: 1,
+      also: '4d6',
+    });
+    const column = { ...storm, also: { dice: { count: 5, die: 6, more: 1 } } };
+    expect(spellPower(spell(4), column, at(9, 6)).also).toBe('7d6');
+    const ray = { dice: { count: 10, die: 6, plus: 40, more: 3 } };
+    expect(spellPower(spell(6), ray, at(13, 7)).dice).toBe('13d6+40');
+  });
 });

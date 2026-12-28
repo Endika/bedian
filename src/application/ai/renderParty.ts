@@ -12,6 +12,7 @@ import type {
   Spell,
   SpellEffect,
 } from '../../domain/rules/RuleProfile';
+import { spellPower } from '../../domain/rules/spellPower';
 import { feetToMeters, metersToFeet } from '../../domain/shared/units';
 import {
   diceAt,
@@ -85,11 +86,11 @@ function rollText(spell: Spell): string[] {
     : rolls;
 }
 
-const aimText = (effect: SpellEffect, unit: DistanceUnit): string => {
+const aimText = (effect: SpellEffect, targets: number, unit: DistanceUnit): string => {
   const area = 'area' in effect;
   if (effect.rangeFeet === 0) return 'an area from itself';
   const reach = `within ${lengthWords(feetToMeters(effect.rangeFeet), unit)}`;
-  return area ? `an area ${reach}` : reach;
+  return area ? `an area ${reach}` : targets > 1 ? `up to ${targets} targets ${reach}` : reach;
 };
 
 /** Dice go with those the model resolves, as it may remember the ones of another edition. */
@@ -100,7 +101,14 @@ const spellText =
     const facts = [
       ...(spell.level > 0 ? [`${spell.level}`] : []),
       ...(effect && whole.has(spell.id)
-        ? ['whole', aimText(effect, unit)]
+        ? [
+            'whole',
+            aimText(
+              effect,
+              spellPower(spell, effect, { characterLevel, slotLevel: spell.level }).targets,
+              unit,
+            ),
+          ]
         : [...rollText(spell), ...diceAt(spell, characterLevel)]),
     ];
     return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;

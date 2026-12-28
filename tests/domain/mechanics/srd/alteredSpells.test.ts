@@ -28,6 +28,7 @@ describe('the spells a feature changes', () => {
       'cure-wounds',
       'healing-word',
       'mass-healing-word',
+      'mass-cure-wounds',
     ]);
   });
 
@@ -60,6 +61,12 @@ describe('the spells a feature changes', () => {
       'shatter',
       'fireball',
       'lightning-bolt',
+      'ice-storm',
+      'cone-of-cold',
+      'flame-strike',
+      'chain-lightning',
+      'freezing-sphere',
+      'sunburst',
     ]);
   });
 

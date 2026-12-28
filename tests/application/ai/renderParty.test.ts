@@ -118,7 +118,7 @@ describe('the sheets of the party', () => {
         `${TRAITS}Ingenioso, Diestro, Versátil`,
         'Spellcasting (int): spell attack +5, save DC 13, and +3 to the dice of a spell that heals',
         'Cantrips ("whole" and its reach, or attack or save and dice): acid-splash (whole, an area within 18 m), fire-bolt (whole, within 36 m), light, mage-hand, prestidigitation',
-        'Spells ready (level, and "whole" and its reach, or attack or save and dice): detect-magic (1), magic-missile (1, whole, within 36 m), shield (1), sleep (1, save)',
+        'Spells ready (level, and "whole" and its reach, or attack or save and dice): detect-magic (1), magic-missile (1, whole, up to 3 targets within 36 m), shield (1), sleep (1, save)',
         'Spell slots left: level 1: 2 of 2',
         'Can recover magic: when a short rest is over',
         'Equipment: dagger x2, quarterstaff x2, robe x2, spellbook, scholars-pack, calligraphers-supplies, book, parchment x8',
