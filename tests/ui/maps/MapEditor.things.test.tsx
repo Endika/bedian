@@ -244,6 +244,11 @@ describe('zones', () => {
 
     test('bursts as far as it is told, and only catches whoever steps on it when that is emptied', async () => {
       await select();
+      const names = [...field('Qué pasa').querySelectorAll('option')].map((one) => one.textContent);
+      expect(names).toContain('Red que cae (SRD)');
+      expect(names).toContain('Runa que estalla');
+      fireEvent.change(field('Qué pasa'), { target: { value: 'bursting-rune' } });
+      expect(field(/^Estalla/).value).toBe('3');
       fireEvent.change(field('Qué pasa'), { target: { value: 'custom' } });
       expect(field(/^Estalla/).value).toBe('');
       fireEvent.change(field(/^Estalla/), { target: { value: '3' } });

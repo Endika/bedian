@@ -10,7 +10,7 @@ import {
   MIN_DC,
 } from '../GridMap.ts';
 import { propById } from '../propCatalog.ts';
-import { SRD_TRAPS } from '../secrets/srdTraps.ts';
+import { KNOWN_TRAPS } from '../secrets/knownTraps.ts';
 import {
   LIGHT_KINDS,
   type LightKind,
@@ -302,7 +302,7 @@ function readSecrets(
       issues.push({ path: `${path}.text`, reason: 'invalid_text' });
     } else if (item.kind === 'secret') {
       secrets.push({ room: item.room as string, kind: 'secret', text, dc: item.dc });
-    } else if (SRD_TRAPS.some(({ id }) => id === item.trap)) {
+    } else if (KNOWN_TRAPS.some(({ id }) => id === item.trap)) {
       secrets.push({
         room: item.room as string,
         kind: 'trap',

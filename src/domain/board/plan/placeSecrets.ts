@@ -1,7 +1,7 @@
 import type { Cell } from '../edges';
 import { DEFAULT_CLUE_FEET, type PlacedProp, type Zone } from '../GridMap';
 import { propCells } from '../props';
-import { SRD_TRAPS } from '../secrets/srdTraps';
+import { KNOWN_TRAPS } from '../secrets/knownTraps';
 import { randomFrom } from './furnishRooms';
 import type { PlanRoom, PlanSecret } from './RoomPlan';
 
@@ -39,7 +39,7 @@ export function placeSecrets(input: SecretsInput, seed: number, newId: () => str
     if (free.length === 0) continue;
     const cell = free[random() % free.length] as number;
     taken.add(cell);
-    const known = SRD_TRAPS.find(({ id }) => id === trap);
+    const known = KNOWN_TRAPS.find(({ id }) => id === trap);
     if (kind === 'secret') secrets++;
     zones.push({
       id: newId(),

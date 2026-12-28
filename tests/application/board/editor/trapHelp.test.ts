@@ -7,12 +7,12 @@ import {
   TRAP_ABILITY_OPTIONS,
   trapChoice,
 } from '../../../../src/application/board/editor/trapHelp';
-import { SRD_TRAPS } from '../../../../src/domain/board/secrets/srdTraps';
+import { KNOWN_TRAPS } from '../../../../src/domain/board/secrets/knownTraps';
 
 describe('the trap picker', () => {
   test('knows a trap as none, one of the SRD or one made by hand', () => {
     expect(trapChoice(undefined)).toBe(NO_TRAP_CHOICE);
-    for (const srd of SRD_TRAPS) expect(trapChoice(srd.trap)).toBe(srd.id);
+    for (const srd of KNOWN_TRAPS) expect(trapChoice(srd.trap)).toBe(srd.id);
     expect(trapChoice(DEFAULT_TRAP)).toBe(CUSTOM_TRAP_CHOICE);
   });
 

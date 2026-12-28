@@ -12,7 +12,7 @@ import { parseRoomPlan } from '../../../src/domain/board/plan/parseRoomPlan';
 import { LIGHT_KINDS, PLAN_LIMITS, PROP_PLACES } from '../../../src/domain/board/plan/RoomPlan';
 import { PLAN_MATERIALS } from '../../../src/domain/board/plan/roomMaterial';
 import { PROP_CATALOG } from '../../../src/domain/board/propCatalog';
-import { SRD_TRAPS } from '../../../src/domain/board/secrets/srdTraps';
+import { KNOWN_TRAPS } from '../../../src/domain/board/secrets/knownTraps';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 
 const MAP_INSTRUCTIONS = mapInstructions(false);
@@ -134,8 +134,12 @@ describe('the instructions of a map with traps and secrets', () => {
   });
 
   test('list every trap of the catalogue by id and name', () => {
-    expect(renderTrapCatalog().split('; ')).toHaveLength(SRD_TRAPS.length);
-    for (const { id, name } of SRD_TRAPS) expect(renderTrapCatalog()).toContain(`${id} (${name})`);
+    expect(renderTrapCatalog().split('; ')).toHaveLength(KNOWN_TRAPS.length);
+    for (const { id, name } of KNOWN_TRAPS) expect(renderTrapCatalog()).toContain(`${id} (${name}`);
+    expect(renderTrapCatalog()).toContain('falling-net (Red que cae);');
+    expect(renderTrapCatalog()).toContain(
+      'bursting-rune (Runa que estalla, catches everybody near)',
+    );
   });
 
   test('end with an example that is a plan the program accepts with secrets, and draws them', () => {
