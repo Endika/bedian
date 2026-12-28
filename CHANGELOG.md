@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.339.0](https://github.com/Endika/bedian/compare/v0.338.0...v0.339.0) (2026-12-28)
+
+
+### Features
+
+* spend the slot of a spell in the same step as what it does ([d45b75b](https://github.com/Endika/bedian/commit/d45b75bca0c276d2fd43aa153cca66254023ba2b))
+
 ## [0.338.0](https://github.com/Endika/bedian/compare/v0.337.1...v0.338.0) (2026-12-28)
 
 
