@@ -128,6 +128,19 @@ describe('the sheets of the party', () => {
     );
   });
 
+  test('gives a cantrip the dice of the level of the whole character', () => {
+    const cleric = makeCharacter({
+      classes: [classLevels('cleric', 3), classLevels('fighter', 2)],
+      spells: {
+        byClass: { cleric: { cantripIds: ['sacred-flame'], preparedIds: [], spellbookIds: [] } },
+        bonusCantripIds: {},
+      },
+    });
+    expect(renderParty([{ character: cleric, tokenId: null }], full, 'm')).toContain(
+      'sacred-flame (save, 2d8)',
+    );
+  });
+
   test('says the sorcery points left with the metamagic they pay, and what magic can come back', () => {
     const linesOf = (over: object) =>
       renderParty([{ character: makeCharacter(over), tokenId: null }], full, 'm')
