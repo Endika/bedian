@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.345.0](https://github.com/Endika/bedian/compare/v0.344.0...v0.345.0) (2026-12-28)
+
+
+### Features
+
+* let the AI cast a direct spell with one call ([0082f04](https://github.com/Endika/bedian/commit/0082f041513b1204591433bcd7bbdf811199fea1))
+
 ## [0.344.0](https://github.com/Endika/bedian/compare/v0.343.0...v0.344.0) (2026-12-28)
 
 
