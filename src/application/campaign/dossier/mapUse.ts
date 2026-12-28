@@ -18,11 +18,12 @@ export async function mapUseNote(
   const mine = await campaigns.listMine();
   if (!mine.ok) return MAP_USE_UNKNOWN_MESSAGE;
   const run = mine.value.filter(({ role }) => role === 'gm');
-  const stored = await Promise.all(run.map(({ id }) => dossiers.load(id)));
-  const uses = run.flatMap((campaign, index) => {
-    const reply = stored[index];
-    const places = (reply?.ok && reply.value?.dossier?.places) || [];
-    const count = places.filter((place) => place.mapId === mapId).length;
+  const stored = await Promise.all(
+    run.map(async (campaign) => ({ campaign, reply: await dossiers.load(campaign.id) })),
+  );
+  const uses = stored.flatMap(({ campaign, reply }) => {
+    const places = reply.ok ? reply.value?.dossier?.places : null;
+    const count = places?.filter((place) => place.mapId === mapId).length ?? 0;
     return count === 0
       ? []
       : [`«${summaryTitle(campaign)}» (${count} ${plural(count, 'lugar', 'lugares')})`];
@@ -30,7 +31,7 @@ export async function mapUseNote(
   if (uses.length > 0) {
     return `Lo ${plural(uses.length, 'usa', 'usan')} ${list.format(uses)}. Los tableros ya creados se conservan; los lugares sin visitar se quedarán sin mapa.`;
   }
-  return stored.every((reply) => reply.ok && reply.value?.dossier !== null)
+  return stored.every(({ reply }) => reply.ok && reply.value?.dossier !== null)
     ? null
     : MAP_USE_UNKNOWN_MESSAGE;
 }
