@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.360.1](https://github.com/Endika/bedian/compare/v0.360.0...v0.360.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* leave a place by the gate of its side ([f22ae49](https://github.com/Endika/bedian/commit/f22ae493178405b69a9fef45689ecafafbac638f))
+
 ## [0.360.0](https://github.com/Endika/bedian/compare/v0.359.0...v0.360.0) (2026-12-28)
 
 
