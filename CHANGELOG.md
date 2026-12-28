@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.364.0](https://github.com/Endika/bedian/compare/v0.363.0...v0.364.0) (2026-12-28)
+
+
+### Features
+
+* show each person what they have used ([b184fb6](https://github.com/Endika/bedian/commit/b184fb6953806e51f99060b7358cac013b93086f))
+
 ## [0.363.0](https://github.com/Endika/bedian/compare/v0.362.0...v0.363.0) (2026-12-28)
 
 
