@@ -9,8 +9,8 @@ import { createToolRunner } from '../../../src/server/ai/gmToolRunner';
 import type { Walked } from '../../../src/server/ai/moveTool';
 import type { TravelReply } from '../../../src/server/ai/placeTravel';
 import { succeed, type ToolContext } from '../../../src/server/ai/toolResult';
+import { type ChangeMap, createChangeMap } from '../../../src/server/board/changeMap';
 import { createMoveHandler, type Stopped } from '../../../src/server/board/moveHandler';
-import { createOpenDoors, type OpenDoors } from '../../../src/server/board/openDoors';
 import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
 import type { SearchReply } from '../../../src/server/board/searchHandler';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
@@ -74,7 +74,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   const keys: (string | undefined)[] = [];
   const stub: {
     move?: Walked;
-    doors?: Awaited<ReturnType<OpenDoors>>;
+    doors?: Awaited<ReturnType<ChangeMap>>;
     fighting?: boolean;
     /** What the move answers each time it is asked, in place of `move`. */
     moves?: () => Walked;
@@ -107,8 +107,8 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     },
     sha256: webCryptoSha256,
     movementFor,
-    openDoors: (loaded, doors) =>
-      stub.doors ? Promise.resolve(stub.doors) : createOpenDoors(boards, visionFor)(loaded, doors),
+    changeMap: (loaded, map) =>
+      stub.doors ? Promise.resolve(stub.doors) : createChangeMap(boards, visionFor)(loaded, map),
     combats: {
       current: async (campaignId) => (campaignId === BOARD_CAMPAIGN && stub.fighting ? {} : null),
     },
@@ -1116,6 +1116,53 @@ describe('request_roll', () => {
       detail: 'reason must be at most 80 characters',
     });
     expect(bodies.roll).toStrictEqual([]);
+  });
+});
+
+describe('break_wall', () => {
+  const HOLE = { x: 0, y: 0, toX: 1, toY: 0 };
+  const shut = () =>
+    withEdge(openMap(6, 1), { x: 0, y: 0 }, { x: 1, y: 0 }, { kind: 'door', state: 'locked' });
+
+  test('takes away what stands between two cells, for everybody', async () => {
+    const { boards, run } = setup({}, shut());
+    expect(await run(context(), call('break_wall', HOLE))).toMatchObject({
+      name: 'break_wall',
+      ok: true,
+      data: { version: boards.board.version },
+    });
+    expect(boards.board.map.edges).toStrictEqual(openMap(6, 1).edges);
+    expect(boards.saves).toBe(1);
+  });
+
+  test('is as wide as it is asked', async () => {
+    const tall = [0, 1, 2, 3].reduce(
+      (map, y) => withEdge(map, { x: 1, y }, { x: 2, y }, { kind: 'wall' }),
+      openMap(5, 5),
+    );
+    const walls = async (wide: boolean) => {
+      const { boards, run } = setup({}, tall);
+      await run(context(), call('break_wall', { x: 1, y: 1, toX: 2, toY: 1, wide }));
+      return boards.board.map.edges.vertical.filter(({ kind }) => kind === 'wall').length;
+    };
+    expect([await walls(false), await walls(true)]).toStrictEqual([3, 1]);
+  });
+
+  test('says when there is nothing to break, no board or no way to write it', async () => {
+    const { boards, run, stub } = setup({}, openMap(6, 1));
+    const nothing = await run(context(), call('break_wall', HOLE));
+    expect(nothing).toMatchObject({ ok: false, code: 'no_wall', data: {} });
+    expect(nothing).toHaveProperty('detail', expect.stringContaining('6 cells'));
+    expect(boards.saves).toBe(0);
+    const lost = await run({ ...context(), boardId: 'nowhere' }, call('break_wall', HOLE));
+    expect(lost).toMatchObject({ ok: false, code: 'board_not_found' });
+    stub.doors = { ok: false, error: 'stale_version' };
+    const walled = setup({}, shut());
+    walled.stub.doors = stub.doors;
+    expect(await walled.run(context(), call('break_wall', HOLE))).toMatchObject({
+      ok: false,
+      code: 'stale_version',
+    });
   });
 });
 

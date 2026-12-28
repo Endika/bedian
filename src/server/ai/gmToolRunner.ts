@@ -1,3 +1,5 @@
+import { withBreach } from '../../domain/board/breach';
+import type { Cell } from '../../domain/board/edges';
 import type { PatchReply } from '../board/patchHandler';
 import type { BoardReader, LoadedBoard } from '../board/ports';
 import type { SearchReply } from '../board/searchHandler';
@@ -47,6 +49,9 @@ export type ToolRunnerDeps = MoveToolDeps &
 const MAP_ASKED_FOR =
   'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, with no word of the map or the table, and do not call it again';
 
+const NO_WALL =
+  'nothing stands between those two cells, or they are more than 6 cells apart: give a cell at each side of the wall';
+
 /** The same use cases as a person, so the model is held to the same rules. */
 export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const combatTools = createCombatTools(deps.combat, deps.newId);
@@ -76,6 +81,20 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     const board = await boardOf(context);
     return board ? spawn(context, call, board) : fail(call, 'board_not_found');
   };
+
+  async function breakWall(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    const board = await boardOf(context);
+    if (!board) return fail(call, 'board_not_found');
+    const { x, y, toX, toY, wide } = call.args as Record<string, number>;
+    const cells = [
+      { x, y },
+      { x: toX, y: toY },
+    ] as [Cell, Cell];
+    const map = withBreach(board.map, ...cells, Boolean(wide));
+    if (!map) return fail(call, 'no_wall', {}, NO_WALL);
+    const reply = await deps.changeMap(board, map);
+    return reply.ok ? succeed(call, { version: reply.version }) : fail(call, reply.error);
+  }
 
   async function goToPlace(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const reply = await deps.travel(
@@ -143,6 +162,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const tools: ReadonlyMap<string, ToolRunner> = new Map([
     ['move_token', createWalkTool(deps, targets)],
     ['reveal', reveal],
+    ['break_wall', breakWall],
     ['spawn_token', spawnToken],
     ['search', search],
     ['request_roll', requestRoll],

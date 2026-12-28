@@ -1,5 +1,4 @@
-import { withOpenDoors } from '../../domain/board/doorsOnTheWay';
-import type { EdgeAddress } from '../../domain/board/edges';
+import type { GridMap } from '../../domain/board/GridMap';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import type { ByProfile } from '../ByProfile';
 import { projectMapForPlayers } from './playerView';
@@ -7,21 +6,20 @@ import type { LoadedBoard, MapWriter } from './ports';
 import { observe } from './sight';
 import { BOARD_WRITE_ERRORS } from './tokenControl';
 
-export type OpenDoors = (
+export type ChangeMap = (
   board: LoadedBoard,
-  doors: readonly EdgeAddress[],
+  map: GridMap,
 ) => Promise<
   | { ok: true; version: number }
   | { ok: false; error: (typeof BOARD_WRITE_ERRORS)[keyof typeof BOARD_WRITE_ERRORS] }
 >;
 
-/** Answers the new version. */
-export const createOpenDoors =
-  (store: MapWriter, visionFor: ByProfile<VisionPolicy>): OpenDoors =>
-  async (board, doors) => {
+/** With what the group sees from then on. Answers the new version. */
+export const createChangeMap =
+  (store: MapWriter, visionFor: ByProfile<VisionPolicy>): ChangeMap =>
+  async (board, map) => {
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
-    const map = withOpenDoors(board.map, doors);
     const { sight } = observe(map, board.tokens, vision);
     const saved = await store.saveMap(
       board.id,

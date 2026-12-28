@@ -266,6 +266,7 @@ describe('the catalogue', () => {
       'request_roll',
       'apply_damage',
       'heal',
+      'break_wall',
       'set_condition',
       'stabilize',
       'creature_roll',

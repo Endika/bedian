@@ -16,6 +16,14 @@ test('has words of its own for all the copilot may propose', () => {
 
 describe('describeCall', () => {
   test('says who comes into sight', () => {
+    const hole = { x: 3, y: 4, toX: 5, toY: 4 };
+    expect(describeCall({ id: 'c', name: 'break_wall', args: hole }, names)).toBe(
+      'Abrir un boquete entre las casillas (3, 4) y (5, 4)',
+    );
+    expect(describeReport({ name: 'break_wall', ok: true } as never)).toBe('Boquete abierto.');
+    expect(describeReport({ name: 'break_wall', ok: false, code: 'no_wall' } as never)).toBe(
+      'No se pudo abrir el boquete: no hay nada que romper entre esas casillas.',
+    );
     expect(describeCall({ id: 'c', name: 'reveal', args: { tokenId: 't1' } }, names)).toBe(
       'Mostrar al grupo a Mara',
     );

@@ -93,6 +93,20 @@ export const SCENE_TOOLS: readonly GmTool[] = [
     exactlyOne: [['dice'], ['amount']],
   },
   {
+    name: 'break_wall',
+    description:
+      'Make a hole in the map: what stands between two cells (a wall, a window, a door, locked or blocked, or solid rock, which is left as rubble) is gone for good, and everybody may walk, see and shoot through it. Call it once something in the story breaks through (an explosion the players aim at the wall, a ram, a giant, hours with a pickaxe) and you allow it. A spell that harms creatures breaks no wall by itself.',
+    args: {
+      x: coordinate('column of a cell at one side of the wall'),
+      y: coordinate('row of that cell'),
+      toX: coordinate(
+        'column of the cell straight across, at the other side, 6 cells away at most',
+      ),
+      toY: coordinate('row of that other cell'),
+      wide: flag('True for a hole three cells wide, as a great explosion leaves; one when omitted'),
+    },
+  },
+  {
     name: 'set_condition',
     description:
       'Put a condition on a token, or take it off, for example "poisoned" or "prone". When a foe surrenders, put "surrendered" on it: it stops fighting, the combat ends when no other foe stands, and the group gets its experience as if it had been beaten. Never leave a surrender only in the narration. When a creature that is not a character of the party casts a spell of concentration, put "concentrating" on it, and take it off when it lets go of the spell: the server makes its saves when it is hurt and takes it off if one fails. A character of the party gets it with cast_spell, with no call.',
