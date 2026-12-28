@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.360.5](https://github.com/Endika/bedian/compare/v0.360.4...v0.360.5) (2026-12-28)
+
+
+### Bug Fixes
+
+* leave the choice of spell and the dice of a trap alone ([f0b752d](https://github.com/Endika/bedian/commit/f0b752d8cce0ad45350e0c59e3b991e9289953be))
+
 ## [0.360.4](https://github.com/Endika/bedian/compare/v0.360.3...v0.360.4) (2026-12-28)
 
 
