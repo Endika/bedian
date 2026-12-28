@@ -71,6 +71,42 @@ describe('a hole in a wall', () => {
     expect(broken?.diagonals[2 * 8 + 5]).toBe('none');
   });
 
+  describe('in solid rock', () => {
+    const rock = (): GridMap => {
+      const map = openMap(8, 8);
+      const all = (edges: readonly Edge[]) => edges.map(() => WALL);
+      return {
+        ...map,
+        terrain: map.terrain.map(() => 'impassable'),
+        edges: { horizontal: all(map.edges.horizontal), vertical: all(map.edges.vertical) },
+      };
+    };
+    const countOf = (edges: readonly Edge[] = []) => edges.filter(({ kind }) => kind === 'none');
+    /** The cells it opens, as "x,y", and how many walls it takes away between them. */
+    const opens = (from: Cell, to: Cell) => {
+      const broken = withBreach(rock(), from, to, true);
+      const cells = broken?.terrain.flatMap((one, cell) =>
+        one === 'difficult' ? [`${cell % 8},${Math.floor(cell / 8)}`] : [],
+      );
+      const { horizontal, vertical } = broken?.edges ?? {};
+      return [cells?.join(' '), countOf(horizontal).length, countOf(vertical).length];
+    };
+
+    test('goes no further than the edges of the map, whose walls stay', () => {
+      expect(opens({ x: 3, y: 0 }, { x: 4, y: 0 })).toStrictEqual(['3,0 4,0 3,1 4,1', 2, 2]);
+      expect(opens({ x: 3, y: 7 }, { x: 4, y: 7 })).toStrictEqual(['3,6 4,6 3,7 4,7', 2, 2]);
+      expect(opens({ x: 0, y: 3 }, { x: 0, y: 4 })).toStrictEqual(['0,3 1,3 0,4 1,4', 2, 2]);
+      expect(opens({ x: 7, y: 3 }, { x: 7, y: 4 })).toStrictEqual(['6,3 7,3 6,4 7,4', 2, 2]);
+    });
+
+    test('is wide upwards and downwards when it runs slanted', () => {
+      const [cells] = opens({ x: 3, y: 3 }, { x: 4, y: 4 });
+      expect(cells?.toString().split(' ')).toContain('3,2');
+      expect(cells?.toString().split(' ')).toContain('4,5');
+      expect(cells?.toString().split(' ')).not.toContain('2,3');
+    });
+  });
+
   test('is none where nothing stands in the way, or from afar', () => {
     expect(withBreach(walled(), { x: 1, y: 4 }, { x: 3, y: 4 }, true)).toBeNull();
     expect(withBreach(walled(), { x: 0, y: 4 }, { x: 6, y: 4 }, false)).not.toBeNull();
