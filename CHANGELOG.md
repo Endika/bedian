@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.344.0](https://github.com/Endika/bedian/compare/v0.343.0...v0.344.0) (2026-12-28)
+
+
+### Features
+
+* let the AI break through a wall ([d81e062](https://github.com/Endika/bedian/commit/d81e0625b0fc7d3991981d605e0236f9a4f77e76))
+
 ## [0.343.0](https://github.com/Endika/bedian/compare/v0.342.0...v0.343.0) (2026-12-28)
 
 
