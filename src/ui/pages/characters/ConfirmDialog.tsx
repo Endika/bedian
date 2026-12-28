@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import { useModal } from '../../layout/useModal';
 
@@ -5,6 +6,7 @@ interface Props {
   readonly id: string;
   readonly title: string;
   readonly body: string;
+  readonly children?: ComponentChildren;
   readonly confirmLabel: string;
   readonly cancelLabel: string;
   readonly busy: boolean;
@@ -18,6 +20,7 @@ export function ConfirmDialog({
   id,
   title,
   body,
+  children,
   confirmLabel,
   cancelLabel,
   busy,
@@ -41,6 +44,7 @@ export function ConfirmDialog({
       >
         <h2 id={`${id}-title`}>{title}</h2>
         <p id={`${id}-body`}>{body}</p>
+        {children}
         {error === null ? null : (
           <p class="form-error" role="alert">
             {error}

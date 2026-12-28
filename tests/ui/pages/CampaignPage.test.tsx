@@ -1,9 +1,17 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { blankMap } from '../../../src/application/board/editor/blankMap';
+import {
+  CAMPAIGN_MAPS_UNKNOWN_MESSAGE,
+  CHECKING_CAMPAIGN_MAPS_MESSAGE,
+} from '../../../src/application/campaign/campaignMaps';
+import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeDossierStore } from '../../fakes/fakeDossiers';
+import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { createFakeSeatStore } from '../../fakes/fakeSeats';
 import { renderApp } from '../renderApp';
 
@@ -11,6 +19,7 @@ afterEach(cleanup);
 
 const USER = 'user-ana@example.com';
 const PATH = '/bedian/campanas';
+const MAP = '11111111-1111-4111-8111-111111111111';
 
 async function seat() {
   const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
@@ -178,6 +187,43 @@ describe('removing the campaign', () => {
     expect(location.pathname).toBe('/bedian/campanas');
     expect(await screen.findByText('Has borrado «La mina».')).toBeTruthy();
     expect(store.roleOf(created.value.id, USER)).toBeUndefined();
+  });
+
+  test('its maps go with it only when the box is ticked', async () => {
+    for (const tick of [false, true]) {
+      const { auth, store, campaigns, seats } = await seat();
+      const created = await campaigns.create('La mina');
+      if (!created.ok) throw new Error('no campaign');
+      const maps = createFakeMapStore().as(USER);
+      await maps.create({ id: MAP, name: 'Plaza', map: blankMap(5, 5) });
+      const dossiers = createFakeDossierStore({ campaigns: store }).as(USER);
+      const base = makeDossier();
+      const places = base.places.map((place) => ({ ...place, mapId: MAP }));
+      await dossiers.save(created.value.id, { ...base, places }, 0);
+      renderApp(`${PATH}/${created.value.id}`, { auth, campaigns, seats, maps, dossiers });
+      fireEvent.click(await screen.findByRole('button', { name: 'Borrar la partida' }));
+      const dialog = within(screen.getByRole('alertdialog'));
+      expect(dialog.getByRole('status').textContent).toBe(CHECKING_CAMPAIGN_MAPS_MESSAGE);
+      const box = await dialog.findByRole<HTMLInputElement>('checkbox', { name: /«Plaza»/ });
+      expect(box.checked).toBe(false);
+      if (tick) fireEvent.click(box);
+      fireEvent.click(dialog.getByRole('button', { name: 'Borrar la partida' }));
+      await screen.findByText('Has borrado «La mina».');
+      expect(await maps.get(MAP)).toMatchObject({ value: tick ? null : { name: 'Plaza' } });
+      cleanup();
+    }
+  });
+
+  test('says that the maps stay when it cannot tell which are its own', async () => {
+    const { auth, store, campaigns, seats } = await seat();
+    const created = await campaigns.create('La mina');
+    if (!created.ok) throw new Error('no campaign');
+    const dossiers = createFakeDossierStore({ campaigns: store, failWith: 'network' }).as(USER);
+    renderApp(`${PATH}/${created.value.id}`, { auth, campaigns, seats, dossiers });
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar la partida' }));
+    const dialog = within(screen.getByRole('alertdialog'));
+    expect(await dialog.findByText(CAMPAIGN_MAPS_UNKNOWN_MESSAGE)).toBeTruthy();
+    expect(dialog.queryByRole('checkbox')).toBeNull();
   });
 
   test('a player leaves it after the question and lands on the list, which tells it', async () => {
