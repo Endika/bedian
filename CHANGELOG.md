@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.346.0](https://github.com/Endika/bedian/compare/v0.345.0...v0.346.0) (2026-12-28)
+
+
+### Features
+
+* remember the harm that comes later to a combatant ([2e747b8](https://github.com/Endika/bedian/commit/2e747b8da7b95e4d50e6daa1906310b7cf3d70d1))
+* roll the direct spells of high level too ([36c3dca](https://github.com/Endika/bedian/commit/36c3dcacae4403161587468235483e599c0ebf62))
+
 ## [0.345.0](https://github.com/Endika/bedian/compare/v0.344.0...v0.345.0) (2026-12-28)
 
 
