@@ -214,6 +214,7 @@ const traps = composeTraps(admin, {
   conditions: createServerConditions(profiles),
   roller,
   combatFor,
+  visionFor,
   sha256,
 });
 const walks = createServerWalkStore(admin);
