@@ -271,6 +271,37 @@ const SPELLS = [
     },
     { ...slotted('rebuke', 1), economy: 'reaction' },
   ),
+  spell(
+    'acid',
+    {
+      kind: 'attack',
+      rangeFeet: 90,
+      dice: { count: 4, die: 4 },
+      damageTypeId: 'acid',
+      halfOnMiss: true,
+      later: { dice: { count: 2, die: 4 }, when: 'end' },
+    },
+    { halfOnMiss: true, later: '3d4' },
+  ),
+  spell(
+    'vitriol',
+    {
+      ...burst('sphere', 5, 30),
+      later: { dice: { count: 5, die: 4 }, when: 'end' },
+    } as SpellEffect,
+    { later: '5d4' },
+  ),
+  spell(
+    'searing',
+    {
+      kind: 'smite',
+      rangeFeet: 0,
+      dice: { count: 1, die: 6 },
+      damageTypeId: 'fire',
+      later: { dice: { count: 1, die: 6 }, when: 'start', until: 'con' },
+    },
+    { economy: 'bonus', later: '1d6' },
+  ),
   spell('drain', touch({ drains: true })),
   spell('blade', touch({ readies: true, again: 'action' }), {
     ...slotted('blade', 2),
@@ -1481,6 +1512,71 @@ describe('the slots of a turn', () => {
     other.roll(15, 9);
     await other.cast('free-bite', [GOB1]);
     expect(other.row(ARIA).marks).not.toContain('slot');
+  });
+});
+
+describe('a spell that burns on', () => {
+  const acid = {
+    name: 'acid',
+    casterId: ARIA,
+    when: 'end',
+    from: 1,
+    damage: { dice: '3d4', damageTypeId: 'acid' },
+    save: null,
+  };
+
+  test('is left on whom its ray hits, for its next turn', async () => {
+    const w = await casting();
+    w.roll(12, 9);
+    ok(await w.cast('acid', [ORC]));
+    expect(w.row(ORC).aftermath).toStrictEqual([acid]);
+    expect(w.row(GOB1).aftermath).toStrictEqual([]);
+  });
+
+  test('is not when it misses, though it splashes, nor when it does no harm', async () => {
+    const w = await casting();
+    w.roll(2, 9);
+    ok(await w.cast('acid', [ORC]));
+    expect([w.hp(ORC), w.row(ORC).aftermath]).toStrictEqual([26, []]);
+    const immune = await casting();
+    immune.fighters.fighters.set(ORC, {
+      ...(immune.fighters.fighters.get(ORC) as Fighter),
+      defences: { immunities: ['acid'], resistances: [], vulnerabilities: [] },
+    });
+    immune.roll(12, 9);
+    ok(await immune.cast('acid', [ORC]));
+    expect(immune.row(ORC).aftermath).toStrictEqual([]);
+  });
+
+  test('is left on who fails its save, and on its own caster only from the next round', async () => {
+    const w = await casting();
+    w.roll(4, 1, 20, 1);
+    ok(await w.cast('vitriol', { x: 1, y: 1 }));
+    const from = (id: string) => w.row(id).aftermath.map((one) => one.from);
+    expect([ARIA, BRAN, GOB1].map(from)).toStrictEqual([[2], [], [1]]);
+    const immune = await casting();
+    immune.fighters.fighters.set(GOB1, {
+      ...(immune.fighters.fighters.get(GOB1) as Fighter),
+      defences: { immunities: ['fire'], resistances: [], vulnerabilities: [] },
+    });
+    immune.roll(4, 1, 20, 1);
+    ok(await immune.cast('vitriol', { x: 1, y: 1 }));
+    expect(immune.row(GOB1).aftermath).toStrictEqual([]);
+  });
+
+  test('is left by a smite until it is saved', async () => {
+    const w = await casting();
+    Object.assign(w.row(ARIA), { marks: [`hit-${GOB1}`, 'melee'] });
+    w.roll(5);
+    ok(await w.cast('searing', [GOB1]));
+    expect(w.row(GOB1).aftermath).toMatchObject([
+      {
+        name: 'searing',
+        when: 'start',
+        damage: { dice: '1d6' },
+        save: { abilityId: 'con', dc: 14 },
+      },
+    ]);
   });
 });
 

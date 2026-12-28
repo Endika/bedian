@@ -301,6 +301,12 @@ describe('what the features of its caster add', () => {
     return read.ok ? read.spell : null;
   };
 
+  test('does half with a miss, whoever casts it, when its text says so', () => {
+    const own = caster('wizard', 3, { prepared: ['acid-arrow', 'scorching-ray'] });
+    expect(spellOf(own, 'acid-arrow')).toMatchObject({ halfOnMiss: true, later: '2d4' });
+    expect(spellOf(own, 'scorching-ray')).not.toHaveProperty('halfOnMiss');
+  });
+
   test('is a reaction when its text says so', () => {
     const warlock = caster('warlock', 3, { prepared: ['hellish-rebuke'] });
     expect(spellOf(warlock, 'hellish-rebuke')).toMatchObject({ economy: 'reaction', dice: '3d10' });

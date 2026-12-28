@@ -96,6 +96,15 @@ const EVENT_ROWS = [
   },
 ];
 
+const ACID = {
+  name: 'Flecha ácida',
+  casterId: 'a0000000-0000-4000-8000-000000000001',
+  when: 'end' as const,
+  from: 2,
+  damage: { dice: '2d4', damageTypeId: 'acid' },
+  save: null,
+};
+
 describe('the campaign of a combat', () => {
   test('is its owner, its profile and its active board', async () => {
     const { store, calls } = setup(
@@ -151,7 +160,16 @@ describe('the combat of a campaign', () => {
     marks: ['sneak-attack'],
     hold_reaction: true,
     fell_round: 2,
+    aftermath: [ACID],
   };
+
+  test('is read with nothing to come when what is stored cannot be read', async () => {
+    const { store } = setup({
+      combats: ok(COMBAT_ROW),
+      combatants: ok([{ ...MEMBER, aftermath: [{ name: 'x' }] }]),
+    });
+    expect((await store.current(CAMPAIGN))?.combatants[0]?.aftermath).toStrictEqual([]);
+  });
 
   test('is read with its order, by position', async () => {
     const { store, calls } = setup({ combats: ok(COMBAT_ROW), combatants: ok([MEMBER]) });
@@ -183,6 +201,7 @@ describe('the combat of a campaign', () => {
           marks: ['sneak-attack'],
           holdReaction: true,
           fellRound: 2,
+          aftermath: [ACID],
         },
       ],
     });
@@ -314,7 +333,12 @@ describe('applying what happens in a turn', () => {
         dodging: false,
         reactionUsed: true,
       },
-      { tokenId: 't2', surged: true as const, marks: ['sneak-attack'] as const },
+      {
+        tokenId: 't2',
+        surged: true as const,
+        marks: ['sneak-attack'] as const,
+        aftermath: [ACID],
+      },
     ],
     events: [LINE],
   };
@@ -367,7 +391,7 @@ describe('applying what happens in a turn', () => {
           dodging: false,
           reaction_used: true,
         },
-        { token_id: 't2', surged: true, marks: ['sneak-attack'] },
+        { token_id: 't2', surged: true, marks: ['sneak-attack'], aftermath: [ACID] },
       ],
       p_events: [EVENT_ROWS[0]],
     });

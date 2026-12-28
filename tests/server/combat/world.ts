@@ -4,6 +4,7 @@ import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ActSeat } from '../../../src/server/combat/actHandler';
 import { createActHandler } from '../../../src/server/combat/actHandler';
+import { createTurnHarm } from '../../../src/server/combat/aftermath';
 import { type AiCombatDeps, createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
 import type {
   CombatRoll,
@@ -13,7 +14,7 @@ import type {
 } from '../../../src/server/combat/combatRoller';
 import { createEndHandler } from '../../../src/server/combat/endHandler';
 import { createEndTurnHandler } from '../../../src/server/combat/endTurnHandler';
-import { createLastingEffects, type KeptEffect } from '../../../src/server/combat/lastingEffects';
+import type { KeptEffect } from '../../../src/server/combat/lastingEffects';
 import { createStartHandler } from '../../../src/server/combat/startHandler';
 import { createTurnFlow } from '../../../src/server/combat/turnFlow';
 import { createViewHandler } from '../../../src/server/combat/viewHandler';
@@ -184,7 +185,7 @@ export function world(
   const sha256 = webCryptoSha256;
   const spells = createFakeCasters();
   const kept: KeptEffect[] = [];
-  const lasting = createLastingEffects({
+  const lasting = createTurnHarm({
     store: boards,
     combats,
     fighters,

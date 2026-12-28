@@ -796,5 +796,30 @@
     "nearFeet": 5,
     "lasts": "end",
     "again": "bonus"
+  },
+  "acid-arrow": {
+    "kind": "attack",
+    "rangeFeet": 90,
+    "dice": { "count": 4, "die": 4, "more": 1 },
+    "damageTypeId": "acid",
+    "halfOnMiss": true,
+    "later": { "dice": { "count": 2, "die": 4, "more": 1 }, "when": "end" }
+  },
+  "vitriolic-sphere": {
+    "kind": "save",
+    "rangeFeet": 150,
+    "abilityId": "dex",
+    "dice": { "count": 10, "die": 4, "more": 2 },
+    "damageTypeId": "acid",
+    "halfOnSuccess": true,
+    "area": { "shape": "sphere", "feet": 20 },
+    "later": { "dice": { "count": 5, "die": 4 }, "when": "end" }
+  },
+  "searing-smite": {
+    "kind": "smite",
+    "rangeFeet": 0,
+    "dice": { "count": 1, "die": 6, "more": 1 },
+    "damageTypeId": "fire",
+    "later": { "dice": { "count": 1, "die": 6, "more": 1 }, "when": "start", "until": "con" }
   }
 }

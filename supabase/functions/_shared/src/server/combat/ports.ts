@@ -6,6 +6,7 @@ import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { AbilityId } from '../../domain/rules/RuleProfile.ts';
 import type { EventActor } from '../gamelog/ports.ts';
+import type { Aftermath } from './aftermath.ts';
 import type { LastingEffect } from './lastingEffects.ts';
 
 export type Controller = 'gm' | 'player' | 'companion';
@@ -66,6 +67,7 @@ export type CombatantRow = {
   holdReaction: boolean;
   /** The round it fell in its own turn: that turn's end rolls no death save. */
   fellRound: number | null;
+  aftermath: readonly Aftermath[];
 };
 
 export type StoredCombat = {
@@ -119,6 +121,8 @@ export type SpentChange = {
   surged?: true;
   /** Added to the existing ones. */
   marks?: readonly TurnMark[];
+  /** In place of the one before. */
+  aftermath?: readonly Aftermath[];
 };
 
 /** A key left out stays as it is. */

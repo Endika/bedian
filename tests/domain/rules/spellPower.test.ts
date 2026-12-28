@@ -33,6 +33,18 @@ describe('the power of a spell', () => {
     expect(spellPower(spell(1), darts, at(5, 3))).toStrictEqual({ dice: '1d4+1', targets: 5 });
   });
 
+  test('what it does later grows on its own', () => {
+    const arrow = {
+      dice: { count: 4, die: 4, more: 1 },
+      later: { dice: { count: 2, die: 4, more: 1 }, when: 'end' },
+    } as const;
+    expect(spellPower(spell(2), arrow, at(5, 4))).toStrictEqual({
+      dice: '6d4',
+      targets: 1,
+      later: '4d4',
+    });
+  });
+
   test('the creatures it reaches stay when nothing makes them grow', () => {
     const word = { dice: { count: 2, die: 4, more: 1 }, targets: { count: 6 } };
     expect(spellPower(spell(3), word, at(9, 4))).toStrictEqual({ dice: '3d4', targets: 6 });

@@ -58,6 +58,7 @@ const rested: Omit<
   | 'seatId'
   | 'holdReaction'
   | 'fellRound'
+  | 'aftermath'
 > = {
   movedFeet: 0,
   dashes: 0,
@@ -72,7 +73,7 @@ const rested: Omit<
 };
 
 /** What a creature is born with in the order: its turn fresh, and no switch or fall. */
-const born = { ...rested, holdReaction: false, fellRound: null };
+const born = { ...rested, holdReaction: false, fellRound: null, aftermath: [] };
 
 const touched = (token: BoardToken, change: TokenChange): void => {
   if (change.hpCurrent !== undefined) token.hpCurrent = change.hpCurrent;
@@ -180,6 +181,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
         row.dodging = row.dodging || (change.dodging ?? false);
         row.reactionUsed = row.reactionUsed || (change.reactionUsed ?? false);
         row.marks = [...row.marks, ...(change.marks ?? [])];
+        row.aftermath = change.aftermath ?? row.aftermath;
         if (change.surged) Object.assign(row, { surged: true, actionUsed: false, attacksMade: 0 });
       }
       for (const sheet of input.sheets) {

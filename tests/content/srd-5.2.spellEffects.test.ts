@@ -84,7 +84,13 @@ describe('what the server rolls for a spell is what its text says', () => {
       expect(spell.description, spell.id).toMatch(new RegExp(said, 'i'));
       if (effect.kind !== 'heal' && !adds) {
         const kinds = spell.description.match(/(?<!\bo )\d+d\d+ (\+ \d+ )?(de )?daño/g);
-        expect(kinds, spell.id).toHaveLength(also || around ? 2 : 1);
+        expect(kinds, spell.id).toHaveLength(also || around || effect.later ? 2 : 1);
+        if (effect.later) {
+          const harmed = harm(effect.later.dice, (effect as { damageTypeId: string }).damageTypeId);
+          const edge = effect.later.when === 'end' ? 'final de su siguiente turno' : 'principio de';
+          expect(spell.description, spell.id).toMatch(new RegExp(harmed, 'i'));
+          expect(spell.description, spell.id).toContain(edge);
+        }
         if (around) {
           expect(spell.description).toMatch(
             new RegExp(
@@ -120,11 +126,15 @@ describe('what the server rolls for a spell is what its text says', () => {
           one ===
           (effect.kind === 'attack'
             ? effect.also?.abilityId
-            : 'abilityId' in effect && effect.abilityId),
+            : 'abilityId' in effect
+              ? effect.abilityId
+              : effect.later?.until),
       );
       expect(ability?.name, id).toBe(save);
       expect(/mitad d/.test(description), id).toBe(
-        ('halfOnSuccess' in effect && effect.halfOnSuccess) || drains,
+        ('halfOnSuccess' in effect && effect.halfOnSuccess) ||
+          ('halfOnMiss' in effect && effect.halfOnMiss) ||
+          drains,
       );
       expect(/termin[ae]n? su turno|acabe su turno/.test(description), id).toBe('lasts' in effect);
       expect('conditionId' in effect, id).toBe(id === 'black-tentacles');
@@ -168,6 +178,10 @@ describe('what the server rolls for a spell is what its text says', () => {
         (effect.kind === 'attack' ? effect.also?.dice : undefined) ?? effect.dice;
       const text = spell.higherLevel ?? '';
       const also = effect.kind === 'save' ? effect.also : undefined;
+      const { later } = effect;
+      expect(later?.dice.more, spell.id).toBe(
+        later && /Todo el daño|tanto el inicial como el posterior/.test(text) ? more : undefined,
+      );
       expect(also?.dice.more, spell.id).toBe(/aumentan en/.test(text) ? more : undefined);
       expect(/aumentan? en (\d+d\d+)/.exec(text)?.[1], spell.id).toBe(
         more === undefined ? undefined : `${more}d${die}`,

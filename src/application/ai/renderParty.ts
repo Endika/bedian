@@ -126,6 +126,7 @@ const spellText =
             ...(effect.kind === 'attack' && effect.orTypeIds
               ? [`damage to choose: ${[effect.damageTypeId, ...effect.orTypeIds].join(' or ')}`]
               : []),
+            ...(effect.later ? ['its damage in later turns too'] : []),
             ...(effect.again ? [effect.kind === 'curse' ? MOVED : AGAIN[effect.again]] : []),
           ]
         : [...rollText(spell), ...diceAt(spell, characterLevel)]),

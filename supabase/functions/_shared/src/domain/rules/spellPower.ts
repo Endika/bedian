@@ -10,6 +10,7 @@ export interface SpellPower {
   readonly targets: number;
   /** Of the damage of another kind. */
   readonly also?: string;
+  readonly later?: string;
 }
 
 const rolled = ({ count, die, plus, more = 0 }: SpellDice, steps: number): string =>
@@ -17,7 +18,7 @@ const rolled = ({ count, die, plus, more = 0 }: SpellDice, steps: number): strin
 
 export function spellPower(
   { level }: Pick<Spell, 'level'>,
-  effect: Pick<SpellEffect, 'dice' | 'targets'> & {
+  effect: Pick<SpellEffect, 'dice' | 'targets' | 'later'> & {
     readonly also?: { readonly dice: SpellDice };
   },
   { characterLevel, slotLevel }: { readonly characterLevel: number; readonly slotLevel: number },
@@ -26,10 +27,11 @@ export function spellPower(
     level === 0
       ? CANTRIP_LEVELS.filter((from) => from <= characterLevel).length
       : slotLevel - level;
-  const { dice, targets = { count: 1 }, also } = effect;
+  const { dice, targets = { count: 1 }, also, later } = effect;
   return {
     dice: rolled(dice, steps),
     targets: targets.count + (targets.more ?? 0) * steps,
     ...(also && { also: rolled(also.dice, steps) }),
+    ...(later && { later: rolled(later.dice, steps) }),
   };
 }
