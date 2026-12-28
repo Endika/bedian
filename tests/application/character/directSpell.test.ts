@@ -301,6 +301,11 @@ describe('what the features of its caster add', () => {
     return read.ok ? read.spell : null;
   };
 
+  test('is a reaction when its text says so', () => {
+    const warlock = caster('warlock', 3, { prepared: ['hellish-rebuke'] });
+    expect(spellOf(warlock, 'hellish-rebuke')).toMatchObject({ economy: 'reaction', dice: '3d10' });
+  });
+
   test('an evoker halves the cantrips that are saved, and no spell of anybody else', () => {
     const halved = { effect: { halfOnSuccess: true } };
     expect(spellOf(evoker(3), 'acid-splash')).toMatchObject(halved);

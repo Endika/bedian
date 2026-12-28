@@ -120,6 +120,9 @@ const spellText =
               spellPower(spell, effect, { characterLevel, slotLevel: spell.level }).targets,
               unit,
             ),
+            ...(spell.castingTime.startsWith('Reacción')
+              ? ['a reaction, right after a creature hurts it, in the turn of any']
+              : []),
             // Stryker disable next-line ConditionalExpression: equivalent, no other kind has them
             ...(effect.kind === 'attack' && effect.orTypeIds
               ? [`damage to choose: ${[effect.damageTypeId, ...effect.orTypeIds].join(' or ')}`]

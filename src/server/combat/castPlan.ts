@@ -38,7 +38,11 @@ import { clearLine } from './reach';
 import type { SaveContext } from './savePlan';
 import { resolveSaves, type Save, type SaveResult } from './saveResolution';
 
-export type CastContext = SaveContext & { casters: Casters };
+export type CastContext = SaveContext & {
+  casters: Casters;
+  /** A reaction needs no turn. */
+  inTurn: boolean;
+};
 
 export type CastResult = {
   spellId: string;
@@ -458,6 +462,7 @@ export async function planCast(
   const spell = unleashed(chosen, token);
   const { economy, effect, line } = spell;
 
+  if (!ctx.inTurn && economy !== 'reaction') return refused('not_your_turn');
   const allowance = policy.allowance(
     // Stryker disable next-line ObjectLiteral: equivalent, only whether it can act is read
     { speedFeet: token.speedFeet, attacksPerAction: 1 },
@@ -465,7 +470,7 @@ export async function planCast(
   );
   const left = leftOf(economy, row, allowance);
   if (left !== 'ok') return refused(left);
-  const takesSlot = spell.slot !== undefined && spell.slot.key !== freeKey(spellId);
+  const takesSlot = ctx.inTurn && spell.slot !== undefined && spell.slot.key !== freeKey(spellId);
   if (takesSlot && row.marks.includes('slot')) return refused('one_slot_a_turn');
   // The action a surge gives back may not be for magic.
   if (economy === 'action' && row.surged) return refused('nothing_left');

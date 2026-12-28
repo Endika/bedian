@@ -15,6 +15,13 @@ export type DirectRefusal = CastRefusal | ShapeRefusal;
 
 type Direct = Spell & { readonly effect: SpellEffect };
 
+const economyOf = (castingTime: string): DirectSpell['economy'] =>
+  castingTime.startsWith('Reacción')
+    ? 'reaction'
+    : castingTime.startsWith('Acción adicional')
+      ? 'bonus'
+      : 'action';
+
 /** The best of those that give it. */
 const castingOf = (sources: readonly SheetSpellSource[], spellId: string) =>
   sources
@@ -118,7 +125,7 @@ export function directSpell(
   const plain: DirectSpell = {
     id: spellId,
     name,
-    economy: repeats ? again : castingTime.startsWith('Acción adicional') ? 'bonus' : 'action',
+    economy: repeats ? again : economyOf(castingTime),
     ...(repeats && { repeats, concentrates: { spellId, level: keptAt } }),
     effect,
     ...power,

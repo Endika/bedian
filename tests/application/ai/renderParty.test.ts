@@ -290,6 +290,27 @@ describe('the sheets of the party', () => {
     );
   });
 
+  test('says which spell is a reaction', () => {
+    const warlock = makeCharacter({
+      classes: [classLevels('warlock', 2)],
+      spells: {
+        byClass: {
+          warlock: {
+            cantripIds: ['poison-spray'],
+            preparedIds: ['hellish-rebuke'],
+            spellbookIds: [],
+          },
+        },
+        bonusCantripIds: {},
+      },
+    });
+    const sheet = renderParty([{ character: warlock, tokenId: null }], full, 'm');
+    expect(sheet).toContain(
+      'hellish-rebuke (1, whole, within 18 m, a reaction, right after a creature hurts it, in the turn of any)',
+    );
+    expect(sheet).toContain('poison-spray (whole, within 9 m)');
+  });
+
   describe('the homebrew items', () => {
     const itemsOf = (...items: HomebrewItem[]) => {
       const character = makeCharacter({ homebrew: items });

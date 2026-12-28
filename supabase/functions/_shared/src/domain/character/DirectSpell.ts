@@ -7,7 +7,7 @@ import type { SpellPower } from '../rules/spellPower.ts';
 export interface DirectSpell extends SpellPower {
   readonly id: string;
   readonly name: string;
-  readonly economy: 'action' | 'bonus';
+  readonly economy: 'action' | 'bonus' | 'reaction';
   readonly effect: SpellEffect;
   readonly attackBonus: number;
   readonly saveDc: number;
