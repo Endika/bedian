@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.361.1](https://github.com/Endika/bedian/compare/v0.361.0...v0.361.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* give the migration a number of its own ([057db1b](https://github.com/Endika/bedian/commit/057db1b124321cf109ef579a8dadb7f0d9f0b222))
+* keep one board of each map in a campaign ([5fad902](https://github.com/Endika/bedian/commit/5fad9020c0e08d16f55afd2e2e4dcd98c55651a7))
+
 ## [0.361.0](https://github.com/Endika/bedian/compare/v0.360.9...v0.361.0) (2026-12-28)
 
 
