@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.347.1](https://github.com/Endika/bedian/compare/v0.347.0...v0.347.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* let walls shelter from any effect ([846f84d](https://github.com/Endika/bedian/commit/846f84ddccab3df666e59ae29b2b1ff6a8615a52))
+
 ## [0.347.0](https://github.com/Endika/bedian/compare/v0.346.0...v0.347.0) (2026-12-28)
 
 
