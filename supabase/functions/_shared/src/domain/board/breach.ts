@@ -1,6 +1,6 @@
 // Generated from src/domain/board/breach.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { cellsBesideEdge } from './doors.ts';
-import { type Cell, NO_EDGE } from './edges.ts';
+import { type Cell, type EdgeAddress, NO_EDGE } from './edges.ts';
 import type { Diagonal, Edge, GridMap, Terrain } from './GridMap.ts';
 import { gridLine } from './gridLine.ts';
 
@@ -23,6 +23,7 @@ export function withBreach(map: GridMap, from: Cell, to: Cell, wide: boolean): G
     sides
       .flatMap((side) => {
         const beside = ({ x, y }: Cell): Cell =>
+          // Stryker disable next-line ArithmeticOperator: equivalent, the sides are the same either way
           across >= down ? { x, y: y + side } : { x: x + side, y };
         return gridLine(beside(from), beside(to));
       })
@@ -30,11 +31,12 @@ export function withBreach(map: GridMap, from: Cell, to: Cell, wide: boolean): G
       .map(indexOf),
   );
   let broken = false;
-  const isWithin = (cell: Cell) => isInside(cell) && opened.has(indexOf(cell));
+  const isWithin = (edge: EdgeAddress) =>
+    cellsBesideEdge(map, edge).every((cell) => opened.has(indexOf(cell)));
   const without =
     (axis: 'horizontal' | 'vertical') =>
     (edge: Edge, index: number): Edge => {
-      if (edge.kind === 'none' || !cellsBesideEdge(map, { axis, index }).every(isWithin)) {
+      if (edge.kind === 'none' || !isWithin({ axis, index })) {
         return edge;
       }
       broken = true;
@@ -51,6 +53,7 @@ export function withBreach(map: GridMap, from: Cell, to: Cell, wide: boolean): G
     ...map,
     edges: {
       horizontal: map.edges.horizontal.map(without('horizontal')),
+      // Stryker disable next-line StringLiteral: equivalent, any other axis is this one
       vertical: map.edges.vertical.map(without('vertical')),
     },
     diagonals: map.diagonals.map(cleared<Diagonal>((one) => one !== 'none', 'none')),
