@@ -1,14 +1,15 @@
-import { cellCode } from '../../../domain/board/areaCells';
+import { areaCells, cellOfCode } from '../../../domain/board/areaCells';
 import type { Scene } from '../script';
 import { stageOf } from '../stage';
 import { creature, hero } from './cast';
+
+const CELLAR = { width: 9, height: 6, cellFeet: 5 };
 
 export const cellar: Scene = {
   id: 'cellar',
   name: 'Conversación',
   map: stageOf({
-    width: 9,
-    height: 6,
+    ...CELLAR,
     rooms: [
       { x: 0, y: 0, width: 5, height: 6, material: 'wood' },
       { x: 5, y: 1, width: 4, height: 4, material: 'cobble' },
@@ -131,8 +132,10 @@ export const cellar: Scene = {
           kind: 'combat_area',
           who: null,
           damageTypeId: 'fire',
-          shape: 'cube',
-          cells: [1, 2, 3].flatMap((y) => [7, 8].map((x) => cellCode({ x, y }))),
+          shape: 'sphere',
+          cells: areaCells({ shape: 'sphere', x: 8, y: 2, feet: 10 }, CELLAR).filter(
+            (code) => cellOfCode(code).y > 0,
+          ),
         },
         {
           kind: 'combat_effect',
