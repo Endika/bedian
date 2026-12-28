@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.358.0](https://github.com/Endika/bedian/compare/v0.357.0...v0.358.0) (2026-12-28)
+
+
+### Features
+
+* go on burning with acid and searing spells ([620ed92](https://github.com/Endika/bedian/commit/620ed923e02edc9ca5b6bcca313f7220ffebefe5))
+
 ## [0.357.0](https://github.com/Endika/bedian/compare/v0.356.0...v0.357.0) (2026-12-28)
 
 
