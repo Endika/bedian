@@ -98,6 +98,13 @@ describe('the composed gm handler', () => {
     expect(jwts).toStrictEqual([JWT]);
   });
 
+  test('tells anyone signed in how much of their day is spent', async () => {
+    const { post } = setup();
+    const response = await post({ action: 'allowance' });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ spentPercent: 1, monthSpent: false });
+  });
+
   test('looks the role up through the admin client and keeps a player out of the turn', async () => {
     const { post, tables } = setup({ role: 'player' });
     const response = await post(TURN);

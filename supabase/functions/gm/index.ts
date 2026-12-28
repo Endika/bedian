@@ -17,6 +17,7 @@ import type { ServerSceneApi } from '../_shared/src/infrastructure/supabase/scen
 import {
   createServerSpendReserver,
   type ServerSpendApi,
+  type ServerSpentApi,
 } from '../_shared/src/infrastructure/supabase/serverAiLedger.ts';
 import type { ServerAwardApi } from '../_shared/src/infrastructure/supabase/serverAwardStore.ts';
 import type { ServerBoardCreatorApi } from '../_shared/src/infrastructure/supabase/serverBoardCreator.ts';
@@ -71,6 +72,7 @@ const admin = project.admin<
     ServerWalkApi &
     ServerRollsApi &
     ServerSpendApi &
+    ServerSpentApi &
     ServerCampaignApi &
     ServerProposalApi &
     ServerGameLogApi &

@@ -1,14 +1,8 @@
+import { MAX_FILES, MAX_TOTAL_BYTES } from '../../domain/assets/quota';
 import { parseUploadBody } from './body';
 import { cleanStalePending, forgetUnused } from './cleanup';
 import type { AssetStore, ObjectStorage, ServerClock } from './ports';
-import {
-  CACHE_CONTROL,
-  keyFor,
-  MAX_FILES,
-  MAX_TOTAL_BYTES,
-  type StoredType,
-  UPLOAD_TTL_SECONDS,
-} from './rules';
+import { CACHE_CONTROL, keyFor, type StoredType, UPLOAD_TTL_SECONDS } from './rules';
 
 export type UploadUrlError =
   'invalid_request' | 'unsupported_type' | 'too_large' | 'quota_exceeded' | 'unavailable';

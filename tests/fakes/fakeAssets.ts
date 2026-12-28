@@ -1,3 +1,4 @@
+import { MAX_FILES, MAX_TOTAL_BYTES } from '../../src/domain/assets/quota';
 import type {
   AssetRow,
   AssetStore,
@@ -5,7 +6,6 @@ import type {
   ObjectStorage,
   ProbeResult,
 } from '../../src/server/assets/ports';
-import { MAX_FILES, MAX_TOTAL_BYTES } from '../../src/server/assets/rules';
 
 /** The whole row, of which the server only reads some columns. */
 type StoredAsset = AssetRow & { owner_id: string; created_at: string };

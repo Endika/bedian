@@ -110,3 +110,20 @@ describe('openStory', () => {
     });
   });
 });
+
+describe('allowance', () => {
+  const SPENT = { spentPercent: 35, renewsAt: '2026-12-29T00:00:00.000Z', monthSpent: false };
+
+  test('asks gm how much is spent and reads it', async () => {
+    const { gateway, calls } = fakeApi({ data: SPENT });
+    expect(await gateway.allowance()).toStrictEqual({ ok: true, value: SPENT });
+    expect(calls).toStrictEqual([{ name: 'gm', body: { action: 'allowance' } }]);
+  });
+
+  test('does not trust an answer with anything missing', async () => {
+    for (const key of Object.keys(SPENT)) {
+      const data = { ...SPENT, [key]: null };
+      expect(await fakeApi({ data }).gateway.allowance()).toMatchObject({ ok: false });
+    }
+  });
+});

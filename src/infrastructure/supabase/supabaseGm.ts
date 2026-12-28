@@ -1,7 +1,17 @@
 import type { GmError, GmGateway, GmResult, StoryOpened } from '../../application/ai/GmGateway';
 import { gmAnswerFromJson } from '../../application/ai/gmAnswers';
+import { type AiAllowance, ALLOWANCE_ACTION } from '../../domain/ai/allowance';
 import { OPEN_STORY_ACTION } from '../../domain/campaign/turn/turnRequest';
-import { integer, isObject, Mismatch, type Parser, readOrNull } from '../../domain/shared/schema';
+import {
+  boolean,
+  integer,
+  isObject,
+  Mismatch,
+  type Parser,
+  readOrNull,
+  shape,
+  string,
+} from '../../domain/shared/schema';
 import { codesOf, mapFunctionFailure } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
@@ -27,6 +37,12 @@ const opened: Parser<StoryOpened> = (value) => {
   return { narrated: integer(value.narrated) };
 };
 
+const allowance: Parser<AiAllowance> = shape({
+  spentPercent: integer,
+  renewsAt: string,
+  monthSpent: boolean,
+});
+
 export function createSupabaseGm(api: SupabaseGmApi): GmGateway {
   async function ask<T>(body: object, read: (data: unknown) => T | null): Promise<GmResult<T>> {
     try {
@@ -47,6 +63,7 @@ export function createSupabaseGm(api: SupabaseGmApi): GmGateway {
       ),
     openStory: (campaignId) =>
       ask({ action: OPEN_STORY_ACTION, campaignId }, (data) => readOrNull(opened, data)),
+    allowance: () => ask({ action: ALLOWANCE_ACTION }, (data) => readOrNull(allowance, data)),
     tellArrival: (campaignId, request) =>
       ask({ action: OPEN_STORY_ACTION, campaignId, arrival: request }, (data) =>
         readOrNull(opened, data),

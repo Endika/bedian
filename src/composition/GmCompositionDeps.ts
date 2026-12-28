@@ -1,6 +1,7 @@
 import type { GameMasterAI } from '../application/ai/GameMasterAI';
 import type { PriceTable } from '../domain/ai/CostLedger';
 import type { AmbientScript } from '../domain/ambient/AmbientScript';
+import type { ServerSpentApi } from '../infrastructure/supabase/serverAiLedger';
 import type { ServerAwardApi } from '../infrastructure/supabase/serverAwardStore';
 import type { ServerBoardCreatorApi } from '../infrastructure/supabase/serverBoardCreator';
 import type { ServerBoardApi } from '../infrastructure/supabase/serverBoardStore';
@@ -64,7 +65,8 @@ export type GmCompositionDeps = {
     ServerRestApi &
     ServerStoryApi &
     ServerGiftApi &
-    ServerAwardApi;
+    ServerAwardApi &
+    ServerSpentApi;
   gm: GameMasterAI;
   /** For the jobs that need no tools. */
   text: TextModelPort;
