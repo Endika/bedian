@@ -108,6 +108,33 @@ describe('the breath of a dragonborn', () => {
     ok(await w.use(GOB2, GM));
   });
 
+  test('reaches a diagonal as far as the board says, and names the wall in between', async () => {
+    const w = await breathing('cone');
+    Object.assign(w.token(ARIA), { x: 1, y: 1 });
+    Object.assign(w.token(GOB1), { x: 4, y: 4 });
+    const open = openMap(40, 8);
+    const walled = Array.from({ length: 8 }, (_, y) => y).reduce(
+      (map, y) => withWall(map, { x: 2, y }, { x: 3, y }),
+      open,
+    );
+    w.boards.board.map = { ...walled, fog: false };
+    expect(await w.use(GOB1)).toStrictEqual(refused('no_line_of_sight'));
+    w.boards.board.map = { ...open, fog: false };
+    w.roll(9, 2, 2, 2, 2);
+    ok(await w.use(GOB1));
+    expect(w.token(GOB1).hpCurrent).toBeLessThan(30);
+  });
+
+  test('goes to the near side of a big creature', async () => {
+    const w = await breathing('line', 5);
+    w.boards.board.map = { ...openMap(40, 8), fog: false };
+    Object.assign(w.token(ARIA), { x: 10, y: 4 });
+    Object.assign(w.token(GOB1), { x: 7, y: 5, size: 3 });
+    w.roll(9, 2, 2, 2, 2);
+    ok(await w.use(GOB1));
+    expect(w.token(GOB1).hpCurrent).toBeLessThan(30);
+  });
+
   test('is not breathed when the dice cannot be rolled', async () => {
     const w = await breathing();
     w.dice.failNext('unavailable');

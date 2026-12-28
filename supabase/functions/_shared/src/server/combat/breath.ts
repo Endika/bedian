@@ -1,7 +1,7 @@
 // Generated from src/server/combat/breath.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { areaCells, cellOfCode } from '../../domain/board/areaCells.ts';
 import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
-import { distanceFeet } from '../../domain/board/distance.ts';
+import { distanceFeet, nearestCell } from '../../domain/board/distance.ts';
 import { canFight } from '../../domain/board/vitalStatus.ts';
 import type { Breath } from '../../domain/character/ClassFeatures.ts';
 import type { PlanReply } from './actContext.ts';
@@ -33,7 +33,8 @@ export async function breatheOut(
   }
   if (aimed.id === token.id || !canFight(aimed)) return { ok: false, error: 'invalid_target' };
   const { shape, feet, dc, dice, damageTypeId } = breath;
-  const cells = areaCells({ shape, x: token.x, y: token.y, feet, aim: aimed }, map);
+  const aim = nearestCell(token, aimed);
+  const cells = areaCells({ shape, x: token.x, y: token.y, feet, aim }, map);
   const inReach = tokens.filter(
     (one) =>
       one.id !== token.id &&
