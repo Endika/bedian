@@ -129,6 +129,15 @@ describe('spells', () => {
       ritual: false,
       description: expect.stringContaining('esfera de 6 m de radio'),
       higherLevel: 'El daño aumenta en 1d6 por cada nivel por encima de 3 que tenga el espacio.',
+      effect: {
+        kind: 'save',
+        rangeFeet: 150,
+        abilityId: 'dex',
+        dice: { count: 8, die: 6, more: 1 },
+        damageTypeId: 'fire',
+        halfOnSuccess: true,
+        area: { shape: 'sphere', feet: 20 },
+      },
     });
   });
 

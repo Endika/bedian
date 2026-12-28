@@ -19,6 +19,7 @@ import type {
   RandomScoreMethod,
   ReplacementRule,
   SpellbookSize,
+  SpellEffect,
   StartingBand,
   TrapSeverity,
   TravelPace,
@@ -97,6 +98,8 @@ export interface ClassFixes {
   readonly featureLanguages: Readonly<Record<string, readonly string[]>>;
   /** By species id, whatever the lineage. */
   readonly speciesSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
+  /** By spell id; the data has them in part, and wrong for rays and darts. */
+  readonly spellEffects: Readonly<Record<string, SpellEffect>>;
   /** Columns the data lacks but the Spanish text states, by class id. */
   readonly progressionColumns: Readonly<Record<string, readonly ProgressionFix[]>>;
   /** In Spanish, where the English SRD says who may attune and the Spanish one forgot. */
@@ -254,6 +257,29 @@ const effects = tagged<unknown>('kind', {
 
 const grantedSpell = shape({ level: finite, spellId: string });
 
+const spellBase = {
+  kind: string,
+  rangeFeet: finite,
+  dice: withOptional(shape({ count: finite, die: finite }), { plus: finite, more: finite }),
+};
+const spellTargets = { targets: withOptional(shape({ count: finite }), { more: finite }) };
+
+const spellEffect = tagged<unknown>('kind', {
+  attack: withOptional(shape({ ...spellBase, damageTypeId: string }), {
+    ...spellTargets,
+    melee: boolean,
+  }),
+  sure: withOptional(shape({ ...spellBase, damageTypeId: string }), spellTargets),
+  heal: withOptional(shape(spellBase), spellTargets),
+  save: withOptional(
+    shape({ ...spellBase, abilityId: string, damageTypeId: string, halfOnSuccess: boolean }),
+    {
+      ...spellTargets,
+      area: shape({ shape: literal('sphere', 'cone', 'line', 'cube'), feet: finite }),
+    },
+  ),
+});
+
 /** Returns the file untouched, so what the importer writes keeps its order. */
 type Reader<T> = (name: string, data: unknown) => T;
 
@@ -308,6 +334,7 @@ const READERS: { readonly [Name in keyof ClassFixes]: Reader<ClassFixes[Name]> }
   ),
   lineageSpells: table(list(grantedSpell)),
   speciesSpells: table(list(grantedSpell)),
+  spellEffects: table(spellEffect),
   progressionColumns: table(
     list(
       shape({

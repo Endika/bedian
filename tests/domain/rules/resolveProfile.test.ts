@@ -1005,6 +1005,23 @@ describe('resolveProfile', () => {
         'spell "guidance" references unknown spellSchool "divination"',
       ],
       [
+        'damage of a spell',
+        {
+          spells: [
+            {
+              ...guidance,
+              effect: {
+                kind: 'attack',
+                rangeFeet: 60,
+                dice: { count: 1, die: 8 },
+                damageTypeId: 'ghost',
+              },
+            },
+          ],
+        },
+        'spell "guidance" references unknown damageType "ghost"',
+      ],
+      [
         'species spell',
         { species: [{ ...dwarf, spells: [{ level: 1, spellId: 'x' }] }] },
         'species "dwarf" references unknown spell "x"',

@@ -201,9 +201,11 @@ const checkTexts: Check = ({ ruleEntries, ruleSections, spells }, ids) => {
   for (const { id, parentId } of ruleSections) {
     ids.one(`rule section "${id}"`, 'ruleSection', parentId);
   }
-  for (const { id, school, classes } of spells) {
+  for (const { id, school, classes, effect } of spells) {
     ids.one(`spell "${id}"`, 'spellSchool', school);
     ids.all(`spell "${id}"`, 'class', classes);
+    if (effect === undefined || effect.kind === 'heal') continue;
+    ids.one(`spell "${id}"`, 'damageType', effect.damageTypeId);
   }
 };
 

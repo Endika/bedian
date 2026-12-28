@@ -1,5 +1,6 @@
 import type {
   Spell,
+  SpellEffect,
   SpellLevel,
   SpellSchool,
   SpellSchoolInfo,
@@ -132,7 +133,7 @@ function material(raw: RawSpell, text: string | undefined): string | null {
   return text ?? null;
 }
 
-export function mapSpell(raw: RawSpell, glossary: Glossary): Spell {
+export function mapSpell(raw: RawSpell, glossary: Glossary, effect?: SpellEffect): Spell {
   const text = translate(glossary, 'spells', raw.index);
   const school = raw.school.index;
   if (!isSchool(school)) {
@@ -156,12 +157,17 @@ export function mapSpell(raw: RawSpell, glossary: Glossary): Spell {
     ritual: raw.ritual,
     description: text.description,
     higherLevel: text.higherLevel ?? null,
+    ...(effect && { effect }),
   };
 }
 
-export function mapSpells(raw: readonly RawSpell[], glossary: Glossary): Spell[] {
+export function mapSpells(
+  raw: readonly RawSpell[],
+  glossary: Glossary,
+  effects: Readonly<Record<string, SpellEffect>>,
+): Spell[] {
   return raw
-    .map((spell) => mapSpell(spell, glossary))
+    .map((spell) => mapSpell(spell, glossary, effects[spell.index]))
     .sort((a, b) => a.level - b.level || a.id.localeCompare(b.id, 'en'));
 }
 
@@ -172,6 +178,17 @@ export function assertSpellTextsUsed(raw: readonly RawSpell[], glossary: Glossar
     if (!ids.has(id)) {
       throw new Error(`The Spanish text of spell "${id}" matches no spell`);
     }
+  }
+}
+
+/** Throws when the data no longer has a spell with an effect. */
+export function assertSpellEffectsUsed(
+  raw: readonly RawSpell[],
+  effects: Readonly<Record<string, SpellEffect>>,
+): void {
+  const ids = new Set(raw.map(({ index }) => index));
+  for (const id of Object.keys(effects)) {
+    if (!ids.has(id)) throw new Error(`The effect of spell "${id}" matches no spell`);
   }
 }
 
