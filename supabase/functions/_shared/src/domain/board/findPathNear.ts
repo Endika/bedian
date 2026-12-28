@@ -2,9 +2,12 @@
 import type { MovementPolicy } from '../mechanics/MovementPolicy.ts';
 import type { Cell } from './edges.ts';
 import { findPath, type Route } from './findPath.ts';
+import { footprintCells } from './footprint.ts';
 import type { GridMap, MapToken } from './GridMap.ts';
 import type { MoveContext } from './moveStep.ts';
-import type { Box } from './props.ts';
+import { type Box, boxCells } from './props.ts';
+import { buildOpacity, type Opacity, SIGHT_SCALE } from './visibility/opacity.ts';
+import { shadowcast } from './visibility/shadowcast.ts';
 
 /** Row by row: `findPathNear` breaks ties by this order. */
 export function cellsBeside(token: Pick<MapToken, 'size'>, target: Box): Cell[] {
@@ -22,9 +25,18 @@ export function cellsBeside(token: Pick<MapToken, 'size'>, target: Box): Cell[] 
   return cells;
 }
 
+/** `behind` a wall or a shut door that stands between them. */
+export type RouteNear = Route & { at: Cell; behind: boolean };
+
+/** Whether some cell of the token, standing there, sees some cell of the target. */
+function inTheOpen(opacity: Opacity, width: number, stand: Cell[], target: Box): boolean {
+  const seenFrom = stand.map((cell) => shadowcast(opacity, cell));
+  return boxCells(target).some(({ x, y }) => seenFrom.some((seen) => seen[y * width + x] === 1));
+}
+
 /**
- * A token already beside the target gets an empty route. Cells of equal cost go to the first in
- * `cellsBeside`.
+ * A token already beside the target gets an empty route. Behind a wall or a shut door is beside it
+ * only when nowhere else can be reached. Cells of equal cost go to the first in `cellsBeside`.
  */
 export function findPathNear(
   map: GridMap,
@@ -32,12 +44,17 @@ export function findPathNear(
   target: Box,
   policy: MovementPolicy,
   context: MoveContext,
-): (Route & { at: Cell }) | null {
-  let best: (Route & { at: Cell }) | null = null;
-  for (const at of cellsBeside(token, target)) {
-    const route = findPath(map, token, at, policy, context);
-    if (route === null) continue;
-    if (best === null || route.cost < best.cost) best = { ...route, at };
-  }
-  return best;
+): RouteNear | null {
+  const routes = cellsBeside(token, target)
+    .flatMap((at) => {
+      const route = findPath(map, token, at, policy, context);
+      return route === null ? [] : [{ ...route, at }];
+    })
+    .sort((one, other) => one.cost - other.cost);
+  const opacity = buildOpacity(map, SIGHT_SCALE);
+  const open = routes.find(({ at }) =>
+    inTheOpen(opacity, map.width, footprintCells({ ...at, size: token.size }), target),
+  );
+  if (open) return { ...open, behind: false };
+  return routes[0] ? { ...routes[0], behind: true } : null;
 }

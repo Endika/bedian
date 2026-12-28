@@ -209,6 +209,39 @@ describe('move_token and the doors on the way', () => {
     expect(boards.saves).toBe(0);
   });
 
+  test('opens the door of the room of whom it goes to, and waits for a locked one', async () => {
+    for (const [state, reply] of [
+      ['closed', { ok: true, data: { openedDoors: 1 } }],
+      ['locked', { ok: false, code: 'door_locked' }],
+    ] as const) {
+      const wall = withWall(openMap(4, 2), { x: 1, y: 0 }, { x: 2, y: 0 });
+      const map = withEdge(wall, { x: 1, y: 1 }, { x: 2, y: 1 }, { kind: 'door', state });
+      const tokens = [
+        boardToken({ id: T1, x: 0, y: 0 }),
+        boardToken({ id: T2, side: 'neutral', ownerId: null, x: 2, y: 0 }),
+      ];
+      const { run } = setup({ tokens }, map);
+      const went = await run(context(), call('move_token', { tokenId: T1, near: T2 }));
+      expect(went).toMatchObject(reply);
+    }
+  });
+
+  test('stays at this side when there is no door to whom it goes to', async () => {
+    const map = [0, 1].reduce(
+      (walled, y) => withWall(walled, { x: 1, y }, { x: 2, y }),
+      openMap(4, 2),
+    );
+    const tokens = [
+      boardToken({ id: T1, x: 0, y: 0 }),
+      boardToken({ id: T2, side: 'neutral', ownerId: null, x: 2, y: 0 }),
+    ];
+    const { run, boards } = setup({ tokens }, map);
+    expect(await run(context(), call('move_token', { tokenId: T1, near: T2 }))).toMatchObject({
+      ok: true,
+    });
+    expect(boards.board.tokens[0]).toMatchObject({ x: 1, y: 0 });
+  });
+
   test('is stopped by a locked one, until it is said to be open', async () => {
     const { go, states } = corridor('closed', 'locked');
     const refused = await go();

@@ -81,7 +81,11 @@ function provokedData(events: MoveAttack['events'] | undefined): ResultData {
 
 const cellOf = ({ x, y }: ToolCall['args']) => ({ x: x as number, y: y as number });
 
-type Planned = { ok: true; route: Route } | { ok: false; error: string };
+type Way = Route & { behind?: boolean };
+type Planned = { ok: true; route: Way } | { ok: false; error: string };
+
+/** It ends where it should, and not at the other side of a wall. */
+const arrives = (planned: Planned): boolean => planned.ok && !planned.route.behind;
 
 const contextOf = (board: LoadedBoard, token: BoardToken) => ({
   remainingFeet: token.speedFeet,
@@ -105,7 +109,7 @@ function routeFor(
   const map = { ...board.map, tokens: board.tokens.map(toMapToken) };
   const mover = toMapToken(token);
   const rules = contextOf(board, token);
-  const found = (route: Route | null, none: string) => {
+  const found = (route: Way | null, none: string) => {
     if (!route) return { ok: false, error: none } as const;
     return route.path.length === 0
       ? ({ ok: false, error: 'already_there' } as const)
@@ -156,16 +160,14 @@ export function createMoveTool({ move, movementFor, changeMap, combats }: MoveTo
     const throughDoors = (locked: boolean) =>
       routeFor(call, { ...board, map: asIfOpened(board.map, locked) }, token, policy);
     const plain = routeFor(call, board, token, policy);
-    const planned = plain.ok ? plain : throughDoors(call.args.unlock === true);
+    const opening = arrives(plain) ? plain : throughDoors(call.args.unlock === true);
+    if (!arrives(opening) && arrives(throughDoors(true))) {
+      return fail(call, 'door_locked', {}, LOCKED_DOOR);
+    }
+    const planned = arrives(opening) || !plain.ok ? opening : plain;
     if (!planned.ok) {
-      return throughDoors(true).ok
-        ? fail(call, 'door_locked', {}, LOCKED_DOOR)
-        : fail(
-            call,
-            planned.error,
-            {},
-            planned.error === 'no_route_near' ? NO_ROOM_NEAR : undefined,
-          );
+      const why = planned.error === 'no_route_near' ? NO_ROOM_NEAR : undefined;
+      return fail(call, planned.error, {}, why);
     }
     const { path } = planned.route;
     const mover = toMapToken(token);

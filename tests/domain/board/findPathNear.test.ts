@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellsBeside, findPathNear } from '../../../src/domain/board/findPathNear';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
-import { context, mover, openMap, pawn } from './moveFixtures';
+import { context, mover, openMap, pawn, withEdge, withWall } from './moveFixtures';
 
 const boxOf = ({ x, y, size }: ReturnType<typeof pawn>) => ({ x, y, width: size, height: size });
 
@@ -48,6 +48,41 @@ describe('findPathNear', () => {
     expect(route?.at).toEqual({ x: 4, y: 0 });
     expect(route?.cost).toBe(20);
     expect(route?.path.at(-1)).toEqual({ x: 4, y: 0 });
+  });
+
+  describe('with a wall beside the target', () => {
+    const target = pawn('a', 3, 1);
+    const from = mover(0, 1);
+    const walled = (rows: readonly number[], walker = from) =>
+      rows.reduce(
+        (map, y) => withWall(map, { x: 2, y }, { x: 3, y }),
+        openMap(6, 5, [walker, target]),
+      );
+    const all = [0, 1, 2, 3, 4];
+
+    it('goes round to its side, though the other is nearer', () => {
+      const round = { at: { x: 3, y: 2 }, behind: false };
+      expect(near(walled([0, 1, 2]), from, target)).toMatchObject(round);
+      const beside = mover(2, 1);
+      expect(near(walled([0, 1, 2], beside), beside, target)).toMatchObject(round);
+    });
+
+    it('stays behind it when there is no way round, and says so', () => {
+      const route = near(walled(all), from, target);
+      expect(route).toMatchObject({ at: { x: 2, y: 0 }, behind: true });
+    });
+
+    it('is beside it when the door between them is open', () => {
+      const door = { kind: 'door', state: 'open' } as const;
+      const map = withEdge(walled(all), { x: 2, y: 1 }, { x: 3, y: 1 }, door);
+      expect(near(map, from, target)).toMatchObject({ at: { x: 2, y: 1 }, behind: false });
+    });
+
+    it('is a large one beside it when any of its cells is', () => {
+      const large = mover(0, 1, 2);
+      const map = walled([1], large);
+      expect(near(map, large, target)).toMatchObject({ behind: false });
+    });
   });
 
   it('breaks ties on cost and row by the lowest column', () => {
