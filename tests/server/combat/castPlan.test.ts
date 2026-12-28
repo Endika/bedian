@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { cellCode } from '../../../src/domain/board/areaCells';
 import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import type { SpellEffect } from '../../../src/domain/rules/RuleProfile';
+import type { ActReply } from '../../../src/server/combat/actHandler';
 import { companionSeat } from '../../../src/server/combat/aiCombat';
 import type { Fighter, SheetChange } from '../../../src/server/combat/ports';
 import { withWall } from '../../domain/board/moveFixtures';
@@ -201,6 +202,44 @@ const SPELLS = [
       halfOnSuccess: false,
     },
     { heightened: true },
+  ),
+  spell(
+    'orb',
+    {
+      kind: 'attack',
+      rangeFeet: 30,
+      dice: { count: 3, die: 8 },
+      damageTypeId: 'fire',
+      orTypeIds: ['cold'],
+      leapFeet: 10,
+    },
+    { leaps: 1 },
+  ),
+  spell(
+    'wild-die',
+    { kind: 'attack', rangeFeet: 30, dice: { count: 1, die: 8 }, damageTypeId: 'fire' },
+    { explodes: 3 },
+  ),
+  spell(
+    'wild-ten',
+    { kind: 'attack', rangeFeet: 30, dice: { count: 1, die: 10 }, damageTypeId: 'fire' },
+    { explodes: 3 },
+  ),
+  spell(
+    'ice-knife',
+    {
+      kind: 'attack',
+      rangeFeet: 60,
+      dice: { count: 1, die: 10 },
+      damageTypeId: 'piercing',
+      also: {
+        dice: { count: 2, die: 6 },
+        damageTypeId: 'cold',
+        abilityId: 'dex',
+        aroundFeet: 5,
+      },
+    },
+    { also: '2d6' },
   ),
   spell(
     'hex',
@@ -1416,5 +1455,174 @@ describe('a curse', () => {
     expect(await w.cast('hex', [GOB2])).toStrictEqual(refused('already_active'));
     w.token(GOB1).hpCurrent = 0;
     expect(await w.cast('hex', [GOB2])).toMatchObject({ ok: true });
+  });
+});
+
+describe('a ray that does something else', () => {
+  const told = (reply: ActReply) => (reply.ok ? reply.cast : undefined);
+
+  test('is of the kind its caster chooses, among those it offers', async () => {
+    const kinds = async (spellId: string, damageTypeId: string) => {
+      const w = await casting();
+      w.roll(12, 9, 5);
+      const reply = await w.cast(spellId, [GOB1], { damageTypeId });
+      const [line] = rollLinesOf(w.lines());
+      return reply.ok ? bodyOf(line as never).damage_type_id : reply.error;
+    };
+    expect(await kinds('orb', 'cold')).toBe('cold');
+    expect(await kinds('orb', 'fire')).toBe('fire');
+    expect(await kinds('fire-bolt', 'fire')).toBe('fire');
+    expect(await kinds('orb', 'psychic')).toBe('invalid_request');
+    expect(await kinds('fire-bolt', 'cold')).toBe('invalid_request');
+    expect(await kinds('sacred-flame', 'cold')).toBe('invalid_request');
+    expect(await kinds('healing-word', 'cold')).toBe('invalid_request');
+  });
+
+  test('adds a die for each that shows its highest, as many as it may', async () => {
+    const thrown = async (...faces: number[][]) => {
+      const w = await casting();
+      w.dice.faces.push(...faces);
+      w.roll(12, ...faces.map((each) => each.reduce((sum, face) => sum + face, 0)));
+      ok(await w.cast('wild-die', [GOB1]));
+      return [w.specs().slice(1), 30 - (w.hp(GOB1) ?? 0)];
+    };
+    expect(await thrown([7])).toStrictEqual([['1d8'], 7]);
+    expect(await thrown([8], [8], [5])).toStrictEqual([['1d8', '1d8', '1d8'], 21]);
+    expect(await thrown([8], [8], [8], [8])).toStrictEqual([['1d8', '1d8', '1d8', '1d8'], 30]);
+    const w = await casting();
+    w.dice.faces.push([8, 8], [8, 8]);
+    w.roll(20, 16, 1, 1);
+    ok(await w.cast('wild-die', [GOB1]));
+    expect(w.specs().slice(1)).toStrictEqual(['2d8', '2d8', '1d8']);
+  });
+
+  test('adds one for the highest of a die of two figures', async () => {
+    const w = await casting();
+    w.dice.faces.push([10], [1]);
+    w.roll(12, 10, 1);
+    ok(await w.cast('wild-ten', [GOB1]));
+    expect(w.specs().slice(1)).toStrictEqual(['1d10', '1d10']);
+  });
+
+  test('adds none for the dice of a curse', async () => {
+    const w = await casting();
+    const mine = w.fighters.fighters.get(ARIA) as Fighter;
+    const damage = { dice: '1d6', damageTypeId: 'necrotic' };
+    w.fighters.fighters.set(ARIA, { ...mine, curse: { targetIds: [GOB1], damage } });
+    w.dice.faces.push([7], [6]);
+    w.roll(12, 7, 6);
+    ok(await w.cast('wild-die', [GOB1]));
+    expect(w.specs().slice(1)).toStrictEqual(['1d8', '1d6']);
+  });
+
+  test('stops when the die it adds cannot be rolled', async () => {
+    const w = await casting();
+    w.dice.faces.push([8]);
+    w.roll(12, 8);
+    w.dice.failOnRequest(w.dice.requests.length + 3, 'rate_limited');
+    expect(await w.cast('wild-die', [GOB1])).toStrictEqual(refused('rate_limited'));
+  });
+
+  describe('goes on to another foe', () => {
+    /** The orb at the first goblin, with those faces and the others where `places` says. */
+    async function orb(faces: number[], places: Record<string, object> = {}) {
+      const w = await casting();
+      for (const [id, place] of Object.entries(places)) Object.assign(w.token(id), place);
+      w.dice.faces.push(faces, [1, 1, 2]);
+      w.roll(12, 9, 12, 4, 12, 4);
+      return told(await w.cast('orb', [GOB1]))?.attacks?.map(({ targetId }) => targetId);
+    }
+
+    test('when two of its dice are equal, and once', async () => {
+      expect(await orb([3, 4, 2])).toStrictEqual([GOB1]);
+      expect(await orb([3, 3, 2])).toStrictEqual([GOB1, GOB2]);
+    });
+
+    test('never when it misses', async () => {
+      const w = await casting();
+      w.roll(1);
+      expect(told(await w.cast('orb', [GOB1]))?.attacks).toMatchObject([{ outcome: 'miss' }]);
+    });
+
+    test('that is no copy, and that its caster has in sight', async () => {
+      const far = { [GOB2]: { x: 7, y: 4 }, [SHADE]: { x: 7, y: 6 } };
+      const near = { ...far, [ORC]: { x: 3, y: 1, copyOf: GOB2 } };
+      expect(await orb([3, 3, 2], near)).toStrictEqual([GOB1]);
+      const w = await casting();
+      for (const [id, place] of Object.entries({ ...far, [ORC]: { x: 3, y: 1 } })) {
+        Object.assign(w.token(id), place);
+      }
+      w.wall({ x: 2, y: 1 }, { x: 3, y: 1 });
+      w.dice.faces.push([3, 3, 2]);
+      w.roll(12, 9);
+      expect(told(await w.cast('orb', [GOB1]))?.attacks).toHaveLength(1);
+    });
+
+    test('that is near, on its feet, seen and in sight', async () => {
+      const far = { [GOB2]: { x: 7, y: 4 }, [ORC]: { x: 7, y: 5 }, [SHADE]: { x: 7, y: 6 } };
+      expect(await orb([3, 3, 2], far)).toStrictEqual([GOB1]);
+      expect(await orb([3, 3, 2], { ...far, [ORC]: { x: 4, y: 1 } })).toStrictEqual([GOB1, ORC]);
+      expect(await orb([3, 3, 2], { ...far, [ORC]: { x: 4, y: 1, hpCurrent: 0 } })).toStrictEqual([
+        GOB1,
+      ]);
+      expect(await orb([3, 3, 2], { ...far, [SHADE]: { x: 4, y: 1 } })).toStrictEqual([GOB1]);
+      const both = { ...far, [ORC]: { x: 4, y: 1 }, [GOB2]: { x: 3, y: 1 } };
+      expect(await orb([3, 3, 2], both)).toStrictEqual([GOB1, GOB2]);
+      const nearer = { ...far, [ORC]: { x: 3, y: 1 }, [GOB2]: { x: 4, y: 1 } };
+      expect(await orb([3, 3, 2], nearer)).toStrictEqual([GOB1, ORC]);
+    });
+  });
+
+  test('never goes on when its dice say nothing of it', async () => {
+    const w = await casting();
+    w.dice.faces.push([5, 5]);
+    w.roll(12, 10);
+    const attacks = told(await w.cast('fire-bolt', [GOB1]))?.attacks;
+    expect(attacks).toHaveLength(1);
+    expect(attacks?.[0]).not.toHaveProperty('twins');
+  });
+
+  test('shatters on whoever is around, friends too, even when it misses', async () => {
+    const w = await casting();
+    w.roll(1, 7, 1, 1, 20);
+    expect(await w.cast('ice-knife', [GOB1])).toMatchObject({
+      cast: {
+        attacks: [{ targetId: GOB1, outcome: 'miss' }],
+        saves: [
+          { tokenId: ARIA, outcome: 'failure', damage: 7 },
+          { tokenId: GOB1, outcome: 'failure', damage: 7 },
+          { tokenId: GOB2, outcome: 'success' },
+        ],
+      },
+    });
+    expect([w.hp(GOB1), w.hp(GOB2)]).toStrictEqual([23, 30]);
+    expect(w.lines().map(bodyOf)).toContainEqual(
+      expect.objectContaining({ what: 'damage', amount: 7 }),
+    );
+  });
+
+  test('shatters on no copy, nor on who has fallen, and is told of no save without it', async () => {
+    const w = await casting();
+    w.token(GOB2).hpCurrent = 0;
+    Object.assign(w.token(ORC), { x: 3, y: 1, copyOf: GOB1 });
+    w.roll(1, 7, 1, 1);
+    const saves = told(await w.cast('ice-knife', [GOB1]))?.saves;
+    expect(saves?.map(({ tokenId }) => tokenId)).toStrictEqual([ARIA, GOB1]);
+    const plain = await casting();
+    plain.roll(12, 11);
+    expect(await plain.cast('fire-bolt', [GOB1])).not.toHaveProperty('cast.saves');
+  });
+
+  test('shatters on nobody behind a wall, and stops when its dice cannot be rolled', async () => {
+    const w = await casting();
+    w.wall({ x: 2, y: 1 }, { x: 3, y: 1 });
+    w.roll(12, 5, 7, 1, 1);
+    const saves = told(await w.cast('ice-knife', [GOB1]))?.saves;
+    expect(saves?.map(({ tokenId }) => tokenId)).toStrictEqual([ARIA, GOB1]);
+    const stuck = await casting();
+    stuck.roll(12, 5);
+    stuck.dice.failOnRequest(stuck.dice.requests.length + 3, 'rate_limited');
+    expect(await stuck.cast('ice-knife', [GOB1])).toStrictEqual(refused('rate_limited'));
+    expect(stuck.hp(GOB1)).toBe(30);
   });
 });

@@ -116,6 +116,8 @@ export const cast = (): BoardToken[] => [
 /** A roller whose natural d20 rolls are the ones it is given, in order, and that remembers what it was asked. */
 function scriptedRoller(naturals: number[]) {
   const requests: CombatRollRequest[] = [];
+  /** Of the next damage rolls, in order. */
+  const faces: number[][] = [];
   const made = new Map<string, CombatRoll>();
   let failure: CombatRollFailure | null = null;
   let failAt: { count: number; error: CombatRollFailure } | null = null;
@@ -136,12 +138,20 @@ function scriptedRoller(naturals: number[]) {
     const natural = naturals.shift();
     if (natural === undefined) throw new Error('the script ran out of rolls');
     const modifier = Number(/([+-]\d+)$/.exec(request.spec)?.[1] ?? 0);
-    const roll = { id: request.requestKey, spec: request.spec, total: natural + modifier, natural };
+    const shown = request.spec.includes('d20') ? undefined : faces.shift();
+    const roll = {
+      id: request.requestKey,
+      spec: request.spec,
+      total: natural + modifier,
+      natural,
+      ...(shown && { faces: shown }),
+    };
     made.set(request.requestKey, roll);
     return { ok: true, roll };
   };
   return {
     roller,
+    faces,
     requests,
     naturals,
     failOnRequest: (count: number, error: CombatRollFailure) => {

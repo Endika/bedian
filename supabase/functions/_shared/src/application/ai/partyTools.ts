@@ -68,6 +68,10 @@ export const PARTY_TOOLS: readonly GmTool[] = [
         'For a sorcerer: the metamagic of its sheet that a whole spell is cast with; the server takes its points and applies it',
         false,
       ),
+      damageType: oneOf(
+        DAMAGE_TYPES,
+        'Only for a whole spell that lists several kinds of damage to choose from: the one its caster chooses',
+      ),
       targetIds: ids(
         'The tokens a whole spell is aimed at; one for an area',
         MAX_SPELL_TARGETS,

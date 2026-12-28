@@ -112,8 +112,9 @@ export function directSpell(
     spellBoosts[spellId] ?? {},
     slotLevel,
   );
-  // Stryker disable next-line ConditionalExpression: equivalent, no other kind has it
-  const adds = effect.kind === 'attack' && effect.addsModifier;
+  // Stryker disable next-line ConditionalExpression: equivalent, no other kind has what is read of it
+  const ray = effect.kind === 'attack' ? effect : undefined;
+  const adds = ray?.addsModifier;
   const plain: DirectSpell = {
     id: spellId,
     name,
@@ -126,6 +127,8 @@ export function directSpell(
     saveDc,
     ...(sourceId === 'class-sorcerer' && { ofSorcerer: true }),
     modifier,
+    ...(ray?.explodes && { explodes: modifier }),
+    ...(ray?.leapFeet && { leaps: slotLevel }),
     ...(cast && { line: cast.line }),
     ...(cast?.slot && { slot: cast.slot }),
     ...(cast?.concentrates && { concentrates: cast.concentrates }),

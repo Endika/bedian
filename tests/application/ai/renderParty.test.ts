@@ -129,17 +129,17 @@ describe('the sheets of the party', () => {
   });
 
   test('gives a cantrip the dice of the level of the whole character', () => {
-    const sorcerer = makeCharacter({
-      classes: [classLevels('sorcerer', 3), classLevels('fighter', 2)],
+    const druid = makeCharacter({
+      classes: [classLevels('druid', 3), classLevels('fighter', 2)],
       spells: {
         byClass: {
-          sorcerer: { cantripIds: ['sorcerous-burst'], preparedIds: [], spellbookIds: [] },
+          druid: { cantripIds: ['produce-flame'], preparedIds: [], spellbookIds: [] },
         },
         bonusCantripIds: {},
       },
     });
-    expect(renderParty([{ character: sorcerer, tokenId: null }], full, 'm')).toContain(
-      'sorcerous-burst (attack, 2d8)',
+    expect(renderParty([{ character: druid, tokenId: null }], full, 'm')).toContain(
+      'produce-flame (attack, 2d8)',
     );
   });
 
@@ -209,8 +209,8 @@ describe('the sheets of the party', () => {
         byClass: {
           wizard: {
             cantripIds: ['fire-bolt'],
-            preparedIds: ['burning-hands'],
-            spellbookIds: ['burning-hands'],
+            preparedIds: ['burning-hands', 'chromatic-orb'],
+            spellbookIds: ['burning-hands', 'chromatic-orb'],
           },
         },
       },
@@ -218,6 +218,9 @@ describe('the sheets of the party', () => {
     const sheet = renderParty([{ character: wizard, tokenId: null }], full, 'ft');
     expect(sheet).toContain('fire-bolt (whole, within 120 ft)');
     expect(sheet).toContain('burning-hands (1, whole, an area from itself)');
+    expect(sheet).toContain(
+      'chromatic-orb (1, whole, within 90 ft, damage to choose: fire or acid or cold or lightning or thunder or poison)',
+    );
   });
 
   test('calls no spell whole that a feature of its caster changes', () => {

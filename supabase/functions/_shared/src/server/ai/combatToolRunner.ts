@@ -82,6 +82,7 @@ export const castAct = (args: Args): unknown => ({
   spellId: args.spellId,
   ...(args.level === undefined ? {} : { slotLevel: args.level }),
   ...given(args, 'targetIds', 'metamagic'),
+  ...(args.damageType === undefined ? {} : { damageTypeId: args.damageType }),
   ...('x' in args || 'y' in args ? { point: { x: args.x, y: args.y } } : {}),
 });
 
@@ -123,7 +124,7 @@ const CRITICAL_NOTE =
 const CAST_NOTE =
   'the slot, the action and the hit points are written already: narrate it, and send no other call for them';
 const HOW_TO_AIM =
-  'aim it with "targetIds" at no more creatures than the spell reaches, or an area at one creature or at the cell of "x" and "y", never both';
+  'aim it with "targetIds" at no more creatures than the spell reaches, or an area at one creature or at the cell of "x" and "y", never both; and give a "damageType" only to a spell that lets its caster choose, one of those it lists';
 
 /** Harm that felled nobody says so, for a model tells a great blow as a fall. */
 const standing = (harm: { damage?: unknown; fell?: unknown } | undefined) =>

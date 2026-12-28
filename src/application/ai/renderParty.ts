@@ -119,6 +119,10 @@ const spellText =
               spellPower(spell, effect, { characterLevel, slotLevel: spell.level }).targets,
               unit,
             ),
+            // Stryker disable next-line ConditionalExpression: equivalent, no other kind has them
+            ...(effect.kind === 'attack' && effect.orTypeIds
+              ? [`damage to choose: ${[effect.damageTypeId, ...effect.orTypeIds].join(' or ')}`]
+              : []),
             ...(effect.again ? [effect.kind === 'curse' ? MOVED : AGAIN[effect.again]] : []),
           ]
         : [...rollText(spell), ...diceAt(spell, characterLevel)]),

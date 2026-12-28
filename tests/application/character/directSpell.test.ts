@@ -128,6 +128,16 @@ describe('a spell as a character casts it', () => {
     });
   });
 
+  test('says how far its dice and its leaps go', () => {
+    const wise = { baseAbilityScores: abilityScores(10, 10, 10, 10, 10, 16) };
+    const spells = { cantrips: ['sorcerous-burst'], prepared: ['chromatic-orb'] };
+    const sorcerer = caster('sorcerer', 5, spells, wise);
+    expect(direct(sorcerer, 'sorcerous-burst')).toMatchObject({ spell: { explodes: 3 } });
+    expect(direct(sorcerer, 'sorcerous-burst')).not.toHaveProperty('spell.leaps');
+    expect(direct(sorcerer, 'chromatic-orb', 2)).toMatchObject({ spell: { leaps: 2 } });
+    expect(direct(sorcerer, 'chromatic-orb')).not.toHaveProperty('spell.explodes');
+  });
+
   test('is of a sorcerer only when it casts it as one', () => {
     const sorcerer = caster('sorcerer', 1, { cantrips: ['fire-bolt'] });
     expect(direct(sorcerer, 'fire-bolt')).toMatchObject({ spell: { ofSorcerer: true } });
