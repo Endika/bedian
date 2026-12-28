@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.359.0](https://github.com/Endika/bedian/compare/v0.358.0...v0.359.0) (2026-12-28)
+
+
+### Features
+
+* cast heal, heat metal and produce flame whole ([0bb6438](https://github.com/Endika/bedian/commit/0bb64389b8fcfebc3827c7e5b09563f256186c53))
+
 ## [0.358.0](https://github.com/Endika/bedian/compare/v0.357.0...v0.358.0) (2026-12-28)
 
 
