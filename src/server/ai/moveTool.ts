@@ -10,6 +10,7 @@ import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { ByProfile } from '../ByProfile';
 import type { ChangeMap } from '../board/changeMap';
 import type { MoveReply, Stopped } from '../board/moveHandler';
+import type { Sprung } from '../board/moveTraps';
 import type { LoadedBoard, MoveAttack } from '../board/ports';
 import type { Fall } from '../combat/damage';
 import type { ToolCall } from './gmPorts';
@@ -18,6 +19,7 @@ import { fail, type ResultData, succeed, type ToolContext, type ToolResult } fro
 export type Walked =
   | (Pick<Extract<MoveReply, { ok: true }>, 'ok' | 'version' | 'cost'> & {
       stopped?: Stopped | null;
+      trap?: Sprung | null;
       provoked?: MoveAttack['events'];
     })
   | Extract<MoveReply, { ok: false }>;
@@ -30,9 +32,6 @@ export type MoveToolDeps = {
   combats: { current(campaignId: string): Promise<unknown> };
 };
 
-const TRAP_DONE =
-  'its saving throw and its damage are rolled and written already: tell how it goes off, and send no roll, force_save or apply_damage for it';
-
 /** `why` only when everybody saw it. */
 const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
   !stopped
@@ -42,7 +41,20 @@ const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
         stoppedAtX: stopped.x,
         stoppedAtY: stopped.y,
         ...(stopped.why === null ? {} : { stoppedBecause: stopped.why }),
-        ...(stopped.why === 'trap' ? { trap: TRAP_DONE } : {}),
+      };
+
+const TRAP_DONE =
+  'its saving throws and its damage are rolled and written already: tell how it goes off and whom it hurts, and send no roll, force_save or apply_damage for it. Whoever has no "fell" is still up';
+const TRAP_IS_YOURS = 'the map does not say what it does: that is yours to play';
+
+/** What the trap did, so that nobody rolls it again. */
+export const trapData = (trap: Sprung | null | undefined): ResultData =>
+  !trap
+    ? {}
+    : {
+        trapWentOff: trap.name || 'a trap',
+        ...(trap.harm && { trapDid: (trap.harm.saves as string) ?? JSON.stringify(trap.harm) }),
+        trapNote: trap.harm ? TRAP_DONE : TRAP_IS_YOURS,
       };
 
 const outOfMovement = (end: Cell, short: boolean): ResultData =>
@@ -199,13 +211,14 @@ export function createMoveTool({ move, movementFor, changeMap, combats }: MoveTo
       reply = await walk();
     }
     if (!reply.ok) return refusal(call, reply);
-    const { version, cost, stopped, provoked } = reply;
+    const { version, cost, stopped, trap, provoked } = reply;
     return succeed(call, {
       version,
       cost,
       ...(doors.length > 0 ? { openedDoors: doors.length } : {}),
       ...outOfMovement(cells.at(-1) as Cell, cells.length < path.length),
       ...stoppedData(stopped),
+      ...trapData(trap),
       ...provokedData(provoked),
     });
   };

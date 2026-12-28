@@ -23,6 +23,7 @@ const IN_PLAY = new Set([
   'apply_damage',
   'heal',
   'break_wall',
+  'touch',
   'set_condition',
   'stabilize',
   'creature_roll',

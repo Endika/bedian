@@ -12,7 +12,7 @@ import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import type { ByProfile } from '../ByProfile.ts';
 import { parseMoveBody } from './boardBody.ts';
-import { createWalkTraps } from './moveTraps.ts';
+import { createWalkTraps, type Sprung } from './moveTraps.ts';
 import { createNoticing, type NoticeDeps } from './noticing.ts';
 import { type BoardRole, projectMapForPlayers, tokensFor } from './playerView.ts';
 import type {
@@ -62,6 +62,8 @@ export type MoveOutcome =
   | (Extract<MoveReply, { ok: true }> & {
       noticed: ZoneNotice[];
       stopped: Stopped | null;
+      /** Even when it goes off on the last cell, which stops nobody. */
+      trap: Sprung | null;
       provoked: MoveAttack['events'];
     })
   | Extract<MoveReply, { ok: false }>;
@@ -186,6 +188,7 @@ export function createMoveCore({
       noticed:
         seen?.noticed.filter(({ zoneId }) => board.map.zones.some(({ id }) => id === zoneId)) ?? [],
       stopped: null,
+      trap: null,
       provoked: [],
     };
   }
@@ -269,12 +272,14 @@ export function createMoveCore({
     if (!outcome.ok) return outcome;
     const felled = reaction !== null && reaction.steps < open.length;
     const why: Stopped['why'] = sprung ? 'trap' : felled ? 'attack' : null;
+    const finished = await met?.finish(sprung);
     const walked = {
       ...outcome,
+      trap: finished?.trap ?? null,
       stopped: reached.cells.length < path.length ? { ...reached.end, why } : null,
       provoked: reaction?.attack.events ?? [],
     };
-    if (!(await met?.finish(sprung))) return walked;
+    if (!finished?.wrote) return walked;
     const fresh = await store.load(board.id).catch(() => undefined);
     return fresh
       ? { ...walked, version: fresh.version, tokens: tokensFor(role, fresh.tokens, userId) }

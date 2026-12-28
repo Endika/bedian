@@ -153,6 +153,7 @@ function setup(options: Options = {}) {
     limits: { ...DEFAULT_COMPANION_LIMITS, estimateMicrousd: 100, ...options.limits },
     log: (code) => logs.push(code),
     search: createFakeSearch(),
+    touch: async () => ({ ok: true, trap: null }),
     move: createMoveHandler({
       store: boards,
       roles: boards,

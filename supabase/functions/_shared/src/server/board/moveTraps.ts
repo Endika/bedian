@@ -2,17 +2,21 @@
 import { type BoardToken, looksForParty } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import { newTriggers, type TrapCut, trapCut } from '../../domain/board/secrets/walkSecrets.ts';
+import type { EffectResult } from '../combat/effectPlan.ts';
 import type { LoadedBoard, SpringTrap, TrapState, WalkSecrets } from './ports.ts';
 import { createTrapFinisher, pendingOf, type TrapDeps } from './trapFinish.ts';
 import { hasEffect, trapKeys, trapText } from './trapPlay.ts';
+
+/** `harm` is missing when the game master decides what it does, or when it is still pending. */
+export type Sprung = { name: string; harm?: EffectResult };
 
 export type WalkedTraps = {
   /** Null when it goes into no armed trap. */
   cut: TrapCut | null;
   /** Undefined when it goes into none. */
   met(cells: readonly Cell[]): Promise<WalkSecrets | undefined>;
-  /** Writes the effects still pending, `sprung` included; true if there was any. */
-  finish(sprung: SpringTrap | null): Promise<boolean>;
+  /** Writes the effects still pending, `sprung` included. */
+  finish(sprung: SpringTrap | null): Promise<{ wrote: boolean; trap: Sprung | null }>;
 };
 
 const canGoOff = (state: TrapState | undefined) =>
@@ -75,9 +79,10 @@ export function createWalkTraps(deps: TrapDeps) {
             ? [{ zoneId: sprung.zoneId, tokenId: token.id, key: sprung.effectKey }]
             : []),
         ];
-        if (pending.length === 0) return false;
-        await finishEffects(board, pending);
-        return true;
+        const did = pending.length === 0 ? null : await finishEffects(board, pending);
+        const harm = did?.get(sprung?.effectKey ?? '');
+        const trap = sprung && cut && { name: cut.zone.name.trim(), ...(harm && { harm }) };
+        return { wrote: did !== null, trap };
       },
     };
   };

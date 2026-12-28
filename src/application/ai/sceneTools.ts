@@ -106,6 +106,16 @@ export const SCENE_TOOLS: readonly GmTool[] = [
     },
   },
   {
+    name: 'touch',
+    description:
+      'A character opens, lifts, pulls or touches something of the map that might hide a trap: a chest, a lever, an altar, a door. Call it before you tell what comes of it, with the cell of the thing, which must be next to the character: move it there first. You are never told of a trap that nobody has found, so call it for any such thing and say nothing of the check itself: the server knows whether one goes off, and rolls and writes all that it does.',
+    args: {
+      tokenId: id('The token of who touches it'),
+      x: coordinate('column of a cell of the thing'),
+      y: coordinate('row of that cell'),
+    },
+  },
+  {
     name: 'set_condition',
     description:
       'Put a condition on a token, or take it off, for example "poisoned" or "prone". When a foe surrenders, put "surrendered" on it: it stops fighting, the combat ends when no other foe stands, and the group gets its experience as if it had been beaten. Never leave a surrender only in the narration. When a creature that is not a character of the party casts a spell of concentration, put "concentrating" on it, and take it off when it lets go of the spell: the server makes its saves when it is hurt and takes it off if one fails. A character of the party gets it with cast_spell, with no call.',

@@ -70,6 +70,7 @@ describe('a turn with the scripted game master', () => {
         throw new Error('nothing should be logged');
       },
       search: createFakeSearch(),
+      touch: async () => ({ ok: true, trap: null }),
       move: createMoveHandler({
         store: boards,
         roles: boards,

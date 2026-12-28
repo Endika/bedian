@@ -24,6 +24,13 @@ describe('describeCall', () => {
     expect(describeReport({ name: 'break_wall', ok: false, code: 'no_wall' } as never)).toBe(
       'No se pudo abrir el boquete: no hay nada que romper entre esas casillas.',
     );
+    expect(
+      describeCall({ id: 'c', name: 'touch', args: { tokenId: 't1', x: 3, y: 4 } }, names),
+    ).toBe('Tocar con Mara lo que hay en la casilla (3, 4)');
+    expect(describeReport({ name: 'touch', ok: true } as never)).toBe('Hecho.');
+    expect(describeReport({ name: 'touch', ok: false, code: 'out_of_reach' } as never)).toBe(
+      'No se pudo tocar: no está al lado de esa casilla.',
+    );
     expect(describeCall({ id: 'c', name: 'reveal', args: { tokenId: 't1' } }, names)).toBe(
       'Mostrar al grupo a Mara',
     );

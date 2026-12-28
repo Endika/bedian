@@ -145,6 +145,7 @@ describe('the spend', () => {
       limits: DEFAULT_TURN_LIMITS,
       log: () => {},
       search: createFakeSearch(),
+      touch: async () => ({ ok: true, trap: null }),
       move: async () => ({ ok: false, error: 'unavailable' }),
       patch: async () => ({ ok: false, error: 'unavailable' }),
       roll: async () => ({ ok: false, error: 'unavailable' }),

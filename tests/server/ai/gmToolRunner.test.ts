@@ -12,8 +12,10 @@ import type { TravelReply } from '../../../src/server/ai/placeTravel';
 import { succeed, type ToolContext } from '../../../src/server/ai/toolResult';
 import { type ChangeMap, createChangeMap } from '../../../src/server/board/changeMap';
 import { createMoveHandler, type Stopped } from '../../../src/server/board/moveHandler';
+import type { Sprung } from '../../../src/server/board/moveTraps';
 import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
 import type { SearchReply } from '../../../src/server/board/searchHandler';
+import type { TouchReply } from '../../../src/server/board/touchHandler';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
@@ -87,6 +89,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     /** The board of the place, once the party has been there. */
     known?: string;
     search?: SearchReply;
+    touch?: TouchReply;
     rest?: ApplyReply;
     lost?: string[];
   } = {};
@@ -97,6 +100,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   const gifts: unknown[][] = [];
   const awards: unknown[][] = [];
   const sheets: unknown[][] = [];
+  const touched: unknown[] = [];
   const run = createToolRunner({
     boards,
     combat,
@@ -145,6 +149,10 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     },
     boardOfPlace: async (campaignId, placeId) =>
       campaignId === BOARD_CAMPAIGN && placeId === KNOWN_PLACE ? (stub.known ?? null) : null,
+    touch: async (_board, token, at) => {
+      touched.push([token.id, at]);
+      return stub.touch ?? { ok: true, trap: null };
+    },
     search: async (...asked) => {
       const reply = await searching(...asked);
       return stub.search ?? reply;
@@ -174,6 +182,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     keys,
     searching,
     rested,
+    touched,
   };
 }
 
@@ -380,8 +389,54 @@ describe('move_token that ends short', () => {
         stoppedAtX: 3,
         stoppedAtY: 1,
         stoppedBecause: 'trap',
-        trap: 'its saving throw and its damage are rolled and written already: tell how it goes off, and send no roll, force_save or apply_damage for it',
       },
+    });
+  });
+
+  const NOTE =
+    'its saving throws and its damage are rolled and written already: tell how it goes off and whom it hurts, and send no roll, force_save or apply_damage for it. Whoever has no "fell" is still up';
+
+  test('says which trap went off and what it did, though it was on the last cell', async () => {
+    const { run, stub } = setup();
+    const harm = { outcome: 'failure', damage: 7 };
+    const went = async (trap: Sprung) => {
+      stub.move = { ok: true, version: 9, cost: 5, stopped: null, trap };
+      return (await run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }))).data;
+    };
+    expect(await went({ name: 'Losa', harm })).toStrictEqual({
+      version: 9,
+      cost: 5,
+      trapWentOff: 'Losa',
+      trapDid: JSON.stringify(harm),
+      trapNote: NOTE,
+    });
+    expect(await went({ name: '', harm: { ...harm, saves: '[1]' } })).toMatchObject({
+      trapWentOff: 'a trap',
+      trapDid: '[1]',
+    });
+    expect(await went({ name: 'Runa' })).toStrictEqual({
+      version: 9,
+      cost: 5,
+      trapWentOff: 'Runa',
+      trapNote: 'the map does not say what it does: that is yours to play',
+    });
+  });
+
+  test('lets a character touch something, which says whether a trap goes off', async () => {
+    const { run, stub, touched } = setup();
+    const touch = () => run(context(), call('touch', { tokenId: T1, x: 3, y: 1 }));
+    expect(await touch()).toMatchObject({ ok: true, data: { trap: false } });
+    expect(touched).toStrictEqual([[T1, { x: 3, y: 1 }]]);
+    stub.touch = { ok: true, trap: { name: 'Cofre', harm: { damage: 7 } } };
+    expect((await touch()).data).toStrictEqual({
+      trapWentOff: 'Cofre',
+      trapDid: '{"damage":7}',
+      trapNote: NOTE,
+    });
+    stub.touch = { ok: false, error: 'out_of_reach' };
+    expect(await touch()).toMatchObject({
+      code: 'out_of_reach',
+      detail: expect.stringContaining('not next to that cell'),
     });
   });
 

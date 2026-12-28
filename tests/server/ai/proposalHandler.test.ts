@@ -60,6 +60,7 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
   const run = createToolRunner({
     boards,
     search: createFakeSearch(),
+    touch: async () => ({ ok: true, trap: null }),
     move: createMoveHandler({
       store: boards,
       roles: boards,
