@@ -5,7 +5,7 @@ import type { BoardReader, ConditionCatalog } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import type { CombatRoller } from './combatRoller';
 import { type EffectError, type EffectRequest, type EffectResult, planEffect } from './effectPlan';
-import type { CombatCampaign, CombatStore, Fighters } from './ports';
+import type { Casters, CombatCampaign, CombatStore, Fighters } from './ports';
 import { idsFromKey } from './uuidFromKey';
 
 export type EffectReply =
@@ -19,6 +19,7 @@ export type EffectDeps = {
   store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
+  casters: Casters;
   conditions: ConditionCatalog;
   roller: CombatRoller;
   combatFor: ByProfile<CombatPolicy>;
@@ -30,7 +31,7 @@ const ATTEMPTS = 2;
 
 /** The same `key` writes nothing; a moved board is redone with the same dice. */
 export function createEffectCore(deps: EffectDeps) {
-  const { store, combats, fighters, conditions, roller, combatFor, sha256 } = deps;
+  const { store, combats, fighters, casters, conditions, roller, combatFor, sha256 } = deps;
 
   return async (
     actor: EventActor,
@@ -58,6 +59,7 @@ export function createEffectCore(deps: EffectDeps) {
           policy,
           board,
           fighters,
+          casters,
           conditions: await conditions.idsOf(board.profileId),
           nextId: ids,
           roll: async ({ spec, purpose, visibility }) =>

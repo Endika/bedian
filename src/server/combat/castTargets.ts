@@ -17,7 +17,7 @@ function reached(map: GridMap, from: Footprint, to: Footprint, feet: number): Re
   return clearLine(map, from, to) ? null : refused('no_line_of_sight');
 }
 
-const canHeal = (token: BoardToken): boolean =>
+export const canHeal = (token: BoardToken): boolean =>
   token.copyOf === null && token.hpCurrent !== null && statusOf(token) !== 'dead';
 
 const canHarm = (caster: BoardToken) => (token: BoardToken) =>
