@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.353.0](https://github.com/Endika/bedian/compare/v0.352.0...v0.353.0) (2026-12-28)
+
+
+### Features
+
+* cast the spells of a sorcerer with a metamagic ([0f07af7](https://github.com/Endika/bedian/commit/0f07af74593dd1da7439374a70ec3176391bf0cb))
+
 ## [0.352.0](https://github.com/Endika/bedian/compare/v0.351.0...v0.352.0) (2026-12-28)
 
 
