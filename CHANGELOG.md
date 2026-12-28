@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.363.0](https://github.com/Endika/bedian/compare/v0.362.0...v0.363.0) (2026-12-28)
+
+
+### Features
+
+* a rune that bursts among the known traps ([27a199d](https://github.com/Endika/bedian/commit/27a199d7150187bf758d19c5fa9a65eff5e4c66f))
+* set in the map editor how far a trap bursts ([0f25426](https://github.com/Endika/bedian/commit/0f2542670a6c51f1a46581e722155a073d31dc56))
+* traps that burst onto everybody around ([962ad04](https://github.com/Endika/bedian/commit/962ad0449c39e60d2eab3e8d312b9de661ba1508))
+
+
+### Bug Fixes
+
+* forget the picture of a deleted board ([59f4ee0](https://github.com/Endika/bedian/commit/59f4ee08f19aac281801ab8d6c3650ef952ab1d6))
+* tell the traps of a walk what the group sees ([af3688e](https://github.com/Endika/bedian/commit/af3688e409caeb8f51f558c9a14e7d20c315017a))
+
 ## [0.362.0](https://github.com/Endika/bedian/compare/v0.361.1...v0.362.0) (2026-12-28)
 
 
