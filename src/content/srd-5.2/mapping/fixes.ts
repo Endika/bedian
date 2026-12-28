@@ -266,19 +266,25 @@ const spellBase = {
   rangeFeet: finite,
   dice: spellDice,
 };
-const spellTargets = { targets: withOptional(shape({ count: finite }), { more: finite }) };
+const spellOptions = {
+  again: literal('action', 'bonus'),
+  targets: withOptional(shape({ count: finite }), { more: finite }),
+};
 
 const spellEffect = tagged<unknown>('kind', {
   attack: withOptional(shape({ ...spellBase, damageTypeId: string }), {
-    ...spellTargets,
+    ...spellOptions,
     melee: boolean,
+    addsModifier: boolean,
+    drains: boolean,
+    readies: boolean,
   }),
-  sure: withOptional(shape({ ...spellBase, damageTypeId: string }), spellTargets),
-  heal: withOptional(shape(spellBase), spellTargets),
+  sure: withOptional(shape({ ...spellBase, damageTypeId: string }), spellOptions),
+  heal: withOptional(shape(spellBase), spellOptions),
   save: withOptional(
     shape({ ...spellBase, abilityId: string, damageTypeId: string, halfOnSuccess: boolean }),
     {
-      ...spellTargets,
+      ...spellOptions,
       area: shape({ shape: literal('sphere', 'cone', 'line', 'cube'), feet: finite }),
       also: shape({ dice: spellDice, damageTypeId: string }),
       leapFeet: finite,

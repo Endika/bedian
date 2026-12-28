@@ -11,8 +11,13 @@ const metres = (feet: number) => `${formatDecimal(feetToMeters(feet))} m`;
 const NUMBERS = ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis'];
 const TOUCH_FEET = 5;
 
-const rangeOf = ({ rangeFeet }: SpellEffect) =>
-  rangeFeet === 0 ? 'Lanzador' : rangeFeet === TOUCH_FEET ? 'Toque' : metres(rangeFeet);
+/** What is kept up in the hand of its caster is not cast by touch. */
+const rangeOf = ({ rangeFeet, again }: SpellEffect) =>
+  rangeFeet === 0 || (rangeFeet === TOUCH_FEET && again)
+    ? 'Lanzador'
+    : rangeFeet === TOUCH_FEET
+      ? 'Toque'
+      : metres(rangeFeet);
 
 const everySpell = (check: (spell: Spell, effect: SpellEffect) => void) => () => {
   const resolved = profile.spells.filter(({ effect }) => effect !== undefined);
@@ -27,6 +32,8 @@ describe('what the server rolls for a spell is what its text says', () => {
     everySpell((spell, effect) => {
       expect(rangeOf(effect), spell.id).toBe(spell.range);
       const area = effect.kind === 'save' ? effect.area : undefined;
+      const bolt = /criaturas a ([\d,]+ m) o menos de ese punto/.exec(spell.description);
+      const beam = /línea de [\d,]+ m de ancho y ([\d,]+ m) de largo/.exec(spell.description);
       const said =
         /(esfera|cilindro|cuadrado|emanación|propaga|cono|(?<!forma de )cubo|línea)[^.;]*? de ([\d,]+ m)/.exec(
           spell.description,
@@ -40,7 +47,7 @@ describe('what the server rolls for a spell is what its text says', () => {
         return;
       }
       expect(area && [area.shape, metres(area.feet)], spell.id).toEqual(
-        said ? [shape, said[2]] : undefined,
+        said ? [shape, beam?.[1] ?? bolt?.[1] ?? said[2]] : undefined,
       );
     }),
   );
@@ -54,12 +61,14 @@ describe('what the server rolls for a spell is what its text says', () => {
       const harm = (dice: SpellDice, damageTypeId: string) =>
         `${textOf(dice)} (de )?daño (de )?${damageTypes[damageTypeId as keyof typeof damageTypes].name}`;
       const also = effect.kind === 'save' ? effect.also : undefined;
-      const said =
-        effect.kind === 'heal'
+      const adds = effect.kind === 'attack' && effect.addsModifier;
+      const said = adds
+        ? `daño de ${damageTypes[effect.damageTypeId as keyof typeof damageTypes].name} igual a ${textOf(effect.dice)} más tu modificador por aptitud mágica`
+        : effect.kind === 'heal'
           ? `${textOf(effect.dice)} más tu modificador por aptitud mágica`
           : `${harm(effect.dice, effect.damageTypeId)}${also ? ` y ${harm(also.dice, also.damageTypeId)}` : ''}`;
       expect(spell.description, spell.id).toMatch(new RegExp(said, 'i'));
-      if (effect.kind !== 'heal') {
+      if (effect.kind !== 'heal' && !adds) {
         const kinds = spell.description.match(/(?<!\bo )\d+d\d+ (\+ \d+ )?(de )?daño/g);
         expect(kinds, spell.id).toHaveLength(also ? 2 : 1);
       }
@@ -74,8 +83,10 @@ describe('what the server rolls for a spell is what its text says', () => {
       expect(/ataque de conjuro cuerpo a cuerpo/.test(description), id).toBe(
         effect.kind === 'attack' && effect.melee === true,
       );
+      const drains = effect.kind === 'attack' && effect.drains === true;
+      expect(/recuperarás .* igual a la mitad del daño/.test(description), id).toBe(drains);
       expect(/recupera/.test(description) && !/no podrá recuperar/.test(description), id).toBe(
-        effect.kind === 'heal',
+        effect.kind === 'heal' || drains,
       );
       const save = /tirada de salvación de (\p{L}+)/u.exec(description)?.[1];
       const ability = profile.abilities.find(
@@ -83,10 +94,24 @@ describe('what the server rolls for a spell is what its text says', () => {
       );
       expect(ability?.name, id).toBe(save);
       expect(/mitad d/.test(description), id).toBe(
-        'halfOnSuccess' in effect && effect.halfOnSuccess,
+        ('halfOnSuccess' in effect && effect.halfOnSuccess) || drains,
       );
       expect(/termin[ae]n? su turno|acabe su turno/.test(description), id).toBe('lasts' in effect);
       expect('conditionId' in effect, id).toBe(id === 'black-tentacles');
+    }),
+  );
+
+  it(
+    'what its caster may do again while it keeps it up',
+    everySpell(({ id, description, castingTime }, effect) => {
+      const again =
+        /(acción adicional|acción de magia)[^.]*(repetir el ataque|invocar otro|nueva línea|mover el (?:cilindro|rayo))|otra vez como (acción de magia)|Como (acción de magia), puedes hacer un ataque/.exec(
+          description,
+        );
+      const takes = again?.[1] ?? again?.[3] ?? again?.[4];
+      expect(effect.again, id).toBe(takes && (takes === 'acción adicional' ? 'bonus' : 'action'));
+      const readies = effect.kind === 'attack' && effect.readies === true;
+      expect(readies, id).toBe(again?.[4] !== undefined && castingTime === 'Acción adicional');
     }),
   );
 

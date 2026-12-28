@@ -242,6 +242,25 @@ describe('the sheets of the party', () => {
     );
   });
 
+  test('says what doing a spell again takes', () => {
+    const druid = makeCharacter({
+      classes: [classLevels('druid', 5)],
+      spells: {
+        byClass: {
+          druid: {
+            cantripIds: [],
+            preparedIds: ['flame-blade', 'moonbeam'],
+            spellbookIds: [],
+          },
+        },
+        bonusCantripIds: {},
+      },
+    });
+    expect(renderParty([{ character: druid, tokenId: null }], full, 'm')).toMatch(
+      /flame-blade \(2, whole, [^)]*, then again each turn with an action\)/,
+    );
+  });
+
   describe('the homebrew items', () => {
     const itemsOf = (...items: HomebrewItem[]) => {
       const character = makeCharacter({ homebrew: items });

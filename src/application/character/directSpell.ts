@@ -68,7 +68,16 @@ export function directSpells(character: Character, profile: RuleProfile): Direct
 export function directSpell(
   character: Character,
   profile: RuleProfile,
-  { spellId, level }: { readonly spellId: string; readonly level?: number | undefined },
+  {
+    spellId,
+    level,
+    keptAt,
+  }: {
+    readonly spellId: string;
+    readonly level?: number | undefined;
+    /** The level at which its caster keeps it up now. */
+    readonly keptAt?: number | undefined;
+  },
 ):
   | { readonly ok: true; readonly spell: DirectSpell }
   | { readonly ok: false; readonly code: DirectRefusal } {
@@ -79,29 +88,37 @@ export function directSpell(
   const spell = directSpells(character, profile).find(({ id }) => id === spellId);
   if (spell === undefined) return refused('not_direct');
   const { effect, name, castingTime } = spell;
+  const { again } = effect;
   const stats = deriveStats(character, profile);
   if (stats.spellcastingBlocked) return refused('armor_blocks');
-  const cast = spell.level === 0 ? null : castSpell(character, profile, { spellId, level });
+  const repeats = again !== undefined && keptAt !== undefined;
+  const cast =
+    spell.level === 0 || repeats ? null : castSpell(character, profile, { spellId, level });
   if (cast?.ok === false) return refused(cast.code);
   const { spellBoosts, spellSources } = factsOf(character, profile);
   const { abilityId, attackBonus, saveDc } = castingOf(spellSources, spellId) as NonNullable<
     SheetSpellSource['casting']
   >;
-  const slotLevel = cast?.line.amount ?? 0;
+  const slotLevel = (repeats ? keptAt : cast?.line.amount) ?? 0;
   const { modifier } = stats.abilities.find(({ id }) => id === abilityId) as AbilityStats;
+  const { dice, ...power } = boostedPower(
+    spellPower(spell, effect, { characterLevel: stats.totalLevel, slotLevel }),
+    effect,
+    spellBoosts[spellId] ?? {},
+    slotLevel,
+  );
+  // Stryker disable next-line ConditionalExpression: equivalent, no other kind has it
+  const adds = effect.kind === 'attack' && effect.addsModifier;
   return {
     ok: true,
     spell: {
       id: spellId,
       name,
-      economy: castingTime === 'Acción adicional' ? 'bonus' : 'action',
+      economy: repeats ? again : castingTime === 'Acción adicional' ? 'bonus' : 'action',
+      ...(repeats && { repeats, concentrates: { spellId, level: keptAt } }),
       effect,
-      ...boostedPower(
-        spellPower(spell, effect, { characterLevel: stats.totalLevel, slotLevel }),
-        effect,
-        spellBoosts[spellId] ?? {},
-        slotLevel,
-      ),
+      ...power,
+      dice: adds ? plusDamage(dice, modifier) : dice,
       attackBonus,
       saveDc,
       modifier,

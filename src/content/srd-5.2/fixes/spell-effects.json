@@ -519,7 +519,8 @@
       "shape": "sphere",
       "feet": 5
     },
-    "lasts": "end"
+    "lasts": "end",
+    "again": "action"
   },
   "spirit-guardians": {
     "kind": "aura",
@@ -615,5 +616,78 @@
       "feet": 20
     },
     "lasts": "end"
+  },
+  "spiritual-weapon": {
+    "kind": "attack",
+    "rangeFeet": 60,
+    "melee": true,
+    "dice": {
+      "count": 1,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "force",
+    "addsModifier": true,
+    "again": "bonus"
+  },
+  "flame-blade": {
+    "kind": "attack",
+    "rangeFeet": 5,
+    "melee": true,
+    "dice": {
+      "count": 3,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "fire",
+    "addsModifier": true,
+    "readies": true,
+    "again": "action"
+  },
+  "vampiric-touch": {
+    "kind": "attack",
+    "rangeFeet": 5,
+    "melee": true,
+    "dice": {
+      "count": 3,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "necrotic",
+    "drains": true,
+    "again": "action"
+  },
+  "call-lightning": {
+    "kind": "save",
+    "rangeFeet": 120,
+    "abilityId": "dex",
+    "dice": {
+      "count": 3,
+      "die": 10,
+      "more": 1
+    },
+    "damageTypeId": "lightning",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "sphere",
+      "feet": 5
+    },
+    "again": "action"
+  },
+  "sunbeam": {
+    "kind": "save",
+    "rangeFeet": 0,
+    "abilityId": "con",
+    "dice": {
+      "count": 6,
+      "die": 8
+    },
+    "damageTypeId": "radiant",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "line",
+      "feet": 60
+    },
+    "again": "action"
   }
 }

@@ -9,8 +9,9 @@ import type { Plan, PlanReply } from './actContext';
 import { type AttackResult, planAttack } from './attackPlan';
 import { createBlows } from './blows';
 import { aimedAt, bestCaught, caughtIn, type Falls, isFriendSeen, refused } from './castTargets';
-import { areaLines, groupSees } from './combatLog';
+import { areaLines, effectLines, groupSees } from './combatLog';
 import { leftOf, spentWhole } from './economy';
+import { healed } from './healing';
 import type { LastingEffect, TurnEdge } from './lastingEffects';
 import { castLines, mend, type SpellHeal, slotSpent } from './mending';
 import type { Casters, CombatEvent, SheetChange, TokenChange } from './ports';
@@ -29,6 +30,8 @@ export type CastResult = {
   heals?: SpellHeal[];
   /** The server goes on doing it turn after turn. */
   lasts?: true;
+  /** What doing it again takes in its next turns, with no slot. */
+  again?: 'action' | 'bonus';
 };
 
 type Of<Kind extends SpellEffect['kind']> = Extract<SpellEffect, { kind: Kind }>;
@@ -36,7 +39,7 @@ type Done = {
   tokens: readonly TokenChange[];
   sheets: readonly SheetChange[];
   events: readonly CombatEvent[];
-  told: Omit<CastResult, 'spellId' | 'level' | 'lasts'>;
+  told: Omit<CastResult, 'spellId' | 'level' | 'lasts' | 'again'>;
   lasting?: LastingEffect;
 };
 type DoneReply = { ok: true; done: Done } | Extract<PlanReply<never>, { ok: false }>;
@@ -69,7 +72,7 @@ async function graze(
 async function shoot(
   ctx: CastContext,
   spell: DirectSpell,
-  { melee = false, rangeFeet, damageTypeId }: Of<'attack'>,
+  { melee = false, rangeFeet, damageTypeId, drains }: Of<'attack'>,
   targets: readonly BoardToken[],
 ): Promise<DoneReply> {
   const { name, dice, targets: count, attackBonus, once = 0, halfOnMiss } = spell;
@@ -77,6 +80,7 @@ async function shoot(
   let left = once;
   const events: CombatEvent[] = [];
   const attacks: (AttackResult & { targetId: string })[] = [];
+  const heals: SpellHeal[] = [];
   const ray = {
     name,
     bonus: attackBonus,
@@ -105,6 +109,15 @@ async function shoot(
     events.push(...planned.plan.events);
     attacks.push({ targetId: id, ...result });
     if (result.damage !== undefined) left = 0;
+    const caster = blows.board().tokens.find((token) => token.id === ctx.member.token.id);
+    const taken = drains ? Math.floor((result.damage ?? 0) / 2) : 0;
+    const { gained, change, sheet } = healed(ctx.policy, caster as BoardToken, taken);
+    if (gained > 0) {
+      blows.add({ tokens: [change], sheets: [sheet as SheetChange] });
+      const effect = { what: 'heal', amount: gained } as const;
+      events.push(...(await effectLines(ctx.actor, effect, ctx.member.token, null, ctx.nextId)));
+      heals.push({ tokenId: change.id, amount: gained, hitPoints: change.hpCurrent as number });
+    }
     if (!halfOnMiss || result.outcome !== 'miss' || target.copyOf !== null) continue;
     const grazed = await graze(now, spell, damageTypeId, target);
     if (!grazed.ok) return grazed;
@@ -115,7 +128,12 @@ async function shoot(
   }
   return {
     ok: true,
-    done: { tokens: blows.tokens(), sheets: blows.sheets(), events, told: { attacks } },
+    done: {
+      tokens: blows.tokens(),
+      sheets: blows.sheets(),
+      events,
+      told: { attacks, ...(heals.length > 0 && { heals }) },
+    },
   };
 }
 
@@ -260,8 +278,15 @@ async function pelt(
   return { ok: true, done: { tokens, sheets, events, told: { saves } } };
 }
 
+const isReadied = ({ effect, repeats }: DirectSpell): boolean =>
+  // Stryker disable next-line ConditionalExpression: equivalent, no other kind has it
+  effect.kind === 'attack' && effect.readies === true && !repeats;
+
 async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Promise<DoneReply> {
   const { effect } = spell;
+  if (isReadied(spell)) {
+    return { ok: true, done: { tokens: [], sheets: [], events: [], told: {} } };
+  }
   if (effect.kind === 'aura') return surround(ctx, spell, effect);
   if (effect.kind === 'save') return burst(ctx, spell, effect, act);
   const heals = effect.kind === 'heal';
@@ -299,8 +324,8 @@ export async function planCast(
   // The action a surge gives back may not be for magic.
   if (economy === 'action' && row.surged) return refused('nothing_left');
   if (act.targetIds.length > spell.targets) return refused('invalid_request');
-  const falls = 'area' in effect || effect.kind === 'aura';
-  if (!falls && act.targetIds.length === 0) return refused('invalid_request');
+  const needsNobody = 'area' in effect || effect.kind === 'aura' || isReadied(spell);
+  if (!needsNobody && act.targetIds.length === 0) return refused('invalid_request');
 
   const resolved = await resolve(ctx, spell, act);
   if (!resolved.ok) return resolved;
@@ -316,6 +341,7 @@ export async function planCast(
         ...(line && { level: line.amount }),
         ...told,
         ...(lasting && { lasts: true as const }),
+        ...(effect.again && { again: effect.again }),
       },
     },
   };

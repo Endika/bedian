@@ -104,7 +104,12 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     store: combatBoards,
     combats,
     fighters,
-    casters: createCasters({ sheets: awards, profiles: deps.profiles, readSpell: directSpell }),
+    casters: createCasters({
+      sheets: awards,
+      profiles: deps.profiles,
+      concentrations,
+      readSpell: directSpell,
+    }),
     seats: createServerCastSeats(admin),
     conditions: createServerConditions(deps.profiles),
     roller: combatRoller,

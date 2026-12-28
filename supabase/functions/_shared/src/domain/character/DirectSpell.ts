@@ -21,6 +21,8 @@ export interface DirectSpell extends SpellPower {
   readonly spares?: number;
   /** What its caster recovers when it heals another. */
   readonly healsCaster?: number;
+  /** It was kept up already: it takes no slot and is not cast anew. */
+  readonly repeats?: boolean;
   /** Not for a cantrip. */
   readonly line?: AwardLine;
   /** Kept up from now on, instead of the one before. */
