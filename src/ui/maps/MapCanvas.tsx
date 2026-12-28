@@ -55,6 +55,8 @@ export type MapCanvasProps = {
   describedBy: string;
   /** Keep the same object while it does not change. */
   fog?: FogShade | null;
+  /** Off for players, who are not shown the marks of the hidden lights. */
+  whole?: boolean;
   /** One finger or the mouse drags, two zoom, arrows pan; without it the canvas is the editor and draws. */
   viewOnly?: boolean;
   /** Only on a view-only canvas. */
@@ -90,6 +92,7 @@ export function MapCanvas(props: MapCanvasProps) {
     label,
     describedBy,
     fog,
+    whole = true,
     viewOnly,
     tool = 'select',
     held = null,
@@ -112,6 +115,7 @@ export function MapCanvas(props: MapCanvasProps) {
     background,
     portraits,
     view,
+    whole,
     fog,
     tool,
     held,

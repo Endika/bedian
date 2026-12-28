@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { placeLight } from '../../../src/application/board/editor/commands/lights';
+import { placeLight, updateLight } from '../../../src/application/board/editor/commands/lights';
 import { paintEdge, paintTerrain } from '../../../src/application/board/editor/commands/paint';
 import { placeToken } from '../../../src/application/board/editor/commands/tokens';
 import { flicker, seedOf } from '../../../src/application/board/flicker';
@@ -38,6 +38,7 @@ const input = (over: Partial<RenderInput> = {}): RenderInput => ({
   ambienceTime: 0,
   overlay: { selection: null, cursor: null, tool: 'select', hover: null, run: [], zone: null },
   background: null,
+  whole: true,
   ...over,
 });
 
@@ -496,6 +497,29 @@ describe('the fog', () => {
     expect(squares).toHaveLength(27);
     expect(squares[0]?.args).toEqual([0, 0, 32, 32]);
     expect(squares[0]?.fillStyle).toBe('fog');
+  });
+
+  test('shows the mark of a hidden light, faint, to who sees the whole and not to the players, and its glow to all', () => {
+    const lit = placeLight(map, {
+      id: 'l',
+      x: 2,
+      y: 1,
+      brightFeet: 10,
+      dimFeet: 5,
+      color: '#ffb347',
+      flicker: 'torch',
+    });
+    const drawn = (hidden: boolean, whole: boolean) => {
+      const { made, renderer } = setup();
+      const ctx = recordingContext();
+      renderer.render(ctx, input({ map: updateLight(lit, 'l', { hidden }), whole }));
+      const marks = named(ctx.calls, 'fill').filter(({ fillStyle }) => fillStyle === 'tokenBody');
+      const glows = made.flatMap(({ calls }) => named(calls, 'createRadialGradient'));
+      return { marks: marks.map(({ alpha }) => alpha), glows: glows.length };
+    };
+    expect(drawn(false, false)).toStrictEqual({ marks: [1], glows: 1 });
+    expect(drawn(true, true)).toStrictEqual({ marks: [0.35], glows: 1 });
+    expect(drawn(true, false)).toStrictEqual({ marks: [], glows: 1 });
   });
 
   test('lets the mark of a light through only on a clear cell, while every glow goes under it', () => {

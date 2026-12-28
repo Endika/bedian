@@ -158,6 +158,8 @@ export type Light = {
   color: string;
   flicker: FlickerKind;
   tokenId: string | null;
+  /** It lights the same, but the players do not see where from. */
+  hidden?: boolean;
 };
 
 export const SIZE_CATEGORIES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const;

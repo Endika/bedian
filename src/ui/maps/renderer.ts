@@ -42,12 +42,15 @@ export type RenderInput = {
   /** The softened fog is cached by this object: keep it the same while unchanged. */
   fog?: FogShade | null | undefined;
   portraits?: Portraits | undefined;
+  /** Off for players, who are not shown the marks of the hidden lights. */
+  whole: boolean;
 };
 
-/** A light's mark goes over the fog only on a clear cell. */
-function markedLights(map: GridMap, fog: FogShade | null | undefined): GridMap {
-  if (!fog) return map;
-  return { ...map, lights: map.lights.filter((light) => isClearCell(fog, lightCell(map, light))) };
+/** A light's mark goes over the fog only on a clear cell, and a hidden one only for who sees the whole. */
+function markedLights(map: GridMap, { fog, whole }: RenderInput): GridMap {
+  const marked = (light: Light) =>
+    (whole || !light.hidden) && (!fog || isClearCell(fog, lightCell(map, light)));
+  return { ...map, lights: map.lights.filter(marked) };
 }
 
 /** For tests and benchmarks. */
@@ -253,7 +256,7 @@ export function createRenderer(make: MakeSurface): Renderer {
       ctx.translate(view.x, view.y);
       ctx.lineCap = 'round';
       drawLightRings(ctx, map, frame, palette, input.overlay.selection);
-      drawLightGlyphs(ctx, markedLights(map, input.fog), frame, palette, edgeFocus);
+      drawLightGlyphs(ctx, markedLights(map, input), frame, palette, edgeFocus);
       drawTokens(
         ctx,
         map,

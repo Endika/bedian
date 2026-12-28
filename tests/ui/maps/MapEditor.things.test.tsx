@@ -313,6 +313,10 @@ describe('lights', () => {
     });
     fireEvent.click(within(inspector()).getByRole('button', { name: 'Vela 1,5/1,5 m' }));
     expect(stored().lights[0]).toMatchObject({ brightFeet: 5, dimFeet: 5, flicker: 'torch' });
+    fireEvent.click(field('Ocultar el dibujo de la luz'));
+    expect(stored().lights[0]).toMatchObject({ hidden: true });
+    fireEvent.click(field('Ocultar el dibujo de la luz'));
+    expect(stored().lights[0]).toMatchObject({ hidden: false });
     fireEvent.change(field('Luz brillante (metros)'), { target: { value: '-1.5' } });
     expect(screen.getByText('Un múltiplo de 1,5 m de 0 a 300 m.')).toBeTruthy();
     fireEvent.change(field('Luz brillante (metros)'), { target: { value: '2' } });
