@@ -46,7 +46,7 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
   {
     name: 'force_save',
     description:
-      'Make creatures roll a saving throw against an effect of a creature of the turn: the damage is rolled once, each target rolls its own save, and a failure takes all of it (or the condition). Name the effect with "entry" (an action of its stat block), or give "abilityId" and "dc", and optionally "damage" with "damageType", "halfOnSuccess" and "conditionId". The targets are always the ones in "targetIds". To have the board draw where an effect of an area reaches, also give "areaShape", "areaX", "areaY" and "areaFeet" (a cone and a line, also "aimX" and "aimY", the cell they run towards), which only draws it.',
+      'Make creatures roll a saving throw against an effect of a creature of the turn: the damage is rolled once, each target rolls its own save, and a failure takes all of it (or the condition). Name the effect with "entry" (an action of its stat block), or give "abilityId" and "dc", and optionally "damage" with "damageType", "halfOnSuccess" and "conditionId". The targets are the ones in "targetIds", except whoever a wall or a closed door shelters from where the effect starts, who takes nothing. For an effect of an area always give "areaShape", "areaX", "areaY" and "areaFeet" (a cone and a line, also "aimX" and "aimY", the cell they run towards): the board draws it, and it starts there.',
     args: {
       tokenId: id('The creature that causes the effect, which must be of the turn'),
       targetIds: ids('Who rolls', MAX_TARGETS),

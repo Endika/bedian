@@ -29,6 +29,8 @@ export type ActReply =
       replayed?: true;
       attack?: AttackResult;
       saves?: SaveResult[];
+      /** Named, but behind a wall. */
+      sheltered?: string[];
       cast?: CastResult;
     }
   | { ok: false; error: ActError };
@@ -51,7 +53,12 @@ export type ActSeat =
   | { role: 'gm'; actor: EventActor }
   | { role: 'player'; actor: EventActor; controls(member: Member): boolean };
 
-type Planned = { attack?: AttackResult; saves?: SaveResult[]; cast?: CastResult };
+type Planned = {
+  attack?: AttackResult;
+  saves?: SaveResult[];
+  sheltered?: string[];
+  cast?: CastResult;
+};
 
 async function planOf(context: CastContext, act: Act): Promise<PlanReply<Planned>> {
   if (act.kind === 'cast') return planCast(context, act);

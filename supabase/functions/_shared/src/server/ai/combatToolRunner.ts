@@ -99,7 +99,7 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
   out_of_range:
     'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again',
   no_line_of_sight:
-    'a wall or a closed door is between them: send together move_token next to the target and the attack again, or strike at somebody it sees',
+    'a wall or a closed door is between them, and it shelters from an area too: send together move_token next to the target and the attack again, or strike at somebody it sees',
   nobody_there:
     'nobody who can be hurt is where the area falls: aim it at another cell or creature',
   at_full_health: 'whom it heals lacks no hit points: narrate that there is no need',
@@ -136,7 +136,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
   if (!reply.ok) {
     return fail(call, reply.error, {}, WHY_REFUSED[reply.error]);
   }
-  const { ok: _ok, attack, saves, cast, ...turn } = reply;
+  const { ok: _ok, attack, saves, sheltered, cast, ...turn } = reply;
   const critical = attack?.outcome === 'crit' && attack.fell === undefined;
   return succeed(
     call,
@@ -145,6 +145,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
       ...attack,
       ...standing(attack),
       saves: JSON.stringify(saves?.map((save) => ({ ...save, ...standing(save) }))),
+      ...(sheltered && { shelteredByAWall: JSON.stringify(sheltered) }),
       cast: JSON.stringify(cast),
       note: turn.replayed ? REPLAYED_NOTE : critical ? CRITICAL_NOTE : cast && CAST_NOTE,
     }),
