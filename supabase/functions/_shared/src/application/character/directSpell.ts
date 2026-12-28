@@ -125,7 +125,7 @@ export function directSpell(
   const plain: DirectSpell = {
     id: spellId,
     name,
-    economy: repeats ? again : economyOf(castingTime),
+    economy: repeats ? again : ray?.hurled ? 'action' : economyOf(castingTime),
     ...(repeats && { repeats, concentrates: { spellId, level: keptAt } }),
     effect,
     ...power,

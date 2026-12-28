@@ -33,6 +33,11 @@ describe('the power of a spell', () => {
     expect(spellPower(spell(1), darts, at(5, 3))).toStrictEqual({ dice: '1d4+1', targets: 5 });
   });
 
+  test('what rolls nothing says how much', () => {
+    const heal = { dice: { count: 70, die: 1, more: 10 }, fixed: true };
+    expect(spellPower(spell(6), heal, at(11, 8))).toStrictEqual({ dice: '90', targets: 1 });
+  });
+
   test('what it does later grows on its own', () => {
     const arrow = {
       dice: { count: 4, die: 4, more: 1 },

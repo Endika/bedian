@@ -302,6 +302,17 @@ const SPELLS = [
     },
     { economy: 'bonus', later: '1d6' },
   ),
+  spell(
+    'heal',
+    {
+      kind: 'heal',
+      rangeFeet: 60,
+      dice: { count: 70, die: 1 },
+      fixed: true,
+      cures: ['blinded', 'poisoned'],
+    },
+    { dice: '9' },
+  ),
   spell('drain', touch({ drains: true })),
   spell('blade', touch({ readies: true, again: 'action' }), {
     ...slotted('blade', 2),
@@ -786,6 +797,50 @@ describe('a spell that heals', () => {
     w.roll(1);
     ok(await w.cast('healing-word', [BRAN]));
     expect(w.hp(BRAN)).toBe(2);
+  });
+
+  test('writes no conditions when it ends none', async () => {
+    const w = await casting();
+    const written: unknown[] = [];
+    const { apply } = w.combats;
+    w.combats.apply = async (input) => {
+      written.push(...input.tokens);
+      return apply(input);
+    };
+    w.token(BRAN).hpCurrent = 2;
+    w.roll(1);
+    ok(await w.cast('healing-word', [BRAN]));
+    expect(written).toStrictEqual([{ id: BRAN, hpCurrent: 6 }]);
+  });
+
+  test('may give a number, and end what ails', async () => {
+    const w = await casting();
+    Object.assign(w.token(BRAN), { hpCurrent: 2, conditions: ['prone', 'poisoned', 'blinded'] });
+    expect(await w.cast('heal', [BRAN])).toMatchObject({
+      cast: { heals: [{ tokenId: BRAN, amount: 9, hitPoints: 11 }] },
+    });
+    expect(w.specs()).toStrictEqual([]);
+    expect(w.token(BRAN)).toMatchObject({ hpCurrent: 11, conditions: ['prone'] });
+    const told = w.lines().map(bodyOf);
+    for (const condition_id of ['poisoned', 'blinded']) {
+      expect(told).toContainEqual(expect.objectContaining({ what: 'condition_off', condition_id }));
+    }
+  });
+
+  test('may be cast to end what ails who lacks nothing else', async () => {
+    const w = await casting();
+    Object.assign(w.token(BRAN), { conditions: ['poisoned'] });
+    ok(await w.cast('heal', [BRAN]));
+    expect(w.token(BRAN).conditions).toStrictEqual([]);
+    expect(amounts(w.lines(), 'heal')).toStrictEqual([]);
+    expect(await (await casting()).cast('heal', [BRAN])).toStrictEqual(refused('at_full_health'));
+  });
+
+  test('wakes who was dying, and ends what else ails', async () => {
+    const w = await casting();
+    Object.assign(w.token(BRAN), { hpCurrent: 0, conditions: ['unconscious', 'poisoned'] });
+    ok(await w.cast('heal', [BRAN]));
+    expect(w.token(BRAN)).toMatchObject({ hpCurrent: 9, conditions: [] });
   });
 
   test('is not wasted on who lacks nothing, nor cast on the dead, a copy or what has no hit points', async () => {

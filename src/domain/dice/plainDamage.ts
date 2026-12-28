@@ -28,8 +28,8 @@ export function isPlainDamage(text: string): boolean {
   }
 }
 
-/** The most that some dice can roll: `5d8` gives `40`. */
+/** The most that some dice can roll: `5d8` gives `40`, and a number itself. */
 export const mostOf = (dice: string): string => {
-  const [count, die] = dice.split('d');
+  const [count, die = 1] = dice.split('d');
   return String(Number(count) * Number(die));
 };

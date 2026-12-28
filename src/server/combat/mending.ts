@@ -4,6 +4,7 @@ import { SORCERY_POINTS } from '../../domain/character/spellSlots';
 import { isFixedDamage, plusDamage } from '../../domain/dice/plainDamage';
 import type { AwardLine } from '../../domain/gamelog/award';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
+import type { SpellEffect } from '../../domain/rules/RuleProfile';
 import type { EventActor } from '../gamelog/ports';
 import { effectLines, groupSees } from './combatLog';
 import type { CombatRollFailure, RollDice } from './combatRoller';
@@ -75,16 +76,19 @@ export const slotSpent = (
 /** Rolled once for all, and once for each. */
 export async function mend(
   ctx: MendContext,
-  { name, dice, modifier, healsCaster = 0 }: DirectSpell,
+  { name, dice, modifier, healsCaster = 0, effect: known }: DirectSpell,
   targets: readonly BoardToken[],
   caster: BoardToken,
 ): Promise<
   { ok: true; done: Mended } | { ok: false; error: 'at_full_health' | CombatRollFailure }
 > {
-  if (targets.every(({ hpCurrent, hpMax }) => hpCurrent === hpMax)) {
+  // Stryker disable next-line ArrayDeclaration: equivalent, no condition has that id
+  const { fixed, cures = [] } = known as Extract<SpellEffect, { kind: 'heal' }>;
+  const ailsOf = ({ conditions }: BoardToken) => conditions.filter((id) => cures.includes(id));
+  if (targets.every((one) => one.hpCurrent === one.hpMax && ailsOf(one).length === 0)) {
     return { ok: false, error: 'at_full_health' };
   }
-  const spec = plusDamage(dice, modifier);
+  const spec = plusDamage(dice, fixed ? 0 : modifier);
   let total = Number(spec);
   if (!isFixedDamage(spec)) {
     const rolled = await ctx.roll({
@@ -98,18 +102,29 @@ export async function mend(
   const events: CombatEvent[] = [];
   const mended = new Map<string, { change: TokenChange; sheet: SheetChange | null }>();
   const heals: SpellHeal[] = [];
-  const heal = async (target: BoardToken, by: number) => {
+  const heal = async (target: BoardToken, by: number, ails: readonly string[]) => {
     const before = mended.get(target.id)?.change;
     const now = { ...target, hpCurrent: before?.hpCurrent ?? target.hpCurrent };
     const { change, sheet, gained } = healed(ctx.policy, now, Math.max(0, by));
-    if (gained <= 0) return;
-    const effect = { what: 'heal', amount: gained } as const;
-    events.push(...(await effectLines(ctx.actor, effect, target, caster, ctx.nextId)));
-    mended.set(target.id, { change: { ...before, ...change }, sheet });
+    if (gained <= 0 && ails.length === 0) return;
+    const ended = ails.map((conditionId) => ({ what: 'condition_off', conditionId }) as const);
+    const effects = [...(gained > 0 ? [{ what: 'heal', amount: gained } as const] : []), ...ended];
+    for (const effect of effects) {
+      events.push(...(await effectLines(ctx.actor, effect, target, caster, ctx.nextId)));
+    }
+    const left = change.conditions ?? target.conditions;
+    mended.set(target.id, {
+      change: {
+        ...before,
+        ...change,
+        ...(ails.length > 0 && { conditions: left.filter((id) => !ails.includes(id)) }),
+      },
+      sheet,
+    });
     heals.push({ tokenId: target.id, amount: gained, hitPoints: change.hpCurrent as number });
   };
-  for (const target of new Set(targets)) await heal(target, total);
-  if (heals.some(({ tokenId }) => tokenId !== caster.id)) await heal(caster, healsCaster);
+  for (const target of new Set(targets)) await heal(target, total, ailsOf(target));
+  if (heals.some(({ tokenId }) => tokenId !== caster.id)) await heal(caster, healsCaster, []);
   const done = [...mended.values()];
   return {
     ok: true,

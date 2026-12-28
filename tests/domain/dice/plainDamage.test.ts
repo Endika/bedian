@@ -42,4 +42,5 @@ test('a damage with points added is the same dice with a bigger constant', () =>
 test('the most of some dice is all of them at their highest', () => {
   expect(mostOf('5d8')).toBe('40');
   expect(mostOf('12d4')).toBe('48');
+  expect(mostOf('70')).toBe('70');
 });

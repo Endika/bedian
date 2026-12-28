@@ -30,6 +30,12 @@ describe('what the server rolls for a spell is what its text says', () => {
   it(
     'its range and its area',
     everySpell((spell, effect) => {
+      const hurled = effect.kind === 'attack' && effect.hurled === true;
+      expect(/arrojar la llama a una criatura/.test(spell.description), spell.id).toBe(hurled);
+      if (hurled) {
+        expect(spell.description).toContain(`a ${metres(effect.rangeFeet)} o menos de ti`);
+        return;
+      }
       expect(rangeOf(effect), spell.id).toBe(spell.range);
       const { area, nearFeet } = effect as Partial<Extract<SpellEffect, { kind: 'save' }>>;
       if (nearFeet) {
@@ -77,7 +83,9 @@ describe('what the server rolls for a spell is what its text says', () => {
       const said = adds
         ? `daño de ${damageTypes[effect.damageTypeId as keyof typeof damageTypes].name} igual a ${textOf(effect.dice)} más tu modificador por aptitud mágica`
         : effect.kind === 'heal'
-          ? `${textOf(effect.dice)} más tu modificador por aptitud mágica`
+          ? effect.fixed
+            ? `recupere ${effect.dice.count} puntos de golpe`
+            : `${textOf(effect.dice)} más tu modificador por aptitud mágica`
           : choice
             ? `${textOf(effect.dice)} de daño del tipo (elegido|que elijas)`
             : `${harm(effect.dice, effect.damageTypeId)}${also ? ` y ${harm(also.dice, also.damageTypeId)}` : ''}`;
@@ -117,10 +125,12 @@ describe('what the server rolls for a spell is what its text says', () => {
       );
       const drains = effect.kind === 'attack' && effect.drains === true;
       expect(/recuperarás .* igual a la mitad del daño/.test(description), id).toBe(drains);
-      expect(/recupera/.test(description) && !/no podrá recuperar/.test(description), id).toBe(
+      expect(/recuper[ae]/.test(description) && !/no podrá recuperar/.test(description), id).toBe(
         effect.kind === 'heal' || drains,
       );
-      const save = /tirada de salvación de (\p{L}+)/u.exec(description)?.[1];
+      // Whether who holds hot metal lets go of it is left to the game master.
+      const save =
+        id === 'heat-metal' ? undefined : /tirada de salvación de (\p{L}+)/u.exec(description)?.[1];
       const ability = profile.abilities.find(
         ({ id: one }) =>
           one ===
@@ -145,7 +155,7 @@ describe('what the server rolls for a spell is what its text says', () => {
     'what its caster may do again while it keeps it up',
     everySpell(({ id, description, castingTime }, effect) => {
       const again =
-        /(acción adicional|acción de magia)[^.]*(maldecir a una nueva|transferir la marca|repetir el ataque|invocar otro|nueva línea|mover (?:el (?:cilindro|rayo)|la esfera))|otra vez como (acción de magia)|Como (acción de magia), puedes hacer un ataque/.exec(
+        /(acción adicional|acción de magia)[^.]*(maldecir a una nueva|transferir la marca|repetir el ataque|invocar otro|nueva línea|volver a causar|mover (?:el (?:cilindro|rayo)|la esfera))|otra vez como (acción de magia)|Como (acción de magia), puedes hacer un ataque/.exec(
           description,
         );
       const takes = again?.[1] ?? again?.[3] ?? again?.[4];
@@ -172,6 +182,17 @@ describe('what the server rolls for a spell is what its text says', () => {
   );
 
   it(
+    'what else it ends',
+    everySpell(({ id, description }, effect) => {
+      const said = /elimina los estados de ([^.]*) del objetivo/.exec(description)?.[1];
+      const names = (effect.kind === 'heal' ? effect.cures : undefined)?.map((one) =>
+        profile.conditions.find((condition) => condition.id === one)?.name.toLowerCase(),
+      );
+      expect(names, id).toEqual(said?.split(/, | y /));
+    }),
+  );
+
+  it(
     'how it grows',
     everySpell((spell, effect) => {
       const { count, die, more } =
@@ -183,8 +204,9 @@ describe('what the server rolls for a spell is what its text says', () => {
         later && /Todo el daño|tanto el inicial como el posterior/.test(text) ? more : undefined,
       );
       expect(also?.dice.more, spell.id).toBe(/aumentan en/.test(text) ? more : undefined);
-      expect(/aumentan? en (\d+d\d+)/.exec(text)?.[1], spell.id).toBe(
-        more === undefined ? undefined : `${more}d${die}`,
+      const fixed = effect.kind === 'heal' && effect.fixed === true;
+      expect(/aumentan? en (\d+d\d+|\d+ por)/.exec(text)?.[1], spell.id).toBe(
+        fixed ? `${more} por` : more === undefined ? undefined : `${more}d${die}`,
       );
       expect(/dos rayos a nivel 5|(rayo|dardo|relámpago) adicional/.test(text), spell.id).toBe(
         effect.targets?.more === 1,

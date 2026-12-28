@@ -20,6 +20,7 @@ export function spellPower(
   { level }: Pick<Spell, 'level'>,
   effect: Pick<SpellEffect, 'dice' | 'targets' | 'later'> & {
     readonly also?: { readonly dice: SpellDice };
+    readonly fixed?: boolean;
   },
   { characterLevel, slotLevel }: { readonly characterLevel: number; readonly slotLevel: number },
 ): SpellPower {
@@ -27,9 +28,9 @@ export function spellPower(
     level === 0
       ? CANTRIP_LEVELS.filter((from) => from <= characterLevel).length
       : slotLevel - level;
-  const { dice, targets = { count: 1 }, also, later } = effect;
+  const { dice, targets = { count: 1 }, also, later, fixed } = effect;
   return {
-    dice: rolled(dice, steps),
+    dice: fixed ? String(dice.count + (dice.more as number) * steps) : rolled(dice, steps),
     targets: targets.count + (targets.more ?? 0) * steps,
     ...(also && { also: rolled(also.dice, steps) }),
     ...(later && { later: rolled(later.dice, steps) }),
