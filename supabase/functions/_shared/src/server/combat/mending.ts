@@ -1,0 +1,71 @@
+// Generated from src/server/combat/mending.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
+import { plusDamage } from '../../domain/dice/plainDamage.ts';
+import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { EventActor } from '../gamelog/ports.ts';
+import { effectLines, groupSees } from './combatLog.ts';
+import type { CombatRollFailure, RollDice } from './combatRoller.ts';
+import { healed } from './healing.ts';
+import type { CombatEvent, SheetChange, TokenChange } from './ports.ts';
+
+type MendContext = {
+  actor: EventActor;
+  policy: CombatPolicy;
+  roll: RollDice;
+  nextId(): Promise<string>;
+};
+
+export type SpellHeal = { tokenId: string; amount: number; hitPoints: number };
+
+export type Mended = {
+  tokens: TokenChange[];
+  sheets: SheetChange[];
+  events: CombatEvent[];
+  told: { heals: SpellHeal[] };
+};
+
+export const castLines = (
+  actor: EventActor,
+  { label }: BoardToken,
+  { line }: DirectSpell,
+): CombatEvent[] =>
+  line ? [{ actor, kind: 'award', visibility: 'all', body: { who: [label], ...line } }] : [];
+
+export const slotSpent = (characterId: string, { slot }: DirectSpell): SheetChange[] =>
+  slot ? [{ characterId, slot }] : [];
+
+/** Rolled once for all, and once for each. */
+export async function mend(
+  ctx: MendContext,
+  { name, dice, modifier }: DirectSpell,
+  targets: readonly BoardToken[],
+  caster: BoardToken,
+): Promise<
+  { ok: true; done: Mended } | { ok: false; error: 'at_full_health' | CombatRollFailure }
+> {
+  if (targets.every(({ hpCurrent, hpMax }) => hpCurrent === hpMax)) {
+    return { ok: false, error: 'at_full_health' };
+  }
+  const rolled = await ctx.roll({
+    spec: plusDamage(dice, modifier),
+    purpose: name,
+    visibility: groupSees([caster]) ? 'public' : 'gm',
+  });
+  if (!rolled.ok) return rolled;
+  const done: Mended = { tokens: [], sheets: [], events: [], told: { heals: [] } };
+  for (const target of new Set(targets)) {
+    const { change, sheet, gained } = healed(ctx.policy, target, Math.max(0, rolled.roll.total));
+    if (gained <= 0) continue;
+    const effect = { what: 'heal', amount: gained } as const;
+    done.events.push(...(await effectLines(ctx.actor, effect, target, caster, ctx.nextId)));
+    done.tokens.push(change);
+    if (sheet) done.sheets.push(sheet);
+    done.told.heals.push({
+      tokenId: target.id,
+      amount: gained,
+      hitPoints: change.hpCurrent as number,
+    });
+  }
+  return { ok: true, done };
+}

@@ -7,13 +7,15 @@ import type { LoadedBoard } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import { isSlug } from './actBody';
 import type { Plan } from './actContext';
+import { canHeal } from './castTargets';
 import { checkLines, effectLines, fallLines, groupSees } from './combatLog';
 import type { CombatRollFailure, RollDice } from './combatRoller';
 import { hurt } from './damage';
 import { healed } from './healing';
-import type { Fighter, Fighters } from './ports';
+import { castLines, mend, slotSpent } from './mending';
+import type { CastError, Casters, Fighter, Fighters } from './ports';
 import { resolveSaves, type SaveResult } from './saveResolution';
-import { isDying } from './standing';
+import { isDying, isUp } from './standing';
 
 export type EffectRequest =
   | { kind: 'damage'; tokenId: string; amount: number; damageTypeId: string | null }
@@ -21,7 +23,15 @@ export type EffectRequest =
   | { kind: 'condition'; tokenId: string; conditionId: string; on: boolean }
   | { kind: 'stabilize'; tokenId: string }
   | { kind: 'check'; tokenId: string; dice: string; reason: string; secret: boolean }
-  | ({ kind: 'save'; tokenId: string } & SaveEffect);
+  | ({ kind: 'save'; tokenId: string } & SaveEffect)
+  /** Only one that heals: nobody is harmed with no combat on. */
+  | {
+      kind: 'cast';
+      tokenId: string;
+      spellId: string;
+      level?: number;
+      targetIds: readonly string[];
+    };
 
 /** Nobody causes it. */
 export type SaveEffect = {
@@ -47,6 +57,10 @@ export type EffectError =
   | 'invalid_damage_type'
   | 'dice_too_long'
   | 'invalid_save'
+  | 'target_not_found'
+  | 'cannot_act'
+  | 'invalid_request'
+  | CastError
   | CombatRollFailure;
 
 export type EffectResult = Readonly<Record<string, string | number | boolean | null>>;
@@ -59,6 +73,7 @@ export type EffectContext = {
   policy: CombatPolicy;
   board: LoadedBoard;
   fighters: Fighters;
+  casters: Casters;
   /** In the order they are kept; null for a profile with none. */
   conditions: readonly string[] | null;
   roll: RollDice;
@@ -230,6 +245,36 @@ async function save(
   });
 }
 
+/** Out of a combat whoever heals walks up to whom it heals. */
+async function castHealing(
+  ctx: EffectContext,
+  caster: BoardToken,
+  { spellId, level, targetIds }: Extract<EffectRequest, { kind: 'cast' }>,
+): Promise<EffectPlanReply> {
+  const { characterId } = caster;
+  const { campaignId, tokens } = ctx.board;
+  if (characterId === null) return refuse('spell_not_ready');
+  if (!isUp(caster)) return refuse('cannot_act');
+  const read = await ctx.casters.ready(campaignId, characterId, { spellId, level });
+  if (!read.ok) return refuse(read.error);
+  const { spell } = read;
+  if (spell.effect.kind !== 'heal' || targetIds.length === 0 || targetIds.length > spell.targets) {
+    return refuse('invalid_request');
+  }
+  const targets = tokens.filter(({ id }) => targetIds.includes(id));
+  if (targets.length < new Set(targetIds).size) return refuse('target_not_found');
+  if (!targets.every(canHeal)) return refuse('invalid_target');
+  const mended = await mend(ctx, spell, targets, caster);
+  if (!mended.ok) return refuse(mended.error);
+  const { told, events, sheets, ...written } = mended.done;
+  return done({
+    ...written,
+    sheets: [...sheets, ...slotSpent(characterId, spell)],
+    events: [...castLines(ctx.actor, caster, spell), ...events],
+    result: { cast: JSON.stringify({ spellId, ...told }) },
+  });
+}
+
 /** Amounts are final: defences are not applied again. */
 export async function planEffect(
   ctx: EffectContext,
@@ -254,5 +299,7 @@ export async function planEffect(
       return check(ctx, token, request);
     case 'save':
       return save(ctx, token, request);
+    case 'cast':
+      return castHealing(ctx, token, request);
   }
 }

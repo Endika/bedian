@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import type { EffectRequest } from '../../../src/server/combat/effectPlan';
 import type { CombatEvent } from '../../../src/server/combat/ports';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
@@ -180,6 +181,103 @@ describe('healing', () => {
     const reply = await w.ai.effect(CAMPAIGN, EFFECT, { kind: 'heal', tokenId: GOB1, amount: 2 });
     expect(reply).toStrictEqual({ ok: true, result: { hitPoints: 2 } });
     expect(w.token(GOB1).deathSaves).toStrictEqual({ successes: 0, failures: 0, stable: false });
+  });
+});
+
+describe('a spell that heals, with no combat on', () => {
+  const word: DirectSpell = {
+    id: 'mass-healing-word',
+    name: 'Palabra de curación en masa',
+    economy: 'bonus',
+    effect: { kind: 'heal', rangeFeet: 60, dice: { count: 2, die: 4 } },
+    dice: '2d4',
+    targets: 3,
+    attackBonus: 6,
+    saveDc: 14,
+    modifier: 3,
+    line: { of: 'spell', what: 'Palabra de curación en masa', amount: 3 },
+    slot: { key: '3', was: 1 },
+  };
+  const casting = () => {
+    const w = world();
+    w.spells.known.set(word.id, word);
+    Object.assign(w.token(BRAN), { hpCurrent: 2, x: 7, y: 7 });
+    const cast = (targetIds: string[], over: object = {}) =>
+      w.ai.effect(CAMPAIGN, EFFECT, {
+        kind: 'cast',
+        tokenId: ARIA,
+        spellId: word.id,
+        targetIds,
+        ...over,
+      });
+    return { ...w, cast };
+  };
+  const no = (error: string) => ({ ok: false, error });
+
+  test('is rolled with the numbers of its caster and spends its slot in the same step', async () => {
+    const w = casting();
+    w.token(ARIA).hpCurrent = 9;
+    w.dice.naturals.push(5);
+    const written = spy(w);
+    const reply = await w.cast([BRAN, ARIA, BRAN], { level: 3 });
+    expect(reply).toStrictEqual({
+      ok: true,
+      result: {
+        cast: JSON.stringify({
+          spellId: word.id,
+          heals: [
+            { tokenId: ARIA, amount: 1, hitPoints: 10 },
+            { tokenId: BRAN, amount: 8, hitPoints: 10 },
+          ],
+        }),
+      },
+    });
+    expect(w.dice.requests[0]).toMatchObject({ spec: '2d4+3', purpose: word.name });
+    expect(w.spells.asked).toStrictEqual([
+      { campaignId: CAMPAIGN, characterId: 'ch-aria', spellId: word.id, level: 3 },
+    ]);
+    expect(written).toMatchObject([
+      {
+        sheets: [
+          { characterId: 'ch-aria', current: 10 },
+          { characterId: 'ch-bran', current: 10 },
+          { characterId: 'ch-aria', slot: { key: '3', was: 1 } },
+        ],
+      },
+    ]);
+    expect(whats(w.combats.events)).toStrictEqual([word.name, 'heal', 'heal']);
+    expect(await w.cast([BRAN])).toStrictEqual({ ok: true, result: {}, replayed: true });
+  });
+
+  test('is for creatures that can be healed, no more than it reaches and each on the board', async () => {
+    const w = casting();
+    expect(await w.cast([])).toStrictEqual(no('invalid_request'));
+    expect(await w.cast([ARIA, BRAN, GOB1, GOB2])).toStrictEqual(no('invalid_request'));
+    expect(await w.cast([BRAN, KEY])).toStrictEqual(no('target_not_found'));
+    expect(await w.cast([ARIA])).toStrictEqual(no('at_full_health'));
+    w.token(GOB1).copyOf = GOB2;
+    expect(await w.cast([BRAN, GOB1])).toStrictEqual(no('invalid_target'));
+  });
+
+  test('is cast by a character on its feet that has it ready', async () => {
+    const w = casting();
+    expect(await w.cast([BRAN], { spellId: 'wish' })).toStrictEqual(no('spell_not_ready'));
+    expect(await w.cast([BRAN], { tokenId: GOB1 })).toStrictEqual(no('spell_not_ready'));
+    w.token(ARIA).hpCurrent = 0;
+    expect(await w.cast([BRAN])).toStrictEqual(no('cannot_act'));
+  });
+
+  test('harms nobody', async () => {
+    const w = casting();
+    const effect = {
+      kind: 'sure',
+      rangeFeet: 120,
+      dice: { count: 1, die: 4 },
+      damageTypeId: 'force',
+    } as const;
+    w.spells.known.set('magic-missile', { ...word, id: 'magic-missile', effect });
+    expect(await w.cast([GOB1], { spellId: 'magic-missile' })).toStrictEqual(no('invalid_request'));
+    expect(w.token(GOB1).hpCurrent).toBe(7);
   });
 });
 

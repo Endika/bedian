@@ -9,9 +9,9 @@ import type { Plan, PlanReply } from './actContext.ts';
 import { type AttackResult, planAttack } from './attackPlan.ts';
 import { createBlows } from './blows.ts';
 import { aimedAt, bestCaught, caughtIn, refused } from './castTargets.ts';
-import { areaLines, effectLines, groupSees } from './combatLog.ts';
+import { areaLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
-import { healed } from './healing.ts';
+import { castLines, mend, type SpellHeal, slotSpent } from './mending.ts';
 import type { Casters, CombatEvent, SheetChange, TokenChange } from './ports.ts';
 import type { SaveContext } from './savePlan.ts';
 import { resolveSaves, type Save, type SaveResult } from './saveResolution.ts';
@@ -25,7 +25,7 @@ export type CastResult = {
   /** One for each ray. */
   attacks?: (AttackResult & { targetId: string })[];
   saves?: SaveResult[];
-  heals?: { tokenId: string; amount: number; hitPoints: number }[];
+  heals?: SpellHeal[];
 };
 
 type Of<Kind extends SpellEffect['kind']> = Extract<SpellEffect, { kind: Kind }>;
@@ -167,37 +167,6 @@ async function pelt(
   return { ok: true, done: { tokens, sheets, events, told: { saves } } };
 }
 
-/** Rolled once for all, and once for each. */
-async function mend(
-  ctx: CastContext,
-  { name, dice, modifier }: DirectSpell,
-  targets: readonly BoardToken[],
-): Promise<DoneReply> {
-  const { token: caster } = ctx.member;
-  if (targets.every(({ hpCurrent, hpMax }) => hpCurrent === hpMax))
-    return refused('at_full_health');
-  const rolled = await ctx.roll({
-    spec: plusDamage(dice, modifier),
-    purpose: name,
-    visibility: groupSees([caster]) ? 'public' : 'gm',
-  });
-  if (!rolled.ok) return rolled;
-  const tokens: TokenChange[] = [];
-  const sheets: SheetChange[] = [];
-  const events: CombatEvent[] = [];
-  const heals: CastResult['heals'] = [];
-  for (const target of new Set(targets)) {
-    const { change, sheet, gained } = healed(ctx.policy, target, Math.max(0, rolled.roll.total));
-    if (gained <= 0) continue;
-    const effect = { what: 'heal', amount: gained } as const;
-    events.push(...(await effectLines(ctx.actor, effect, target, caster, ctx.nextId)));
-    tokens.push(change);
-    if (sheet) sheets.push(sheet);
-    heals.push({ tokenId: target.id, amount: gained, hitPoints: change.hpCurrent as number });
-  }
-  return { ok: true, done: { tokens, sheets, events, told: { heals } } };
-}
-
 async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Promise<DoneReply> {
   const { effect } = spell;
   if (effect.kind === 'save') return burst(ctx, spell, effect, act);
@@ -206,7 +175,9 @@ async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Prom
   if (!aimed.ok) return aimed;
   const { targets } = aimed;
   if (effect.kind === 'attack') return shoot(ctx, spell, effect, targets);
-  return effect.kind === 'sure' ? pelt(ctx, spell, effect, targets) : mend(ctx, spell, targets);
+  return effect.kind === 'sure'
+    ? pelt(ctx, spell, effect, targets)
+    : mend(ctx, spell, targets, ctx.member.token);
 }
 
 /** Spends the slot and the action only with what the spell does: refused, it costs nothing. */
@@ -222,7 +193,7 @@ export async function planCast(
   const read = await ctx.casters.ready(state.board.campaignId, characterId, { spellId, level });
   if (!read.ok) return read;
   const { spell } = read;
-  const { economy, effect, line, slot } = spell;
+  const { economy, effect, line } = spell;
 
   const allowance = policy.allowance(
     // Stryker disable next-line ObjectLiteral: equivalent, only whether it can act is read
@@ -237,17 +208,14 @@ export async function planCast(
   const falls = 'area' in effect;
   if (!falls && act.targetIds.length === 0) return refused('invalid_request');
 
-  const said: CombatEvent[] = line
-    ? [{ actor, kind: 'award', visibility: 'all', body: { who: [token.label], ...line } }]
-    : [];
   const resolved = await resolve(ctx, spell, act);
   if (!resolved.ok) return resolved;
   const { tokens, sheets, events, told } = resolved.done;
   const plan: Plan<{ cast: CastResult }> = {
     tokens: [...tokens],
-    sheets: [...sheets, ...(slot ? [{ characterId, slot }] : [])],
+    sheets: [...sheets, ...slotSpent(characterId, spell)],
     spent: [spentWhole(economy, token.id)],
-    events: [...said, ...events],
+    events: [...castLines(actor, token, spell), ...events],
     result: { cast: { spellId, ...(line && { level: line.amount }), ...told } },
   };
   return { ok: true, plan };
