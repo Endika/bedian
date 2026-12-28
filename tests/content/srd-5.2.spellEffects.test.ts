@@ -105,7 +105,7 @@ describe('what the server rolls for a spell is what its text says', () => {
     'what its caster may do again while it keeps it up',
     everySpell(({ id, description, castingTime }, effect) => {
       const again =
-        /(acción adicional|acción de magia)[^.]*(repetir el ataque|invocar otro|nueva línea|mover el (?:cilindro|rayo))|otra vez como (acción de magia)|Como (acción de magia), puedes hacer un ataque/.exec(
+        /(acción adicional|acción de magia)[^.]*(maldecir a una nueva|transferir la marca|repetir el ataque|invocar otro|nueva línea|mover el (?:cilindro|rayo))|otra vez como (acción de magia)|Como (acción de magia), puedes hacer un ataque/.exec(
           description,
         );
       const takes = again?.[1] ?? again?.[3] ?? again?.[4];

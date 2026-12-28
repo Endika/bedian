@@ -17,11 +17,16 @@ import {
   type ServerFightersApi,
 } from '../infrastructure/supabase/serverFighters';
 import {
+  createServerLastingEffects,
+  type ServerLastingApi,
+} from '../infrastructure/supabase/serverLastingEffects';
+import {
   createServerPartyVitals,
   type ServerVitalsApi,
 } from '../infrastructure/supabase/serverPartyVitals';
 import type { CompanionProfiles } from '../server/ai/companionDraftPorts';
 import { withSheetHitPoints } from '../server/board/sheetHitPoints';
+import { withCurses } from '../server/combat/curses';
 import { type CombatReader, createCombatReader } from '../server/combat/sceneReader';
 import { createViewHandler } from '../server/combat/viewHandler';
 import { combatFor, combatStatsFor, maxHitPointsFor } from './ruleProfiles';
@@ -31,6 +36,7 @@ export type CombatReadsApi = ServerBoardApi &
   ServerCombatApi &
   ServerFightersApi &
   ServerConcentrationApi &
+  ServerLastingApi &
   ServerVitalsApi;
 
 export function combatReads(admin: CombatReadsApi, profiles: CompanionProfiles) {
@@ -41,7 +47,10 @@ export function combatReads(admin: CombatReadsApi, profiles: CompanionProfiles) 
       createServerBoardStore(admin),
       createServerPartyVitals(admin, profiles, maxHitPointsFor),
     ),
-    fighters: createServerFighters(admin, profiles, combatStatsFor),
+    fighters: withCurses(
+      createServerFighters(admin, profiles, combatStatsFor),
+      createServerLastingEffects(admin),
+    ),
   };
 }
 

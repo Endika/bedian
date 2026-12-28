@@ -57,6 +57,10 @@ import {
   type ServerFightersApi,
 } from '../_shared/src/infrastructure/supabase/serverFighters.ts';
 import {
+  createServerLastingEffects,
+  type ServerLastingApi,
+} from '../_shared/src/infrastructure/supabase/serverLastingEffects.ts';
+import {
   createServerMapLibrary,
   type ServerMapApi,
 } from '../_shared/src/infrastructure/supabase/serverMapLibrary.ts';
@@ -120,6 +124,7 @@ import { createTrapFinisher } from '../_shared/src/server/board/trapFinish.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { createCombatTurns } from '../_shared/src/server/combat/boardTurns.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
+import { withCurses } from '../_shared/src/server/combat/curses.ts';
 import { createInCombat } from '../_shared/src/server/combat/inCombat.ts';
 import { createWalkReactions } from '../_shared/src/server/combat/opportunity.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
@@ -139,6 +144,7 @@ const admin = project.admin<
     ServerCombatApi &
     ServerFightersApi &
     ServerConcentrationApi &
+    ServerLastingApi &
     ServerRollsApi &
     ServerSearchApi &
     ServerTownsfolkApi &
@@ -169,8 +175,11 @@ const perceptionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdPerce
 const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
 
 const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-const fighters = createServerFighters(admin, profiles, (profileId) =>
-  profileId === 'srd-5.2' ? srdCombatStats : null,
+const fighters = withCurses(
+  createServerFighters(admin, profiles, (profileId) =>
+    profileId === 'srd-5.2' ? srdCombatStats : null,
+  ),
+  createServerLastingEffects(admin),
 );
 // What a walk provokes, and what a trap makes of it, is rolled as a fight is: by the owner of the campaign, silently, with keys that come from the move.
 const roller = createCombatRoller({

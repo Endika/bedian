@@ -1607,6 +1607,16 @@
       "concentration": true,
       "description": "Impones una maldición a una criatura que puedas ver dentro del alcance. Hasta que el conjuro termine, infliges 1d6 de daño necrótico adicional al objetivo siempre que le aciertes con una tirada de ataque. Además, elige una característica cuando lances el conjuro. El objetivo tendrá desventaja en las pruebas que haga con la característica elegida.\nSi los puntos de golpe del objetivo se reducen a 0 antes de que el conjuro termine, puedes usar una acción adicional en un turno posterior para maldecir a una nueva criatura.",
       "duration": "Concentración, hasta 1 hora",
+      "effect": {
+        "again": "bonus",
+        "damageTypeId": "necrotic",
+        "dice": {
+          "count": 1,
+          "die": 6
+        },
+        "kind": "curse",
+        "rangeFeet": 90
+      },
       "higherLevel": "Tu concentración puede durar más si usas un espacio de conjuro de nivel 2 (hasta 4 horas), 3 o 4 (hasta 8 horas) o 5 o más (24 horas).",
       "id": "hex",
       "level": 1,
@@ -1651,6 +1661,16 @@
       "concentration": true,
       "description": "Marcas mágicamente a una criatura que puedas ver dentro del alcance como tu presa. Hasta que el conjuro termine, infliges 1d6 de daño de fuerza adicional al objetivo siempre que le aciertes con una tirada de ataque. También tendrás ventaja en cualquier prueba de Sabiduría (Percepción o Supervivencia) que realices para buscarlo.\nSi los puntos de golpe del objetivo se reducen a 0 antes de que el conjuro termine, puedes emplear una acción adicional para transferir la marca a una nueva criatura que puedas ver dentro del alcance.",
       "duration": "Concentración, hasta 1 hora",
+      "effect": {
+        "again": "bonus",
+        "damageTypeId": "force",
+        "dice": {
+          "count": 1,
+          "die": 6
+        },
+        "kind": "curse",
+        "rangeFeet": 90
+      },
       "higherLevel": "Tu concentración puede durar más si usas un espacio de conjuro de nivel 3 o 4 (hasta 8 horas) o 5 o más (hasta 24 horas).",
       "id": "hunters-mark",
       "level": 1,

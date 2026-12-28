@@ -196,6 +196,9 @@ function sneakOf(
     : [];
 }
 
+const curseOn = ({ mine: { curse }, target }: Duel): Attack['damage'] =>
+  curse?.targetIds.includes(target.id) ? [curse.damage] : [];
+
 type Dealt = { roll: AttackFacts['roll']; damageTypeId: string; amount: number };
 
 /** Each part with its own roll, after the target's defences. */
@@ -327,7 +330,7 @@ export async function planAttack(
   const lands = (outcome === 'hit' || crit) && !duel.isCopy;
   const sneak = lands ? sneakOf(ctx, duel, attack, mode.mode, act.economy) : [];
   const damage = lands
-    ? await rollDamage(ctx, duel, [...attack.damage, ...sneak], crit)
+    ? await rollDamage(ctx, duel, [...attack.damage, ...sneak, ...curseOn(duel)], crit)
     : NO_DAMAGE;
   if (!damage.ok) return damage;
 

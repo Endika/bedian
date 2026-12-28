@@ -18,6 +18,11 @@ describe('the spells a feature changes', () => {
     expect(of('sorcerer', 20)).toStrictEqual([]);
   });
 
+  test('are the mark of a ranger that finds its prey better than the spell says', () => {
+    expect(of('ranger', 16)).toStrictEqual([]);
+    expect(of('ranger', 17)).toStrictEqual(['hunters-mark']);
+  });
+
   test.each(['agonizing-blast', 'eldritch-spear'])(
     'are the cantrips of a warlock with %s that has not the usual one',
     (option) => {

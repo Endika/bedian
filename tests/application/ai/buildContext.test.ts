@@ -432,6 +432,19 @@ describe('the spells that are kept up', () => {
     expect(oneOfEach?.split('\n')).toHaveLength(4);
   });
 
+  test('say on whom a curse is, that goes with the hits of its caster', () => {
+    const tokens = [
+      boardToken({ id: 'mage-0', label: 'Mago' }),
+      boardToken({ id: 'orc', label: 'Orco' }),
+    ];
+    const kept = [
+      { casterId: 'mage-0', name: 'Maleficio', when: 'hit', targetIds: ['orc', 'gone'] },
+    ] as const;
+    expect(toldWith({ kept, tokens }, 'hex')[0]).toContain(
+      ': "Maleficio" of "Mago", with each hit of its caster on "Orco", "gone". Never play',
+    );
+  });
+
   test('are not told when there are none', () => {
     expect(told(undefined)).toStrictEqual([]);
   });

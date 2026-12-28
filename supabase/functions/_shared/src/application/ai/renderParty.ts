@@ -92,6 +92,9 @@ const aimText = (effect: SpellEffect, targets: number, unit: DistanceUnit): stri
   if (effect.kind === 'smite') return 'right after it lands a melee attack, on whoever took it';
   if (effect.rangeFeet === 0) return 'an area from itself';
   const reach = `within ${lengthWords(feetToMeters(effect.rangeFeet), unit)}`;
+  if (effect.kind === 'curse') {
+    return `on one creature ${reach}, and from then on the server adds its dice to each hit on it`;
+  }
   return area ? `an area ${reach}` : targets > 1 ? `up to ${targets} targets ${reach}` : reach;
 };
 
@@ -99,6 +102,8 @@ const AGAIN: Readonly<Record<NonNullable<SpellEffect['again']>, string>> = {
   action: 'then again each turn with an action',
   bonus: 'then again each turn with a bonus action',
 };
+
+const MOVED = 'cast again on another creature once that one falls';
 
 /** Dice go with those the model resolves, as it may remember the ones of another edition. */
 const spellText =
@@ -115,7 +120,7 @@ const spellText =
               spellPower(spell, effect, { characterLevel, slotLevel: spell.level }).targets,
               unit,
             ),
-            ...(effect.again ? [AGAIN[effect.again]] : []),
+            ...(effect.again ? [effect.kind === 'curse' ? MOVED : AGAIN[effect.again]] : []),
           ]
         : [...rollText(spell), ...diceAt(spell, characterLevel)]),
     ];

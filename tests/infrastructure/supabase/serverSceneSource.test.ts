@@ -311,6 +311,26 @@ test('what a spell goes on doing by itself is told with its caster', async () =>
   );
 });
 
+test('a curse is told with whom it is on', async () => {
+  const cursed = 'a0000000-0000-4000-8000-000000000009';
+  const { id, label } = tokenRow({});
+  const effect = {
+    name: 'Maleficio',
+    when: 'hit',
+    save: null,
+    damage: { dice: '1d6', damageTypeId: 'necrotic' },
+    halfOnSuccess: false,
+    conditionId: null,
+    reach: { targetIds: [cursed] },
+    spares: [],
+  };
+  const { load } = setup(worldWith({ lasting_effects: ok([{ token_id: id, effect }]) }));
+  const blocks = (await load())?.blocks ?? [];
+  expect(blocks.find((b) => b.content.startsWith('# Spells in force now'))?.content).toContain(
+    `"Maleficio" of "${label}", with each hit of its caster on "${cursed}"`,
+  );
+});
+
 describe('the homebrew items of the party', () => {
   const strong = homebrew({ id: 'strong', effects: [{ kind: 'armor-class', bonus: 5 }] });
   const ruling = {

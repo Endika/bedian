@@ -35,7 +35,10 @@ import {
   createServerFighters,
   type ServerFightersApi,
 } from '../_shared/src/infrastructure/supabase/serverFighters.ts';
-import type { ServerLastingApi } from '../_shared/src/infrastructure/supabase/serverLastingEffects.ts';
+import {
+  createServerLastingEffects,
+  type ServerLastingApi,
+} from '../_shared/src/infrastructure/supabase/serverLastingEffects.ts';
 import {
   createServerPartyVitals,
   type ServerVitalsApi,
@@ -51,6 +54,7 @@ import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.t
 import { createActHandler } from '../_shared/src/server/combat/actHandler.ts';
 import { createCasters } from '../_shared/src/server/combat/casters.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
+import { withCurses } from '../_shared/src/server/combat/curses.ts';
 import { createEndHandler } from '../_shared/src/server/combat/endHandler.ts';
 import { createEndTurnHandler } from '../_shared/src/server/combat/endTurnHandler.ts';
 import { createHoldHandler } from '../_shared/src/server/combat/holdHandler.ts';
@@ -78,8 +82,11 @@ const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
 );
 const boards = withSheetHitPoints(createServerBoardStore(admin), vitals);
 const roles = createServerRoles(admin);
-const fighters = createServerFighters(admin, profiles, (profileId) =>
-  profileId === 'srd-5.2' ? srdCombatStats : null,
+const fighters = withCurses(
+  createServerFighters(admin, profiles, (profileId) =>
+    profileId === 'srd-5.2' ? srdCombatStats : null,
+  ),
+  createServerLastingEffects(admin),
 );
 const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
 

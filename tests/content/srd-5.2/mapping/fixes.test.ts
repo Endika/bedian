@@ -107,6 +107,13 @@ const valid = {
       conditionId: 'restrained',
       lasts: 'end',
     },
+    hex: {
+      kind: 'curse',
+      rangeFeet: 90,
+      dice: { count: 1, die: 6 },
+      damageTypeId: 'necrotic',
+      again: 'bonus',
+    },
     smite: {
       kind: 'smite',
       rangeFeet: 0,
@@ -216,6 +223,7 @@ describe('parseClassFixes', () => {
       'spellEffects: burst.leapFeet?',
       'spellEffects: burst.conditionId?',
       'spellEffects: burst.lasts?',
+      'spellEffects: hex.again?',
       'spellEffects: smite.against?',
       'ruleSections: 1.sidebar?',
     ]);

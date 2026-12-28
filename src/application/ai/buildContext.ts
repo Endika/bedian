@@ -105,9 +105,14 @@ const partyNow = ({ combat, party, scene, turns }: ContextInput): string[] => {
 /** After the turns, or what a spell goes on doing is forgotten. */
 const spellsNow = ({ party, scene }: ContextInput): string[] => {
   const played = scene.kept ?? [];
-  const byServer = played.map(({ casterId, name, when }) => {
-    const caster = scene.tokens.find(({ id }) => id === casterId);
-    return `${JSON.stringify(name)} of ${JSON.stringify(caster?.label ?? casterId)}, as each turn ${when === 'start' ? 'begins' : 'ends'}`;
+  const nameOf = (tokenId: string) =>
+    JSON.stringify(scene.tokens.find(({ id }) => id === tokenId)?.label ?? tokenId);
+  const byServer = played.map(({ casterId, name, when, targetIds }) => {
+    const acts =
+      when === 'hit'
+        ? `with each hit of its caster on ${(targetIds as readonly string[]).map(nameOf).join(', ')}`
+        : `as each turn ${when === 'start' ? 'begins' : 'ends'}`;
+    return `${JSON.stringify(name)} of ${nameOf(casterId)}, ${acts}`;
   });
   const byHand = party.flatMap(({ character, tokenId, concentration }) =>
     concentration && !played.some(({ casterId }) => casterId === tokenId)
