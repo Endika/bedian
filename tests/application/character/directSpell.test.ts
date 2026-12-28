@@ -1,0 +1,132 @@
+import { describe, expect, test } from 'vitest';
+import { directSpell } from '../../../src/application/character/directSpell';
+import type { Character } from '../../../src/domain/character/Character';
+import {
+  abilityScores,
+  classLevels,
+  makeCharacter,
+  worn,
+} from '../../domain/character/characterFixtures';
+import { sharedProfile } from '../../fakes/fakeProfiles';
+
+const profile = await sharedProfile();
+
+/** Intelligence 16 and Wisdom 14, whatever the class. */
+const caster = (
+  classId: string,
+  level: number,
+  { cantrips = [], prepared = [] }: { cantrips?: string[]; prepared?: string[] },
+  overrides: Partial<Character> = {},
+): Character =>
+  makeCharacter({
+    classes: [classLevels(classId, level)],
+    baseAbilityScores: abilityScores(10, 10, 10, 16, 14, 10),
+    spells: {
+      byClass: { [classId]: { cantripIds: cantrips, preparedIds: prepared, spellbookIds: [] } },
+      bonusCantripIds: {},
+    },
+    ...overrides,
+  });
+
+const wizard = (level: number, overrides: Partial<Character> = {}) =>
+  caster('wizard', level, { cantrips: ['fire-bolt'], prepared: ['fireball', 'shield'] }, overrides);
+
+const direct = (character: Character, spellId: string, level?: number) =>
+  directSpell(character, profile, { spellId, level });
+
+const codeOf = (...of: Parameters<typeof direct>) => {
+  const read = direct(...of);
+  return read.ok ? null : read.code;
+};
+
+describe('a spell as a character casts it', () => {
+  test('takes the lowest slot that serves, with the numbers of its caster', () => {
+    const fireball = profile.spells.find(({ id }) => id === 'fireball');
+    expect(direct(wizard(5, { spentSlots: { '3': 1 } }), 'fireball')).toStrictEqual({
+      ok: true,
+      spell: {
+        id: 'fireball',
+        name: 'Bola de fuego',
+        economy: 'action',
+        effect: fireball?.effect,
+        dice: '8d6',
+        targets: 1,
+        attackBonus: 6,
+        saveDc: 14,
+        modifier: 3,
+        line: { of: 'spell', what: 'Bola de fuego', amount: 3 },
+        slot: { key: '3', was: 1 },
+      },
+    });
+  });
+
+  test('is stronger with a higher slot', () => {
+    expect(direct(wizard(7), 'fireball', 4)).toMatchObject({
+      spell: { dice: '9d6', line: { amount: 4 }, slot: { key: '4', was: 0 } },
+    });
+  });
+
+  test('takes nothing for a cantrip, that grows with its caster', () => {
+    const read = direct(wizard(5), 'fire-bolt', 3);
+    expect(read).toMatchObject({ ok: true, spell: { dice: '2d10' } });
+    expect(read).not.toHaveProperty('spell.line');
+    expect(read).not.toHaveProperty('spell.slot');
+    const both = wizard(1, { classes: [classLevels('wizard', 1), classLevels('fighter', 4)] });
+    expect(direct(both, 'fire-bolt')).toMatchObject({ spell: { dice: '2d10' } });
+  });
+
+  test('takes a bonus action when its time says so', () => {
+    const cleric = caster('cleric', 1, { prepared: ['healing-word'] });
+    expect(direct(cleric, 'healing-word')).toMatchObject({
+      spell: { economy: 'bonus', modifier: 2, dice: '2d4' },
+    });
+  });
+
+  test('uses the best of the classes that have it ready, in whatever order it took them', () => {
+    const cures = { cantripIds: [], preparedIds: ['cure-wounds'], spellbookIds: [] };
+    const none = { cantripIds: [], preparedIds: [], spellbookIds: [] };
+    const both = (order: string[], byClass: Character['spells']['byClass']) =>
+      caster(
+        'cleric',
+        1,
+        {},
+        {
+          classes: order.map((id) => classLevels(id, 1)),
+          spells: { byClass, bonusCantripIds: {} },
+        },
+      );
+    for (const order of [
+      ['cleric', 'bard'],
+      ['bard', 'cleric'],
+    ]) {
+      expect(direct(both(order, { bard: cures, cleric: cures }), 'cure-wounds')).toMatchObject({
+        spell: { modifier: 2 },
+      });
+      expect(direct(both(order, { bard: cures, cleric: none }), 'cure-wounds')).toMatchObject({
+        spell: { modifier: 0 },
+      });
+    }
+  });
+
+  test('is not rolled for a species that has not picked the ability of its magic', () => {
+    const tiefling = (ability: Character['speciesSpellcastingAbility']) =>
+      makeCharacter({
+        speciesId: 'tiefling',
+        speciesChoices: { 'fiendish-legacy': 'fiendish-legacy-infernal' },
+        speciesSpellcastingAbility: ability,
+      });
+    expect(codeOf(tiefling(null), 'fire-bolt')).toBe('not_direct');
+    expect(codeOf(tiefling('cha'), 'fire-bolt')).toBeNull();
+  });
+
+  test('is refused when it is not ready, not known to roll, changed, blocked or out of slots', () => {
+    expect(codeOf(wizard(5), 'lightning-bolt')).toBe('spell_not_ready');
+    expect(codeOf(wizard(5), 'shield')).toBe('not_direct');
+    const evoker = { classes: [classLevels('wizard', 6, { subclassId: 'evoker' })] };
+    expect(codeOf(wizard(6, evoker), 'fireball')).toBe('not_direct');
+    const clad = { equipment: [worn('plate-armor')] };
+    expect(codeOf(wizard(5, clad), 'fireball')).toBe('armor_blocks');
+    expect(codeOf(wizard(5, clad), 'fire-bolt')).toBe('armor_blocks');
+    expect(codeOf(wizard(5, { spentSlots: { '3': 2 } }), 'fireball')).toBe('no_slots_left');
+  });
+});

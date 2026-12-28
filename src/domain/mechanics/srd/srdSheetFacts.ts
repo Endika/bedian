@@ -3,6 +3,7 @@ import type { DerivedStats, InnateSpellcastingStats } from '../../character/Deri
 import { backgroundToolIds, classToolIds, featureLanguageIds } from '../../rules/grants';
 import type { RuleProfile, Spell, Trait } from '../../rules/RuleProfile';
 import type { SheetFacts, SheetFeatureGroup, SheetSpellSource } from '../SheetLayout';
+import { alteredSpellIds } from './alteredSpells';
 import { trainedCategories } from './armorClass';
 import { freeSpells, magicRecoveries, sorceryOf } from './classMagic';
 import { featProficiencies, featSpells } from './featChoices';
@@ -200,6 +201,7 @@ export function srdSheetFacts(
       ...featSources(resolved, stats),
     ],
     freeSpells: freeSpells(resolved),
+    alteredSpellIds: alteredSpellIds(resolved),
     recoveries: magicRecoveries(resolved),
     sorcery: sorceryOf(resolved),
     stealthDisadvantage: resolved.bodyArmor?.stealthDisadvantage === true,
