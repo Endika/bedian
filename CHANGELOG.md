@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.360.6](https://github.com/Endika/bedian/compare/v0.360.5...v0.360.6) (2026-12-28)
+
+
+### Bug Fixes
+
+* take the party back by the way it knows ([0515bc6](https://github.com/Endika/bedian/commit/0515bc66b0eee495977526fbecff919516a6aa94))
+
 ## [0.360.5](https://github.com/Endika/bedian/compare/v0.360.4...v0.360.5) (2026-12-28)
 
 
