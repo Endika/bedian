@@ -26,7 +26,7 @@ export function DeleteBoard({ board, combatOn, onDeleted }: Props) {
 
   const confirm = async () => {
     setBusy(true);
-    const reply = await services.board.deleteBoard(board.id);
+    const reply = await services.board.deleteBoard(board);
     setBusy(false);
     if (reply.ok) onDeleted(board);
     else setError(boardFailureMessage(reply));

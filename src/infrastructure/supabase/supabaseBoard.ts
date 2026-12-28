@@ -230,9 +230,9 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         tokensMadeFromJson,
       ),
     activate: (boardId) => call('board/activate', { boardId }, activatedBoardFromJson),
-    deleteBoard: (boardId) =>
+    deleteBoard: ({ id }) =>
       attempt(async () => {
-        const { error } = await api.rpc('board_delete', { p_board_id: boardId });
+        const { error } = await api.rpc('board_delete', { p_board_id: id });
         return error ? failure(error, mapBoardDeleteError) : { ok: true as const, value: null };
       }, mapBoardDeleteError),
     goToMap: (campaignId, mapId) =>

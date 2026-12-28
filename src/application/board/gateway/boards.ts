@@ -15,6 +15,8 @@ export type BoardSummary = {
   active: boolean;
 };
 
+export type DeletedBoard = Pick<BoardSummary, 'id' | 'backgroundAssetId'>;
+
 export type ActivatedBoard = { boardId: string };
 
 export type TransferredGroup = {
@@ -52,7 +54,7 @@ export type CampaignBoards = {
    * Game master only. Chat, characters and the source map stay; a table playing on it has no active
    * board.
    */
-  deleteBoard(boardId: string): Promise<BoardResult<null>>;
+  deleteBoard(board: DeletedBoard): Promise<BoardResult<null>>;
   /** Oldest first; a player is shown only the active one. */
   listBoards(campaignId: string): Promise<BoardResult<BoardSummary[]>>;
 };

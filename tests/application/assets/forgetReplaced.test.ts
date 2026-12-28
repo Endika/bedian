@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
+  forgettingDeletedBoardBackground,
   forgettingDeletedCampaignBackgrounds,
   forgettingDroppedBackgrounds,
   forgettingDroppedPortraits,
 } from '../../../src/application/assets/forgetReplaced';
-import type { BoardSummary } from '../../../src/application/board/BoardGateway';
+import type { BoardGateway, BoardSummary } from '../../../src/application/board/BoardGateway';
 import { simpleMap } from '../../domain/board/mapFixtures';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
@@ -208,6 +209,41 @@ function setupCampaigns(listed: BoardSummary[] | null = [board('b1', OLD)]) {
   const campaigns = forgettingDeletedCampaignBackgrounds(raw, boards, files.as('ana'));
   return { files, raw, campaigns, campaignId, ids: () => files.store.rows.map((row) => row.id) };
 }
+
+describe('forgetting the background of a deleted board', () => {
+  const setupBoards = (ok = true) => {
+    const files = createFakeAssetGatewayStore();
+    files.store.seed({ id: OLD, owner_id: 'ana' });
+    const reply = ok
+      ? ({ ok: true, value: null } as const)
+      : ({ ok: false, error: 'network' } as const);
+    const raw = { deleteBoard: async () => reply } as unknown as BoardGateway;
+    const boards = forgettingDeletedBoardBackground(raw, files.as('ana'));
+    return { files, boards, reply, ids: () => files.store.rows.map((row) => row.id) };
+  };
+
+  test('deleting it forgets its background at once', async () => {
+    const { boards, reply, ids } = setupBoards();
+    expect(await boards.deleteBoard(board('b1', OLD))).toBe(reply);
+    expect(ids()).toStrictEqual([]);
+  });
+
+  test('a background that its map or another board still uses is kept', async () => {
+    const { files, boards, ids } = setupBoards();
+    files.store.used.add(OLD);
+    await boards.deleteBoard(board('b1', OLD));
+    expect(ids()).toStrictEqual([OLD]);
+  });
+
+  test('a delete that fails, or a board with no background, asks for nothing', async () => {
+    const failing = setupBoards(false);
+    expect(await failing.boards.deleteBoard(board('b1', OLD))).toBe(failing.reply);
+    expect(failing.files.store.calls).toStrictEqual([]);
+    const bare = setupBoards();
+    await bare.boards.deleteBoard(board('b1', null));
+    expect(bare.files.store.calls).toStrictEqual([]);
+  });
+});
 
 describe('forgetting the backgrounds of a deleted campaign', () => {
   test('deleting it forgets the backgrounds of its boards at once, each once', async () => {

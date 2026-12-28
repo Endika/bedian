@@ -54,6 +54,20 @@ export function forgettingDroppedPortraits(
   };
 }
 
+export function forgettingDeletedBoardBackground(
+  boards: BoardGateway,
+  assets: Tidier,
+): BoardGateway {
+  return {
+    ...boards,
+    async deleteBoard(board) {
+      const deleted = await boards.deleteBoard(board);
+      if (deleted.ok && board.backgroundAssetId) await assets.tidy([board.backgroundAssetId]);
+      return deleted;
+    },
+  };
+}
+
 export function forgettingDeletedCampaignBackgrounds(
   campaigns: CampaignAccess,
   boards: Pick<BoardGateway, 'listBoards'>,

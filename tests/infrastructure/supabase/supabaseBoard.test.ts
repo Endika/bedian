@@ -546,20 +546,26 @@ describe('deleteBoard', () => {
 
   test('calls board_delete with the board and nothing else', async () => {
     const { gateway, calls } = withRpc({});
-    expect(await gateway.deleteBoard('b')).toStrictEqual({ ok: true, value: null });
+    expect(await gateway.deleteBoard({ id: 'b' })).toStrictEqual({ ok: true, value: null });
     expect(calls).toStrictEqual([{ fn: 'board_delete', args: { p_board_id: 'b' } }]);
   });
 
   test('any other refusal is unknown, and no connection is network, whether it answers or throws', async () => {
-    expect(await withRpc({ error: { code: '40P01' } }).gateway.deleteBoard('b')).toStrictEqual({
+    expect(
+      await withRpc({ error: { code: '40P01' } }).gateway.deleteBoard({ id: 'b' }),
+    ).toStrictEqual({
       ok: false,
       error: 'unknown',
     });
-    expect(await withRpc({ error: new TypeError('x') }).gateway.deleteBoard('b')).toStrictEqual({
+    expect(
+      await withRpc({ error: new TypeError('x') }).gateway.deleteBoard({ id: 'b' }),
+    ).toStrictEqual({
       ok: false,
       error: 'network',
     });
-    expect(await withRpc({ throws: new TypeError('x') }).gateway.deleteBoard('b')).toStrictEqual({
+    expect(
+      await withRpc({ throws: new TypeError('x') }).gateway.deleteBoard({ id: 'b' }),
+    ).toStrictEqual({
       ok: false,
       error: 'network',
     });
