@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.342.0](https://github.com/Endika/bedian/compare/v0.341.0...v0.342.0) (2026-12-28)
+
+
+### Features
+
+* heal with a spell in one step out of a combat ([7c3cf37](https://github.com/Endika/bedian/commit/7c3cf371a5fce77d4e71388d13f97eb2a7b1e5e3))
+
+
+### Bug Fixes
+
+* give the traps of the board no caster ([16012a7](https://github.com/Endika/bedian/commit/16012a7ac5aea797a7b8c2a048207726ab6e502c))
+
 ## [0.341.0](https://github.com/Endika/bedian/compare/v0.340.0...v0.341.0) (2026-12-28)
 
 
