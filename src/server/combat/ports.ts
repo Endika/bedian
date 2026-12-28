@@ -18,7 +18,8 @@ export type CombatCampaign = {
 };
 
 /** Kept until its next turn begins. */
-export type TurnMark = 'sneak-attack' | 'reckless' | 'flurry' | 'added-blow' | HitMark;
+export type TurnMark =
+  'sneak-attack' | 'reckless' | 'flurry' | 'added-blow' | 'melee' | 'crit' | HitMark;
 
 /** A blow of the turn hurt that token. */
 export type HitMark = `hit-${string}`;
@@ -30,6 +31,16 @@ export const hitMark = (tokenId: string): HitMark => `${HIT}${tokenId}`;
 /** Once for each blow, in order. */
 export const hitIn = ({ marks }: Pick<CombatantRow, 'marks'>): string[] =>
   marks.flatMap((mark) => (mark.startsWith(HIT) ? [mark.slice(HIT.length)] : []));
+
+/** Of the last blow of the turn, when a melee weapon or a bare hand landed it. */
+export function lastMeleeHit({
+  marks,
+}: Pick<CombatantRow, 'marks'>): { tokenId: string; crit: boolean } | null {
+  const tokenId = hitIn({ marks }).at(-1);
+  if (tokenId === undefined) return null;
+  const since = marks.slice(marks.lastIndexOf(hitMark(tokenId)));
+  return since.includes('melee') ? { tokenId, crit: since.includes('crit') } : null;
+}
 
 export type CombatantRow = {
   tokenId: string;

@@ -689,5 +689,29 @@
       "feet": 60
     },
     "again": "action"
+  },
+  "divine-smite": {
+    "kind": "smite",
+    "rangeFeet": 0,
+    "dice": {
+      "count": 2,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "radiant",
+    "against": {
+      "creatureTypeIds": ["fiend", "undead"],
+      "count": 1
+    }
+  },
+  "shining-smite": {
+    "kind": "smite",
+    "rangeFeet": 0,
+    "dice": {
+      "count": 2,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "radiant"
   }
 }

@@ -115,6 +115,17 @@ describe('a spell as a character casts it', () => {
     expect(again('cure-wounds')).not.toHaveProperty('spell.repeats');
   });
 
+  test('takes a bonus action for one that comes right after a blow', () => {
+    const paladin = caster('paladin', 5, { prepared: ['shining-smite'] });
+    expect(direct(paladin, 'shining-smite')).toMatchObject({
+      spell: {
+        economy: 'bonus',
+        dice: '2d6',
+        concentrates: { spellId: 'shining-smite', level: 2 },
+      },
+    });
+  });
+
   test('takes the action of the blade, not the one that lit it', () => {
     const druid = caster('druid', 5, { prepared: ['flame-blade'] });
     expect(direct(druid, 'flame-blade')).toMatchObject({ spell: { economy: 'bonus' } });

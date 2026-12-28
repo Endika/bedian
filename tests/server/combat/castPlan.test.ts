@@ -149,6 +149,27 @@ const SPELLS = [
     },
     { concentrates: { spellId: 'mind-spike', level: 2 } },
   ),
+  spell(
+    'smite',
+    {
+      kind: 'smite',
+      rangeFeet: 0,
+      dice: { count: 2, die: 8 },
+      damageTypeId: 'radiant',
+      against: { creatureTypeIds: ['fiend', 'undead'], count: 1 },
+    },
+    { ...slotted('smite', 1), economy: 'bonus' },
+  ),
+  spell(
+    'plain-smite',
+    {
+      kind: 'smite',
+      rangeFeet: 0,
+      dice: { count: 2, die: 6 },
+      damageTypeId: 'radiant',
+    },
+    { economy: 'bonus' },
+  ),
   spell('drain', touch({ drains: true })),
   spell('blade', touch({ readies: true, again: 'action' }), {
     ...slotted('blade', 2),
@@ -1114,5 +1135,79 @@ describe('a spell that is done again', () => {
     });
     expect(w.row(ARIA).actionUsed).toBe(true);
     expect(w.combats.slots).toHaveLength(1);
+  });
+});
+
+const ORC_GONE = 'd0000000-0000-4000-8000-0000000000ff';
+
+describe('a spell added to a blow', () => {
+  const smite = async (
+    marks: string[],
+    { type = 'humanoid', at = undefined as string[] | undefined } = {},
+  ) => {
+    const w = await casting();
+    Object.assign(w.row(ARIA), { marks, actionUsed: true });
+    const goblin = w.fighters.fighters.get(GOB1);
+    w.fighters.fighters.set(GOB1, { ...goblin, creatureTypeId: type } as never);
+    w.roll(9);
+    const reply = await w.cast('smite', at ?? [], at ? {} : { targetIds: undefined });
+    return { w, reply, specs: w.specs() };
+  };
+  const hit = (id: string) => `hit-${id}`;
+
+  test('hurts whoever took it, with a bonus action and its slot', async () => {
+    const { w, reply, specs } = await smite([hit(GOB2), 'melee', 'crit', hit(GOB1), 'melee']);
+    expect(reply).toMatchObject({
+      cast: { spellId: 'smite', level: 1, saves: [{ tokenId: GOB1, damage: 9 }] },
+    });
+    expect(specs).toStrictEqual(['2d8']);
+    expect([w.hp(GOB1), w.hp(GOB2)]).toStrictEqual([21, 30]);
+    expect(w.row(ARIA)).toMatchObject({ bonusUsed: true });
+    expect(w.combats.slots).toHaveLength(1);
+  });
+
+  test('rolls more against those it is made for, and twice the dice after a critical hit', async () => {
+    const blow = [hit(GOB1), 'melee'];
+    expect((await smite(blow, { type: 'undead' })).specs).toStrictEqual(['3d8']);
+    expect((await smite([...blow, 'crit'])).specs).toStrictEqual(['4d8']);
+    expect((await smite([...blow, 'crit'], { type: 'fiend' })).specs).toStrictEqual(['6d8']);
+  });
+
+  test('is the same against all when it is made for none', async () => {
+    const w = await casting();
+    Object.assign(w.row(ARIA), { marks: [hit(GOB1), 'melee'] });
+    w.roll(9);
+    ok(await w.cast('plain-smite', [GOB1]));
+    expect(w.specs()).toStrictEqual(['2d6']);
+  });
+
+  test('stops, with nothing spent, when its dice cannot be rolled', async () => {
+    const w = await casting();
+    Object.assign(w.row(ARIA), { marks: [hit(GOB1), 'melee'] });
+    w.dice.failNext('rate_limited');
+    expect(await w.cast('smite', [GOB1])).toStrictEqual(refused('rate_limited'));
+    expect(w.combats.slots).toStrictEqual([]);
+  });
+
+  test('needs a melee blow that landed on the one it names, still up', async () => {
+    for (const marks of [
+      [],
+      [hit(GOB1)],
+      [hit(GOB2), 'melee', hit(GOB1)],
+      [hit(ORC_GONE), 'melee'],
+    ]) {
+      const { w, reply } = await smite(marks);
+      expect(reply).toStrictEqual(refused('invalid_target'));
+      expect(w.combats.slots).toStrictEqual([]);
+    }
+    const blow = [hit(GOB1), 'melee'];
+    expect((await smite(blow, { at: [GOB2] })).reply).toStrictEqual(refused('invalid_target'));
+    expect((await smite(blow, { at: [GOB1] })).reply).toMatchObject({ ok: true });
+    const fallen = await casting();
+    Object.assign(fallen.row(ARIA), { marks: blow });
+    fallen.token(GOB1).hpCurrent = 0;
+    expect(await fallen.cast('smite', [], { targetIds: undefined })).toStrictEqual(
+      refused('invalid_target'),
+    );
   });
 });

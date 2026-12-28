@@ -456,7 +456,7 @@ describe('the strikes of a monk', () => {
     });
     expect(w.token(GOB1).hpCurrent).toBe(24);
     expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false, attacksMade: 0 });
-    expect(w.row(ARIA).marks).toStrictEqual([]);
+    expect(w.row(ARIA).marks).toStrictEqual([hitMark(GOB1), 'melee']);
     expect(w.combats.uses).toStrictEqual([]);
     expect(w.lines().every(({ kind }) => kind === 'combat_roll')).toBe(true);
     expect(await use(w, 'bonus-strike')).toStrictEqual(refused('nothing_left'));
@@ -495,7 +495,7 @@ describe('the strikes of a monk', () => {
     w.fighters.fighters.set(ARIA, { ...mine, features: [...(mine.features ?? []), tumble] });
     w.roll(12, 3);
     ok(await use(w, 'flurry-of-blows'));
-    expect(w.row(ARIA).marks).toStrictEqual([hitMark(GOB1), 'flurry']);
+    expect(w.row(ARIA).marks).toStrictEqual([hitMark(GOB1), 'melee', 'flurry']);
   });
 
   test('are not begun by another mark of the turn', async () => {

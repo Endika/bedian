@@ -6,6 +6,7 @@ import { plusDamage } from '../../domain/dice/plainDamage';
 import type { SpellEffect } from '../../domain/rules/RuleProfile';
 import type { CastAct } from './actBody';
 import type { Plan, PlanReply } from './actContext';
+import { criticalDamage } from './attackDice';
 import { type AttackResult, planAttack } from './attackPlan';
 import { createBlows } from './blows';
 import { aimedAt, bestCaught, caughtIn, type Falls, isFriendSeen, refused } from './castTargets';
@@ -14,7 +15,14 @@ import { leftOf, spentWhole } from './economy';
 import { healed } from './healing';
 import type { LastingEffect, TurnEdge } from './lastingEffects';
 import { castLines, mend, type SpellHeal, slotSpent } from './mending';
-import type { Casters, CombatEvent, SheetChange, TokenChange } from './ports';
+import {
+  type Casters,
+  type CombatEvent,
+  type Fighter,
+  lastMeleeHit,
+  type SheetChange,
+  type TokenChange,
+} from './ports';
 import type { SaveContext } from './savePlan';
 import { resolveSaves, type Save, type SaveResult } from './saveResolution';
 
@@ -282,11 +290,37 @@ const isReadied = ({ effect, repeats }: DirectSpell): boolean =>
   // Stryker disable next-line ConditionalExpression: equivalent, no other kind has it
   effect.kind === 'attack' && effect.readies === true && !repeats;
 
+async function smite(
+  ctx: CastContext,
+  { name, dice }: DirectSpell,
+  { damageTypeId, against }: Of<'smite'>,
+  { targetIds: [named] }: CastAct,
+): Promise<DoneReply> {
+  const hit = lastMeleeHit(ctx.member.row);
+  const { board } = ctx.state;
+  const target = board.tokens.find(({ id }) => id === hit?.tokenId);
+  if (!hit || !target || !canFight(target) || (named ?? target.id) !== target.id) {
+    return refused('invalid_target');
+  }
+  const theirs = (await ctx.fighters.of(board, [target])).get(target.id) as Fighter;
+  const more = against?.creatureTypeIds.some((id) => id === theirs.creatureTypeId)
+    ? against.count
+    : 0;
+  const [count, die] = dice.split('d');
+  const all = `${Number(count) + more}d${die}`;
+  const damage = [{ dice: hit.crit ? criticalDamage(all) : all, damageTypeId }];
+  const struck = await strike(ctx, { name, damage, ...UNAVOIDABLE }, [target]);
+  if (!struck.ok) return struck;
+  const { saves, ...written } = struck;
+  return { ok: true, done: { ...written, told: { saves } } };
+}
+
 async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Promise<DoneReply> {
   const { effect } = spell;
   if (isReadied(spell)) {
     return { ok: true, done: { tokens: [], sheets: [], events: [], told: {} } };
   }
+  if (effect.kind === 'smite') return smite(ctx, spell, effect, act);
   if (effect.kind === 'aura') return surround(ctx, spell, effect);
   if (effect.kind === 'save') return burst(ctx, spell, effect, act);
   const heals = effect.kind === 'heal';
@@ -324,7 +358,8 @@ export async function planCast(
   // The action a surge gives back may not be for magic.
   if (economy === 'action' && row.surged) return refused('nothing_left');
   if (act.targetIds.length > spell.targets) return refused('invalid_request');
-  const needsNobody = 'area' in effect || effect.kind === 'aura' || isReadied(spell);
+  const needsNobody =
+    'area' in effect || ['aura', 'smite'].includes(effect.kind) || isReadied(spell);
   if (!needsNobody && act.targetIds.length === 0) return refused('invalid_request');
 
   const resolved = await resolve(ctx, spell, act);
