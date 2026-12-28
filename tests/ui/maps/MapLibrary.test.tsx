@@ -8,7 +8,13 @@ import {
   MAP_SIZE_MESSAGE,
   mapErrorMessage,
 } from '../../../src/application/board/messages';
+import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
+import type { DossierRepository } from '../../../src/application/campaign/dossier/DossierRepository';
+import { CHECKING_MAP_USE_MESSAGE } from '../../../src/application/campaign/dossier/mapUse';
+import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
+import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
 import { recordingContext } from './fakeContext';
@@ -41,9 +47,11 @@ type Options = {
   wrap?(maps: MapRepository): MapRepository;
   seed?: boolean;
   prepare?(fakes: Fakes): Promise<void>;
+  campaigns?: CampaignAccess;
+  dossiers?: DossierRepository;
 };
 
-async function openLibrary({ wrap, seed = true, prepare }: Options = {}) {
+async function openLibrary({ wrap, seed = true, prepare, ...told }: Options = {}) {
   const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
   await auth.signIn('ana@example.com', 'secret123');
   const store = createFakeMapStore();
@@ -53,7 +61,7 @@ async function openLibrary({ wrap, seed = true, prepare }: Options = {}) {
     await maps.create({ id: B, name: 'Torre', map: blankMap(12, 10) });
   }
   await prepare?.({ maps, store });
-  renderApp('/bedian/mapas', { auth, maps: wrap ? wrap(maps) : maps });
+  renderApp('/bedian/mapas', { auth, maps: wrap ? wrap(maps) : maps, ...told });
   return { maps, store, auth };
 }
 
@@ -257,6 +265,24 @@ describe('deleting', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(items()).toHaveLength(2);
+  });
+
+  test('says which campaigns the map would leave without a place', async () => {
+    const store = createFakeCampaignStore();
+    const id = store.seedCampaign('ana', 'La mina');
+    const dossiers = createFakeDossierStore({ campaigns: store }).as('ana');
+    const base = makeDossier();
+    const places = base.places.map((place) => ({ ...place, mapId: A }));
+    await dossiers.save(id, { ...base, places }, 0);
+    await openLibrary({ campaigns: store.as('ana'), dossiers });
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Cripta' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByRole('status').textContent).toBe(CHECKING_MAP_USE_MESSAGE);
+    await within(dialog).findByText(/^Lo usa «La mina» /);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(button('Borrar Torre'));
+    const other = screen.getByRole('alertdialog');
+    await waitFor(() => expect(within(other).queryByRole('status')).toBeNull());
   });
 
   test('confirming deletes the map and its local draft', async () => {

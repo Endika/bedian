@@ -27,6 +27,7 @@ import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 import { CarryToTable } from './CarryToTable';
 import { ConfirmBar } from './ConfirmBar';
+import { DeleteMap } from './DeleteMap';
 import { MapsGate } from './MapsGate';
 import { MapThumbnail } from './MapThumbnail';
 import './maps.css';
@@ -302,9 +303,9 @@ function Library({ userId }: { userId: string }) {
                 />
               ) : null}
               {row?.kind === 'delete' && row.id === map.id ? (
-                <ConfirmBar
-                  question={`¿Borrar «${map.name}»? No hay vuelta atrás: el plano se pierde para siempre.`}
-                  confirmLabel="Sí, borrar"
+                <DeleteMap
+                  mapId={map.id}
+                  mapName={map.name}
                   onConfirm={() => remove(map.id)}
                   onCancel={() => setRow(null)}
                 />
