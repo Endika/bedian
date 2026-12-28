@@ -117,8 +117,8 @@ describe('the sheets of the party', () => {
         'Skills: arcana +5, history +5, insight +4, medicine +4, stealth +3',
         `${TRAITS}Ingenioso, Diestro, Versátil`,
         'Spellcasting (int): spell attack +5, save DC 13, and +3 to the dice of a spell that heals',
-        'Cantrips (attack or save, dice): acid-splash (save, 1d6), fire-bolt (attack, 1d10), light, mage-hand, prestidigitation',
-        'Spells ready (level, attack or save, dice): detect-magic (1), magic-missile (1, no roll to hit: apply its dice, never attack, 1d4), shield (1), sleep (1, save)',
+        'Cantrips ("whole" and its reach, or attack or save and dice): acid-splash (whole, an area within 18 m), fire-bolt (whole, within 36 m), light, mage-hand, prestidigitation',
+        'Spells ready (level, and "whole" and its reach, or attack or save and dice): detect-magic (1), magic-missile (1, whole, within 36 m), shield (1), sleep (1, save)',
         'Spell slots left: level 1: 2 of 2',
         'Can recover magic: when a short rest is over',
         'Equipment: dagger x2, quarterstaff x2, robe x2, spellbook, scholars-pack, calligraphers-supplies, book, parchment x8',
@@ -129,15 +129,17 @@ describe('the sheets of the party', () => {
   });
 
   test('gives a cantrip the dice of the level of the whole character', () => {
-    const cleric = makeCharacter({
-      classes: [classLevels('cleric', 3), classLevels('fighter', 2)],
+    const sorcerer = makeCharacter({
+      classes: [classLevels('sorcerer', 3), classLevels('fighter', 2)],
       spells: {
-        byClass: { cleric: { cantripIds: ['sacred-flame'], preparedIds: [], spellbookIds: [] } },
+        byClass: {
+          sorcerer: { cantripIds: ['sorcerous-burst'], preparedIds: [], spellbookIds: [] },
+        },
         bonusCantripIds: {},
       },
     });
-    expect(renderParty([{ character: cleric, tokenId: null }], full, 'm')).toContain(
-      'sacred-flame (save, 2d8)',
+    expect(renderParty([{ character: sorcerer, tokenId: null }], full, 'm')).toContain(
+      'sorcerous-burst (attack, 2d8)',
     );
   });
 
@@ -196,6 +198,26 @@ describe('the sheets of the party', () => {
     expect(renderParty(wizard, { ...full, spells }, 'm')).toContain(
       'shield (1, no roll to hit: apply its dice, never attack, 10d6, 2d12)',
     );
+  });
+
+  test('says how far a whole spell reaches in the unit of the table, and which come from its caster', () => {
+    const { spells, ...rest } = wizardCharacter();
+    const wizard = {
+      ...rest,
+      spells: {
+        ...spells,
+        byClass: {
+          wizard: {
+            cantripIds: ['fire-bolt'],
+            preparedIds: ['burning-hands'],
+            spellbookIds: ['burning-hands'],
+          },
+        },
+      },
+    };
+    const sheet = renderParty([{ character: wizard, tokenId: null }], full, 'ft');
+    expect(sheet).toContain('fire-bolt (whole, within 120 ft)');
+    expect(sheet).toContain('burning-hands (1, whole, an area from itself)');
   });
 
   test('says that a character carries nothing', () => {

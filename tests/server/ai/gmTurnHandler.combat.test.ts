@@ -42,6 +42,55 @@ describe('the turns of a combat', () => {
     );
   });
 
+  describe('with an effect made up for a character', () => {
+    const hero = boardToken({ id: T1, characterId: 'c1' });
+    const foe = boardToken({ id: T2, side: 'foe' });
+    const bolt = (id: string, tokenId = T1): RawToolCall => ({
+      id,
+      name: 'attack',
+      arguments: {
+        tokenId,
+        targetId: T2,
+        bonus: 7,
+        damage: '2d10',
+        damageType: 'fire',
+        range: 'ranged',
+      },
+    });
+    const cast: RawToolCall = {
+      id: 's1',
+      name: 'cast_spell',
+      arguments: { characterId: 'c1', spellId: 'ice-knife' },
+    };
+    const played = async (toolCalls: RawToolCall[], award: GiveAward = noGift) => {
+      const { deps, combat, requests } = setup({ steps: [{ toolCalls }, {}] });
+      combat.answers.tokens = [foe, hero];
+      await playGmTurn({ ...deps, award }, context(), scene);
+      return {
+        acts: combat.calls.filter(({ method }) => method === 'act').length,
+        read: JSON.stringify(requests[1]),
+      };
+    };
+
+    test('doubt once whether it is a spell of its sheet', async () => {
+      const once = await played([bolt('b1')]);
+      expect(once.acts).toBe(0);
+      expect(once.read).toContain(
+        'error maybe_a_spell {} (if this is a spell that its sheet lists',
+      );
+      expect((await played([bolt('b1'), bolt('b2')])).acts).toBe(1);
+    });
+
+    test('do not doubt a creature with no sheet, an attack of the list nor what follows a casting', async () => {
+      expect((await played([bolt('b1', T2)])).acts).toBe(1);
+      expect((await played([attack('a1')])).acts).toBe(1);
+      const paid: GiveAward = async (_context, call) => succeed(call, {});
+      expect((await played([cast, bolt('b1')], paid)).acts).toBe(1);
+      const cantrip: GiveAward = async (_context, call) => fail(call, 'no_slot_needed');
+      expect((await played([cast, bolt('b1')], cantrip)).acts).toBe(1);
+    });
+  });
+
   describe('that a player gives up', () => {
     const answering = (endTurn: () => void) =>
       context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false }, endTurn });
@@ -174,6 +223,7 @@ describe('the turns of a combat', () => {
     };
 
     const cast: GiveAward = async (_context, call) => succeed(call, { what: 'Proyectil mágico' });
+    const whole: GiveAward = async (_context, call) => succeed(call, { cast: '{}' });
     const hurt: EffectReply = { ok: true, result: { hitPoints: 5 } };
     const unhurt: EffectReply = { ok: false, error: 'already_dead' };
 
@@ -181,6 +231,7 @@ describe('the turns of a combat', () => {
       ['wait for a spell that nothing has come of, once', cast, hurt, [missile, over], true],
       ['wait for a spell whose damage was refused', cast, unhurt, [missile, harm, over], true],
       ['do not wait for a spell that was dealt', cast, hurt, [missile, harm, over], false],
+      ['do not wait for a spell that the server cast whole', whole, hurt, [missile, over], false],
       ['do not wait for a spell that was not cast', noGift, hurt, [missile, over], false],
       ['do not wait for a turn with no spell in it', cast, hurt, [coins, over], false],
     ])('%s', async (_what, award, effect, toolCalls, waits) => {

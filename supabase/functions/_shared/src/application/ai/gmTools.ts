@@ -57,9 +57,9 @@ export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
 );
 
 const CASTING =
-  'Cast a spell of level 1 or more, or a cantrip that needs concentration, that your sheet lists as ready: it spends the slot and is refused when none is left. Send in the same reply what it does: "heal" for one that heals and, in a combat, "attack" or "force_save" with its "spellId" for one that strikes or asks for a save, "apply_damage" for one whose dice always hit, or "take_action" with "other" and its economy for any other. Before you cast one at a creature, be near enough and see it: the slot is spent even when it reaches nobody. Any other cantrip needs no call.';
+  'Cast a spell that your sheet lists as ready. One listed as "whole" is cast by this call alone, cantrips too, in a combat and, if it heals, out of it as well: say only whom it is aimed at, with "targetIds" (the same id twice for two of its rays or darts), or the cell where its area falls or towards which it runs, with "x" and "y"; with neither, an area falls where it catches the most foes and the fewest friends. The server does all the rest and spends the slot and the action; if it is refused nothing was spent. Any other spell of level 1 or more, or a cantrip that needs concentration, only spends the slot here and is refused when none is left: send in the same reply what it does: "heal" for one that heals and, in a combat, "attack" or "force_save" with its "spellId" for one that strikes or asks for a save, "apply_damage" for one whose dice always hit, or "take_action" with "other" and its economy for any other. Before you cast one of those at a creature, be near enough and see it: the slot is spent even when it reaches nobody. Any other cantrip that is not whole needs no call.';
 const HEALING =
-  'Give back the hit points of the healing spell you cast in this same reply, before this call: "dice" are those of the spell with your modifier, such as "2d8+3", and the server rolls them.';
+  'Give back the hit points of a healing spell that is not cast whole, which you cast in this same reply, before this call: "dice" are those of the spell with your modifier, such as "2d8+3", and the server rolls them.';
 
 export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter((tool) =>
   ['move_token', 'search', 'request_roll', 'heal', 'cast_spell'].includes(tool.name),
@@ -83,14 +83,17 @@ export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter((tool) =>
   return tool;
 });
 
-const SPELL = id('The id of the spell of your sheet: a cantrip, or one you have just cast', false);
+const SPELL = id(
+  'The id of a spell of your sheet that is not whole: a cantrip, or one you have just cast',
+  false,
+);
 
 const ATTACKING =
-  'Attack a creature that you see: the server rolls to hit and for damage and spends your action. Name a weapon of your sheet with "weaponId", or give a spell that strikes with an attack roll: "spellId", its "bonus" (the spell attack of your sheet), its "damage", "damageType" and "range".';
+  'Attack a creature that you see: the server rolls to hit and for damage and spends your action. Name a weapon of your sheet with "weaponId", or give a spell that is not listed as whole and strikes with an attack roll: "spellId", its "bonus" (the spell attack of your sheet), its "damage", "damageType" and "range".';
 const FORCING =
-  'Make creatures that you see roll the saving throw of a spell of yours, named in "spellId": "dc" is the save DC of your sheet and "abilityId" the ability the spell says. The server rolls the damage once and the save of each target, and spends your action. To have the board draw the area, also give "areaShape", "areaX", "areaY" and "areaFeet" (a cone and a line, also "aimX" and "aimY").';
+  'Make creatures that you see roll the saving throw of a spell of yours that is not listed as whole, named in "spellId": "dc" is the save DC of your sheet and "abilityId" the ability the spell says. The server rolls the damage once and the save of each target, and spends your action. To have the board draw the area, also give "areaShape", "areaX", "areaY" and "areaFeet" (a cone and a line, also "aimX" and "aimY").';
 const HURTING =
-  'Take from a creature the hit points of a spell of yours, named in "spellId", whose dice always hit, with no attack and no save (magic missile): "dice" are all those that reach that creature, and the server rolls them. Send "take_action" with "other" too, for the action it spends.';
+  'Take from a creature the hit points of a spell of yours that is not listed as whole, named in "spellId", whose dice always hit, with no attack and no save: "dice" are all those that reach that creature, and the server rolls them. Send "take_action" with "other" too, for the action it spends.';
 
 /** Attacks only with a weapon or a spell of its sheet. */
 export const COMPANION_COMBAT_TOOLS: readonly GmTool[] = [

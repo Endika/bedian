@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { restrictToCompanion } from '../../../src/server/ai/companionToolRunner';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
-import type { ToolContext, ToolResult } from '../../../src/server/ai/toolResult';
+import { succeed, type ToolContext, type ToolResult } from '../../../src/server/ai/toolResult';
 
 const SELF = { tokenId: 'token-own', characterId: 'char-own' };
 const context: ToolContext = { userId: 'gm', campaignId: 'c', boardId: 'b' };
@@ -268,7 +268,7 @@ describe('a companion in a combat', () => {
       ok: false,
       code: 'no_spell_cast',
       detail:
-        '"spellId" must be a cantrip of your sheet or a spell you have cast in this same turn, with cast_spell',
+        'a spell listed as "whole" is cast by cast_spell alone; for any other, "spellId" must be a cantrip of your sheet or a spell you have cast in this same turn, with cast_spell',
     };
 
     test.each([
@@ -284,6 +284,19 @@ describe('a companion in a combat', () => {
       expect(await run(context, call)).toMatchObject({ ok: true });
       expect(ran.at(-1)).toStrictEqual(call);
       expect(ran).toHaveLength(3);
+    });
+
+    test('has nothing left to do for one that was cast whole', async () => {
+      const whole = restrictToCompanion(
+        async (_context, call) => succeed(call, { cast: '{}' }),
+        SELF,
+        true,
+      );
+      await whole(context, cast('guiding-bolt'));
+      expect(await whole(context, harm('guiding-bolt'))).toMatchObject(refused);
+      expect(
+        await whole(context, { id: 'h', name: 'heal', args: { tokenId: 'x', dice: '2d8' } }),
+      ).toMatchObject({ code: 'no_spell_cast' });
     });
 
     test('uses a cantrip of its sheet with no casting', async () => {
@@ -339,7 +352,8 @@ describe('the spells of a companion', () => {
     const refused = {
       ok: false,
       code: 'no_spell_cast',
-      detail: 'cast the spell that heals first, with cast_spell',
+      detail:
+        'a spell listed as "whole" has healed already with cast_spell alone; any other is cast first, with cast_spell',
     };
     expect(await run(context, search('token-own'))).toMatchObject({ ok: true });
     expect(await run(context, heal)).toMatchObject(refused);

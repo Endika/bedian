@@ -5,8 +5,14 @@ import { deriveStats } from '../../domain/character/deriveStats';
 import { isThere } from '../../domain/character/Homebrew';
 import { slotsOf } from '../../domain/character/spellSlots';
 import type { MagicRecovery } from '../../domain/mechanics/SheetLayout';
-import type { CharacterClass, RuleProfile, Species, Spell } from '../../domain/rules/RuleProfile';
-import { metersToFeet } from '../../domain/shared/units';
+import type {
+  CharacterClass,
+  RuleProfile,
+  Species,
+  Spell,
+  SpellEffect,
+} from '../../domain/rules/RuleProfile';
+import { feetToMeters, metersToFeet } from '../../domain/shared/units';
 import {
   diceAt,
   diceOf,
@@ -15,6 +21,7 @@ import {
   readySpells,
   rollsOf,
 } from '../character/castSpell';
+import { directSpells } from '../character/directSpell';
 import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew';
 import { recoveriesLeft, sorceryLeft } from '../character/spentMagic';
 import { list, quote } from './promptText';
@@ -31,7 +38,7 @@ export type PartyMember = {
 
 const signed = (value: number): string => (value >= 0 ? `+${value}` : `${value}`);
 
-const speedWords = (metres: number, unit: DistanceUnit): string =>
+const lengthWords = (metres: number, unit: DistanceUnit): string =>
   unit === 'm' ? `${metres} m` : `${metersToFeet(metres)} ft`;
 
 /** A person wrote it all, so it is quoted. */
@@ -78,15 +85,26 @@ function rollText(spell: Spell): string[] {
     : rolls;
 }
 
-/** Dice go with it, as a model may remember those of another edition. */
-const spellText = (spell: Spell, characterLevel: number): string => {
-  const facts = [
-    ...(spell.level > 0 ? [`${spell.level}`] : []),
-    ...rollText(spell),
-    ...diceAt(spell, characterLevel),
-  ];
-  return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;
+const aimText = (effect: SpellEffect, unit: DistanceUnit): string => {
+  const area = effect.kind === 'save' && effect.area !== undefined;
+  if (effect.rangeFeet === 0) return 'an area from itself';
+  const reach = `within ${lengthWords(feetToMeters(effect.rangeFeet), unit)}`;
+  return area ? `an area ${reach}` : reach;
 };
+
+/** Dice go with those the model resolves, as it may remember the ones of another edition. */
+const spellText =
+  (whole: ReadonlySet<string>, characterLevel: number, unit: DistanceUnit) =>
+  (spell: Spell): string => {
+    const { effect } = spell;
+    const facts = [
+      ...(spell.level > 0 ? [`${spell.level}`] : []),
+      ...(effect && whole.has(spell.id)
+        ? ['whole', aimText(effect, unit)]
+        : [...rollText(spell), ...diceAt(spell, characterLevel)]),
+    ];
+    return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;
+  };
 
 const RECOVERED: Readonly<Record<MagicRecovery['gives']['kind'], string>> = {
   slots: 'when a short rest is over',
@@ -97,9 +115,15 @@ const RECOVERED: Readonly<Record<MagicRecovery['gives']['kind'], string>> = {
 const freeText = ({ spellId, uses, left, self }: FreeSpellLeft): string =>
   `${spellId} (${uses === null ? 'any time' : `${left} of ${uses}`}${self ? ', only on itself' : ''})`;
 
-function renderSpells(character: Character, stats: DerivedStats, profile: RuleProfile): string[] {
+function renderSpells(
+  character: Character,
+  stats: DerivedStats,
+  profile: RuleProfile,
+  unit: DistanceUnit,
+): string[] {
+  const whole = new Set(directSpells(character, profile).map(({ id }) => id));
+  const textOf = spellText(whole, stats.totalLevel, unit);
   const ready = readySpells(character, profile);
-  const textOf = (spell: Spell) => spellText(spell, stats.totalLevel);
   const cantrips = ready.filter(({ level }) => level === 0).map(textOf);
   const leveled = ready.filter(({ level }) => level > 0).map(textOf);
   const slots = slotsOf(stats, character.spentSlots);
@@ -111,8 +135,17 @@ function renderSpells(character: Character, stats: DerivedStats, profile: RulePr
       ({ attackBonus, saveDc, abilityId }) =>
         `Spellcasting (${abilityId}): spell attack ${signed(attackBonus)}, save DC ${saveDc}, and ${signed(attackBonus - stats.proficiencyBonus)} to the dice of a spell that heals`,
     ),
-    ...(cantrips.length > 0 ? [list('Cantrips (attack or save, dice)', cantrips)] : []),
-    ...(leveled.length > 0 ? [list('Spells ready (level, attack or save, dice)', leveled)] : []),
+    ...(cantrips.length > 0
+      ? [list('Cantrips ("whole" and its reach, or attack or save and dice)', cantrips)]
+      : []),
+    ...(leveled.length > 0
+      ? [
+          list(
+            'Spells ready (level, and "whole" and its reach, or attack or save and dice)',
+            leveled,
+          ),
+        ]
+      : []),
     ...(free.length > 0 ? [list('Cast without a slot', free.map(freeText))] : []),
     ...(slots.length > 0
       ? [
@@ -185,7 +218,7 @@ export function renderSheet(
     character.hitPoints.temporary > 0 ? ` (+${character.hitPoints.temporary} temporary)` : '';
   const lines = [
     `## ${JSON.stringify(character.name)} (id ${character.id}${tokenId === null ? '' : `, token ${tokenId}`}${companion === true ? ', AI companion' : ''}): ${species.name}, ${classes}`,
-    `HP ${character.hitPoints.current}/${stats.maxHitPoints}${temporary}, AC ${stats.armorClass.value}, speed ${speedWords(stats.speed, unit)}, initiative ${signed(stats.initiative)}, proficiency ${signed(stats.proficiencyBonus)}, passive Perception ${stats.passivePerception}${exhaustion > 0 ? `, exhaustion ${exhaustion}` : ''}`,
+    `HP ${character.hitPoints.current}/${stats.maxHitPoints}${temporary}, AC ${stats.armorClass.value}, speed ${lengthWords(stats.speed, unit)}, initiative ${signed(stats.initiative)}, proficiency ${signed(stats.proficiencyBonus)}, passive Perception ${stats.passivePerception}${exhaustion > 0 ? `, exhaustion ${exhaustion}` : ''}`,
     list(
       'Abilities',
       stats.abilities.map((a) => `${a.id} ${a.score} (${signed(a.modifier)})`),
@@ -202,7 +235,7 @@ export function renderSheet(
     ),
   ];
   lines.push(renderTraits(character, species));
-  lines.push(...renderSpells(character, stats, profile));
+  lines.push(...renderSpells(character, stats, profile, unit));
   if (concentration) lines.push(renderConcentration(concentration, profile));
   lines.push(...renderBelongings(character));
   const homebrew = homebrewCards({ homebrew: (character.homebrew ?? []).filter(isThere) }, profile);

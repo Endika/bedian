@@ -9,6 +9,7 @@ import { describeRooms } from '../../application/ai/renderRooms';
 import type { Turn } from '../../application/ai/renderTurns';
 import type { FoundView } from '../../application/ai/SceneView';
 import { readySpells } from '../../application/character/castSpell';
+import { directSpells } from '../../application/character/directSpell';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript';
 import {
   type BoardToken,
@@ -182,11 +183,12 @@ export function createServerCompanionSceneSource({
           .filter(({ hidden }) => !hidden)
           .map((token) => shownToPlayers(token, null)),
       };
+      const whole = directSpells(self.character, profile).map(({ id }) => id);
       return {
         tokenId: self.token.id,
         characterId: companionId,
         cantrips: readySpells(self.character, profile)
-          .filter(({ level }) => level === 0)
+          .filter(({ id, level }) => level === 0 && !whole.includes(id))
           .map(({ id }) => id),
         names: labelsOf(scene.tokens),
         blocks: buildCompanionContext(

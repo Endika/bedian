@@ -22,6 +22,7 @@ import {
   text,
 } from './toolSpec';
 
+const MAX_SPELL_TARGETS = 20;
 const MAX_EFFECT_NAME = 80;
 const MAX_REACHED = 20;
 
@@ -52,7 +53,7 @@ export const PARTY_TOOLS: readonly GmTool[] = [
   {
     name: 'cast_spell',
     description:
-      'Have a character of the party cast a spell of level 1 or more, or a cantrip that needs concentration (guidance, resistance, dancing-lights), that its sheet lists as ready: it spends the slot and is refused when none is left, or spends none for a spell that its sheet casts without a slot, unless you ask for a higher level. In a combat it takes no action by itself: a spell that you do not resolve with attack or force_save needs take_action with "other" as well, and its economy. Send together, in one reply, the cast_spell and the calls that resolve it: its attack or force_save, or its dice to apply_damage or heal when nothing is rolled for it (the extra damage of a Divine Smite, after the hit). One that adds damage to every hit of its caster on a target (the mark of a hunter, a hex) goes on doing it in later turns: after each hit, apply_damage with its dice. One that needs concentration stays on the sheet of its caster until it ends, and another of them ends the one before; the server makes the saves to keep it when its caster is hurt. Call it before you tell what the spell does, in a combat too, where it goes with the tool that applies its effect. Any other cantrip and a spell cast as a ritual need no call.',
+      'Have a character of the party cast a spell that its sheet lists as ready. One listed as "whole" is cast by this call alone, cantrips too, in a combat and, if it heals, out of it as well: say only whom it is aimed at, with "targetIds" (the same id twice for two of its rays or darts), or the cell where its area falls or towards which it runs, with "x" and "y"; with neither, an area falls where it catches the most foes and the fewest friends. The server checks the range and the walls, works out who is caught, friends too, rolls everything, applies it and spends the slot and the action: send no attack, force_save, apply_damage, heal or take_action for it. If it is refused nothing was spent. Of what its text says beyond hit points (a push, a condition, a light) the server does nothing: that is yours. Any other spell of level 1 or more, or a cantrip that needs concentration (guidance, resistance, dancing-lights), only spends the slot here, or none for a spell that its sheet casts without a slot, unless you ask for a higher level: send together, in one reply, the calls that resolve it: attack or force_save, or its dice to apply_damage or heal when nothing is rolled for it (the extra damage of a Divine Smite, after the hit), or take_action with "other" and its economy when it is none of those. One that adds damage to every hit of its caster on a target (the mark of a hunter, a hex) goes on doing it in later turns: after each hit, apply_damage with its dice. One that needs concentration stays on the sheet of its caster until it ends, and another of them ends the one before; the server makes the saves to keep it when its caster is hurt. Call it before you tell what the spell does. Any other cantrip that is not whole and a spell cast as a ritual need no call.',
     args: {
       characterId: id('The character who casts it'),
       spellId: id('The id of the spell, as its sheet lists it'),
@@ -62,6 +63,13 @@ export const PARTY_TOOLS: readonly GmTool[] = [
         9,
         false,
       ),
+      targetIds: ids(
+        'The tokens a whole spell is aimed at; one for an area',
+        MAX_SPELL_TARGETS,
+        false,
+      ),
+      x: coordinate('column of the cell where an area falls or towards which it runs', false),
+      y: coordinate('row of that same cell', false),
     },
   },
   {
