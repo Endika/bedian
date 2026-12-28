@@ -16,7 +16,7 @@ import type { Casters, CombatCampaign, CombatStore, Fighters } from './ports';
 import { planSave, type SaveResult } from './savePlan';
 import { isUp } from './standing';
 import type { TurnFlow } from './turnFlow';
-import { currentSlot, type Member } from './turnOrder';
+import { currentSlot, type Member, slotsOf } from './turnOrder';
 import { idsFromKey } from './uuidFromKey';
 
 export type ActReply =
@@ -92,9 +92,15 @@ export function createActCore(deps: ActCoreDeps) {
       if (await combats.done(request.campaignId, key))
         return { ok: true, ...where, replayed: true };
 
-      const member = currentSlot(combat, board).members.find(
-        ({ token }) => token.id === request.tokenId,
-      );
+      const isIts = ({ token }: Member) => token.id === request.tokenId;
+      const now = currentSlot(combat, board).members.find(isIts);
+      const member =
+        now ??
+        (request.act.kind === 'cast'
+          ? slotsOf(combat, board)
+              .flatMap(({ members }) => members)
+              .find(isIts)
+          : undefined);
       if (role === 'gm' && !board.tokens.some(({ id }) => id === request.tokenId)) {
         return { ok: false, error: 'token_not_found' };
       }
@@ -112,6 +118,7 @@ export function createActCore(deps: ActCoreDeps) {
         policy,
         fighters,
         casters,
+        inTurn: now !== undefined,
         nextId: ids,
         roll: async ({ spec, purpose, visibility }) =>
           roller({

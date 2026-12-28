@@ -776,5 +776,13 @@
       "abilityId": "dex",
       "aroundFeet": 5
     }
+  },
+  "hellish-rebuke": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "dex",
+    "dice": { "count": 2, "die": 10, "more": 1 },
+    "damageTypeId": "fire",
+    "halfOnSuccess": true
   }
 }

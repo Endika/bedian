@@ -7,7 +7,7 @@ import { companionSeat } from '../../../src/server/combat/aiCombat';
 import type { Fighter, SheetChange } from '../../../src/server/combat/ports';
 import { withWall } from '../../domain/board/moveFixtures';
 import { bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
-import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, LIA, ORC, SHADE } from './world';
+import { ANA, ARIA, BEN, BRAN, CAMPAIGN, GM, GOB1, GOB2, LIA, ORC, SHADE } from './world';
 
 const NUMBERS = { attackBonus: 6, saveDc: 14, modifier: 3 };
 
@@ -251,6 +251,18 @@ const SPELLS = [
       again: 'bonus',
     },
     { ...slotted('hex', 1), economy: 'bonus', concentrates: { spellId: 'hex', level: 1 } },
+  ),
+  spell(
+    'rebuke',
+    {
+      kind: 'save',
+      rangeFeet: 60,
+      abilityId: 'dex',
+      dice: { count: 2, die: 10 },
+      damageTypeId: 'fire',
+      halfOnSuccess: true,
+    },
+    { ...slotted('rebuke', 1), economy: 'reaction' },
   ),
   spell('drain', touch({ drains: true })),
   spell('blade', touch({ readies: true, again: 'action' }), {
@@ -1392,6 +1404,41 @@ describe('the slots of a turn', () => {
     other.roll(15, 9);
     await other.cast('free-bite', [GOB1]);
     expect(other.row(ARIA).marks).not.toContain('slot');
+  });
+});
+
+describe('a reaction', () => {
+  const later = (w: Awaited<ReturnType<typeof casting>>) => {
+    Object.assign(w.combats.combat as object, { position: 2 });
+  };
+
+  test('is cast in the turn of another, once, and leaves the slot of its own turn free', async () => {
+    const w = await casting();
+    later(w);
+    w.roll(11, 1);
+    expect(await w.cast('rebuke', [GOB1])).toMatchObject({
+      ok: true,
+      cast: { level: 1, saves: [{ tokenId: GOB1, damage: 11 }] },
+    });
+    expect(w.row(ARIA)).toMatchObject({ reactionUsed: true, actionUsed: false, marks: [] });
+    expect(await w.cast('rebuke', [GOB1])).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('takes the slot of its own turn when it is cast in it', async () => {
+    const w = await casting();
+    w.roll(11, 1);
+    ok(await w.cast('rebuke', [GOB1]));
+    expect(w.row(ARIA).marks).toStrictEqual(['slot']);
+  });
+
+  test('is all that may be done out of turn, and only by its own player', async () => {
+    const w = await casting();
+    later(w);
+    expect(await w.cast('fire-bolt', [GOB1])).toStrictEqual(refused('not_your_turn'));
+    expect(await w.cast('quick', [GOB1])).toStrictEqual(refused('not_your_turn'));
+    expect(await w.cast('rebuke', [GOB1], {}, BEN)).toStrictEqual(refused('not_your_turn'));
+    expect(await w.swing(ANA, GOB1)).toStrictEqual(refused('not_your_turn'));
+    expect(w.combats.slots).toStrictEqual([]);
   });
 });
 

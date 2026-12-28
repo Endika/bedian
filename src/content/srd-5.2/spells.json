@@ -1601,6 +1601,18 @@
       "concentration": false,
       "description": "La criatura que te ha dañado se ve rodeada momentáneamente por unas llamas verdes y hará una tirada de salvación de Destreza; sufrirá 2d10 de daño de fuego si la falla o la mitad del daño si la supera.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 2,
+          "die": 10,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d10 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "hellish-rebuke",
       "level": 1,
