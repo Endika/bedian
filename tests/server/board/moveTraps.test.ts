@@ -118,7 +118,8 @@ describe('a walk into an armed trap', () => {
 
   test('is told the board as the effect left it, hit points and version', async () => {
     const { store, traps, core, body } = setup();
-    traps.fake.answer = { ok: true, result: {} };
+    const harm = { outcome: 'failure', damage: 7 };
+    traps.fake.answer = { ok: true, result: harm };
     traps.fake.onEffect = () => {
       store.board.version += 1;
       const walker = store.board.tokens.find(({ id }) => id === T1);
@@ -126,6 +127,7 @@ describe('a walk into an armed trap', () => {
     };
     const reply = await core('u1', body(T1, EAST));
     expect(reply).toMatchObject({ ok: true, version: 9 });
+    expect(reply.ok && reply.trap).toStrictEqual({ name: 'Losa suelta', trap: TRAP, harm });
     expect(reply.ok && reply.tokens.find(({ id }) => id === T1)?.hpCurrent).toBe(3);
   });
 
@@ -133,7 +135,7 @@ describe('a walk into an armed trap', () => {
     const { store, core, body } = setup({
       zones: [zone('losa', [at(1, 1), at(2, 1), at(3, 1)])],
     });
-    await core('u1', body(T1, EAST));
+    expect(await core('u1', body(T1, EAST))).toMatchObject({ ok: true, trap: null });
     expect(store.secretWrites).toStrictEqual([undefined]);
     expect(store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 5 });
   });
