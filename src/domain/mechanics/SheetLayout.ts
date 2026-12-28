@@ -86,6 +86,8 @@ export interface SheetFacts {
   };
   readonly spellSources: readonly SheetSpellSource[];
   readonly freeSpells: readonly FreeSpell[];
+  /** With an effect that a feature of the character changes. */
+  readonly alteredSpellIds: readonly string[];
   readonly recoveries: readonly MagicRecovery[];
   readonly sorcery: Sorcery | null;
   /** The armor worn gives disadvantage on Stealth. */

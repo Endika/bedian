@@ -10,6 +10,9 @@ import type { RuleProfile, Spell } from '../../domain/rules/RuleProfile.ts';
 export type CastRefusal =
   'spell_not_ready' | 'no_slot_needed' | 'no_slots_left' | 'armor_blocks' | 'combat_first';
 
+/** `was` counts those spent before. */
+export type SpentSlot = { readonly key: string; readonly was: number };
+
 export type Cast =
   | {
       readonly ok: true;
@@ -17,6 +20,8 @@ export type Cast =
       readonly line: AwardLine;
       /** Set for a concentration spell. */
       readonly concentrates?: { readonly spellId: string; readonly level: number };
+      /** What it took, when it took something. */
+      readonly slot?: SpentSlot;
     }
   | { readonly ok: false; readonly code: CastRefusal };
 
@@ -142,20 +147,23 @@ export function castSpell(
   if (free !== undefined && free.left !== 0 && level <= spell.level) {
     const line = { of: 'free-spell', what: spell.name, amount: spell.level } as const;
     if (free.uses === null) return { ok: true, character, line, ...held(spell.level) };
-    const spent = character.spentSlots?.[freeKey(spellId)] ?? 0;
+    const slot = { key: freeKey(spellId), was: character.spentSlots?.[freeKey(spellId)] ?? 0 };
     return {
       ok: true,
-      character: withSpentSlots(character, freeKey(spellId), spent + 1),
+      character: withSpentSlots(character, slot.key, slot.was + 1),
       line,
+      slot,
       ...held(spell.level),
     };
   }
-  const slot = slotFor(slotsOf(stats, character.spentSlots), Math.max(spell.level, level));
-  if (slot === undefined) return refused('no_slots_left');
+  const pool = slotFor(slotsOf(stats, character.spentSlots), Math.max(spell.level, level));
+  if (pool === undefined) return refused('no_slots_left');
+  const slot = { key: pool.key, was: pool.total - pool.left };
   return {
     ok: true,
-    character: withSpentSlots(character, slot.key, slot.total - slot.left + 1),
-    line: { of: 'spell', what: spell.name, amount: slot.level },
-    ...held(slot.level),
+    character: withSpentSlots(character, slot.key, slot.was + 1),
+    line: { of: 'spell', what: spell.name, amount: pool.level },
+    slot,
+    ...held(pool.level),
   };
 }
