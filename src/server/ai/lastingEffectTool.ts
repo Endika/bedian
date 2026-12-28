@@ -39,7 +39,7 @@ export const createKeepEffect =
       reach: reachOf(call),
       spares: args.spareIds ?? [],
     });
-    if (effect === null) {
+    if (effect === null || effect.when === 'hit') {
       return fail(
         call,
         'invalid_request',

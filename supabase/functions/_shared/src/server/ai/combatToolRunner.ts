@@ -106,6 +106,8 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
   spell_not_ready:
     'that is not among the spells its sheet lists as ready: narrate that the character cannot cast it',
   no_slots_left: 'no slot that serves is left until a rest: narrate that',
+  already_active:
+    'it is on already: a rage goes on by itself, and a mark or a curse passes to another creature only once the one that has it falls',
   no_metamagic:
     'its sheet does not list that metamagic, not enough points are left for it or it changes nothing of this spell: cast it without',
   one_slot_a_turn:

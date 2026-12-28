@@ -40,7 +40,8 @@ type Reach =
 export type LastingEffect = {
   /** The name in the record. */
   name: string;
-  when: TurnEdge;
+  /** `hit`: with each hit of its caster on those it reaches. */
+  when: TurnEdge | 'hit';
   /** Null hurts with no save. */
   save: { abilityId: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'; dc: number } | null;
   damage: { dice: string; damageTypeId: string } | null;
@@ -65,7 +66,7 @@ const reach: Parser<Reach> = (value) => {
 const lastingEffect: Parser<LastingEffect> = where(
   fields({
     name: shortName,
-    when: literal('start', 'end'),
+    when: literal('start', 'end', 'hit'),
     save: nullable(
       fields({
         abilityId: literal('str', 'dex', 'con', 'int', 'wis', 'cha'),

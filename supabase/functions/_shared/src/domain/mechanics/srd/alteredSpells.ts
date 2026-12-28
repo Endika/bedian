@@ -9,10 +9,11 @@ export function alteredSpellIds(resolved: ResolvedCharacter): string[] {
   const cantripIds = resolved.character.spells.byClass.warlock?.cantripIds;
   const unsure =
     ON_A_CANTRIP.some((id) => own.includes(id)) && !cantripIds?.includes('eldritch-blast');
-  return resolved.profile.spells
+  const cantrips = resolved.profile.spells
     .filter(
       ({ effect, level, classes }) =>
         effect !== undefined && unsure && level === 0 && classes.includes('warlock'),
     )
     .map(({ id }) => id);
+  return own.includes('ranger-precise-hunter') ? [...cantrips, 'hunters-mark'] : cantrips;
 }

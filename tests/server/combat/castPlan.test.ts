@@ -3,7 +3,7 @@ import { cellCode } from '../../../src/domain/board/areaCells';
 import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import type { SpellEffect } from '../../../src/domain/rules/RuleProfile';
 import { companionSeat } from '../../../src/server/combat/aiCombat';
-import type { SheetChange } from '../../../src/server/combat/ports';
+import type { Fighter, SheetChange } from '../../../src/server/combat/ports';
 import { withWall } from '../../domain/board/moveFixtures';
 import { bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
 import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, LIA, ORC, SHADE } from './world';
@@ -201,6 +201,17 @@ const SPELLS = [
       halfOnSuccess: false,
     },
     { heightened: true },
+  ),
+  spell(
+    'hex',
+    {
+      kind: 'curse',
+      rangeFeet: 30,
+      dice: { count: 1, die: 6 },
+      damageTypeId: 'necrotic',
+      again: 'bonus',
+    },
+    { ...slotted('hex', 1), economy: 'bonus', concentrates: { spellId: 'hex', level: 1 } },
   ),
   spell('drain', touch({ drains: true })),
   spell('blade', touch({ readies: true, again: 'action' }), {
@@ -1342,5 +1353,68 @@ describe('the slots of a turn', () => {
     other.roll(15, 9);
     await other.cast('free-bite', [GOB1]);
     expect(other.row(ARIA).marks).not.toContain('slot');
+  });
+});
+
+describe('a curse', () => {
+  const lasting = {
+    name: 'hex',
+    when: 'hit',
+    save: null,
+    damage: { dice: '1d6', damageTypeId: 'necrotic' },
+    halfOnSuccess: false,
+    conditionId: null,
+    reach: { targetIds: [GOB1] },
+    spares: [],
+  };
+  const cursed = (w: Awaited<ReturnType<typeof casting>>, targetIds: string[]) => {
+    const mine = w.fighters.fighters.get(ARIA) as Fighter;
+    w.fighters.fighters.set(ARIA, { ...mine, curse: { targetIds, damage: lasting.damage } });
+  };
+
+  test('is kept up on its target, and hurts nobody yet', async () => {
+    const w = await casting();
+    const sheets: SheetChange[] = [];
+    const { apply } = w.combats;
+    w.combats.apply = (input) => {
+      sheets.push(...input.sheets);
+      return apply(input);
+    };
+    expect(await w.cast('hex', [GOB1])).toMatchObject({
+      ok: true,
+      cast: { spellId: 'hex', level: 1, lasts: true, again: 'bonus' },
+    });
+    expect(w.specs()).toStrictEqual([]);
+    expect(w.hp(GOB1)).toBe(30);
+    expect(sheets).toMatchObject([{ concentration: { spellId: 'hex', level: 1, lasting } }]);
+    expect(w.lines().map(({ kind }) => kind)).toStrictEqual(['award']);
+  });
+
+  test('adds its dice to each hit on that creature, doubled by a critical, and to no other', async () => {
+    const w = await casting();
+    cursed(w, [GOB1]);
+    w.roll(12, 11, 4);
+    expect(await w.cast('fire-bolt', [GOB1])).toMatchObject({
+      cast: { attacks: [{ damage: 15 }] },
+    });
+    expect(w.specs().slice(1)).toStrictEqual(['2d10', '1d6']);
+    const crit = await casting();
+    cursed(crit, [GOB1]);
+    crit.roll(20, 9, 4);
+    ok(await crit.cast('shocking-grasp', [GOB1]));
+    expect(crit.specs().slice(1)).toStrictEqual(['2d8', '2d6']);
+    const other = await casting();
+    cursed(other, [GOB2]);
+    other.roll(12, 11);
+    ok(await other.cast('fire-bolt', [GOB1]));
+    expect(other.specs().slice(1)).toStrictEqual(['2d10']);
+  });
+
+  test('passes to another only once the one that had it falls', async () => {
+    const w = await casting();
+    cursed(w, [GOB1]);
+    expect(await w.cast('hex', [GOB2])).toStrictEqual(refused('already_active'));
+    w.token(GOB1).hpCurrent = 0;
+    expect(await w.cast('hex', [GOB2])).toMatchObject({ ok: true });
   });
 });

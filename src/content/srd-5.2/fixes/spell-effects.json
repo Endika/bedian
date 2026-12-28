@@ -713,5 +713,25 @@
       "more": 1
     },
     "damageTypeId": "radiant"
+  },
+  "hex": {
+    "kind": "curse",
+    "rangeFeet": 90,
+    "dice": {
+      "count": 1,
+      "die": 6
+    },
+    "damageTypeId": "necrotic",
+    "again": "bonus"
+  },
+  "hunters-mark": {
+    "kind": "curse",
+    "rangeFeet": 90,
+    "dice": {
+      "count": 1,
+      "die": 6
+    },
+    "damageTypeId": "force",
+    "again": "bonus"
   }
 }

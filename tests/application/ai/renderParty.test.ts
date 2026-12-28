@@ -235,6 +235,19 @@ describe('the sheets of the party', () => {
     expect(sheet).toContain('poison-spray (attack, 2d12)');
   });
 
+  test('says that a curse goes with the hits, and when it passes to another', () => {
+    const ranger = makeCharacter({
+      classes: [classLevels('ranger', 2)],
+      spells: {
+        byClass: { ranger: { cantripIds: [], preparedIds: [], spellbookIds: [] } },
+        bonusCantripIds: {},
+      },
+    });
+    expect(renderParty([{ character: ranger, tokenId: null }], full, 'm')).toContain(
+      'hunters-mark (1, whole, on one creature within 27 m, and from then on the server adds its dice to each hit on it, cast again on another creature once that one falls)',
+    );
+  });
+
   test('says that a character carries nothing', () => {
     const bare = makeCharacter({ equipment: [], coins: { gp: 0 } });
     expect(renderParty([{ character: bare, tokenId: null }], full, 'm')).toMatch(

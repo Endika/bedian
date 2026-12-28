@@ -22,6 +22,13 @@ function setup(concentrates = true) {
 const SPIRITS = { name: 'Espíritus', when: 'end', damage: '3d8', damageType: 'radiant' };
 
 describe('writing down what a spell does turn after turn', () => {
+  test('is not for what goes with a hit, which the server puts on by itself', async () => {
+    const { kept, run } = setup();
+    const curse = { name: 'Maleficio', when: 'hit', damage: '1d6', damageType: 'necrotic' };
+    expect(await run({ ...curse, targetIds: [ELF] })).toMatchObject({ code: 'invalid_request' });
+    expect(kept).toStrictEqual([]);
+  });
+
   test('keeps it whole, by the token of its caster', async () => {
     const { kept, run } = setup();
     const result = await run({

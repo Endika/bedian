@@ -292,6 +292,7 @@ const spellEffect = tagged<unknown>('kind', {
       lasts: literal('start', 'end'),
     },
   ),
+  curse: withOptional(shape({ ...spellBase, damageTypeId: string }), spellOptions),
   smite: withOptional(shape({ ...spellBase, damageTypeId: string }), {
     against: shape({ creatureTypeIds: list(string), count: finite }),
   }),

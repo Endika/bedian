@@ -28,7 +28,13 @@ export type SceneView = {
   /** Only what was found, and none when the reader may not be told. */
   found?: readonly FoundView[];
   /** By the token of who keeps up each. */
-  kept?: readonly { casterId: string; name: string; when: 'start' | 'end' }[];
+  kept?: readonly {
+    casterId: string;
+    name: string;
+    when: 'start' | 'end' | 'hit';
+    /** When it is put on some and not on a place. */
+    targetIds?: readonly string[];
+  }[];
   day?: number;
   /** Who may spend hit dice; none with no open short rest. */
   shortRest?: readonly string[];

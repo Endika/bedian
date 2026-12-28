@@ -91,6 +91,8 @@ export type SpellEffect =
       /** How far from the first of its targets the others may be. */
       readonly leapFeet?: number;
     })
+  /** Adds its dice to every hit of its caster on that creature; moved to another once it has fallen. */
+  | (AimedSpell & { readonly kind: 'curse'; readonly damageTypeId: string })
   /** Goes with its caster and does nothing until a turn ends near it. */
   | (AimedSpell & {
       readonly kind: 'aura';

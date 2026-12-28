@@ -187,7 +187,12 @@ export async function readScene(
           api,
           tokens.map(({ id }) => id),
         )
-      ).map(({ casterId, effect: { name, when } }) => ({ casterId, name, when })),
+      ).map(({ casterId, effect: { name, when, reach } }) => ({
+        casterId,
+        name,
+        when,
+        ...('targetIds' in reach && { targetIds: reach.targetIds }),
+      })),
       day: await rests.day(campaignId),
       shortRest: seated
         .filter(({ character }) => resting.includes(character.id))

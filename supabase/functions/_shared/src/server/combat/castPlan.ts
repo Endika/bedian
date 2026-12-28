@@ -296,6 +296,32 @@ async function pelt(
   return { ok: true, done: { tokens, sheets, events, told: { saves } } };
 }
 
+/** Put on another only once the one that had it has fallen. */
+async function curse(
+  ctx: CastContext,
+  { name, dice }: DirectSpell,
+  { damageTypeId }: Of<'curse'>,
+  targets: readonly BoardToken[],
+): Promise<DoneReply> {
+  const { board } = ctx.state;
+  const { token } = ctx.member;
+  const caster = (await ctx.fighters.of(board, [token])).get(token.id) as Fighter;
+  const targetIds = targets.map(({ id }) => id);
+  const had = board.tokens.filter(({ id }) => caster.curse?.targetIds.includes(id));
+  if (had.some(canFight)) return refused('already_active');
+  const lasting: LastingEffect = {
+    name,
+    when: 'hit',
+    save: null,
+    damage: { dice, damageTypeId },
+    halfOnSuccess: false,
+    conditionId: null,
+    reach: { targetIds },
+    spares: [],
+  };
+  return { ok: true, done: { tokens: [], sheets: [], events: [], told: {}, lasting } };
+}
+
 const isReadied = ({ effect, repeats }: DirectSpell): boolean =>
   // Stryker disable next-line ConditionalExpression: equivalent, no other kind has it
   effect.kind === 'attack' && effect.readies === true && !repeats;
@@ -337,6 +363,7 @@ async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Prom
   const aimed = aimedAt(ctx, act.targetIds, { rangeFeet: effect.rangeFeet, heals });
   if (!aimed.ok) return aimed;
   const { targets } = aimed;
+  if (effect.kind === 'curse') return curse(ctx, spell, effect, targets);
   if (effect.kind === 'attack') return shoot(ctx, spell, effect, targets);
   return effect.kind === 'sure'
     ? pelt(ctx, spell, effect, targets)

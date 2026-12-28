@@ -272,7 +272,11 @@ export type Fighter = {
   creatureTypeId?: string;
   /** Only the sheet holds them. */
   temporaryHitPoints?: number;
+  curse?: Curse;
 };
+
+/** Added to every hit on those creatures while a spell is kept up. */
+export type Curse = { targetIds: readonly string[]; damage: DamageRoll };
 
 /** Why a character cannot cast a spell now; `not_direct` when the server does not roll that one. */
 export type CastError =
