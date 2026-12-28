@@ -34,6 +34,7 @@ import {
   type Casters,
   type CombatEvent,
   type Fighter,
+  hitIn,
   lastMeleeHit,
   type SheetChange,
   type SpentChange,
@@ -72,6 +73,8 @@ type Done = {
   /** Whom it goes on hurting later. */
   burnt?: readonly string[];
   lasting?: LastingEffect;
+  /** It takes its slot and is not kept up. */
+  fades?: boolean;
 };
 type DoneReply = { ok: true; done: Done } | Extract<PlanReply<never>, { ok: false }>;
 
@@ -219,11 +222,21 @@ async function shoot(
 const toldTo = ({ role }: CastContext, targets: readonly BoardToken[], saves: SaveResult[]) =>
   saves.filter((_, index) => role === 'gm' || isShownToPlayers(targets[index] as BoardToken));
 
-/** `burnt`: who took harm and saved nothing of it. */
+/** `failed`: somebody did not save; `burnt`: who of them took harm. */
 type Struck =
-  | (Extract<Awaited<ReturnType<typeof resolveSaves>>, { ok: true }> & { burnt: string[] })
+  | (Extract<Awaited<ReturnType<typeof resolveSaves>>, { ok: true }> & {
+      failed?: boolean;
+      burnt: string[];
+    })
   | Extract<Awaited<ReturnType<typeof resolveSaves>>, { ok: false }>;
-const NOBODY: Struck = { ok: true, tokens: [], sheets: [], events: [], saves: [], burnt: [] };
+const NOBODY: Struck = {
+  ok: true,
+  tokens: [],
+  sheets: [],
+  events: [],
+  saves: [],
+  burnt: [],
+};
 
 async function strike(
   ctx: CastContext,
@@ -240,10 +253,12 @@ async function strike(
   });
   if (!resolved.ok) return resolved;
   const { saves } = resolved;
-  const burnt = saves.filter(({ outcome, damage = 0 }) => outcome === 'failure' && damage > 0);
+  const failed = saves.filter(({ outcome }) => outcome === 'failure');
+  const burnt = failed.filter(({ damage = 0 }) => damage > 0);
   return {
     ...resolved,
     saves: toldTo(ctx, targets, saves),
+    failed: failed.length > 0,
     burnt: burnt.map(({ tokenId }) => tokenId),
   };
 }
@@ -439,6 +454,52 @@ async function smite(
   return { ok: true, done: { ...written, told: { saves } } };
 }
 
+const LARGE = 2;
+
+/** On whoever took the last blow of a weapon; saved, it is over. */
+async function snare(
+  ctx: CastContext,
+  { name, dice, saveDc }: DirectSpell,
+  { abilityId, conditionId, damageTypeId }: Of<'snare'>,
+  { targetIds: [named] }: CastAct,
+): Promise<DoneReply> {
+  const hitId = hitIn(ctx.member.row).at(-1);
+  const target = ctx.state.board.tokens.find(({ id }) => id === hitId);
+  if (!target || !canFight(target) || (named ?? target.id) !== target.id) {
+    return refused('invalid_target');
+  }
+  const struck = await strike(
+    ctx,
+    {
+      name,
+      abilityId,
+      dc: saveDc,
+      damage: [],
+      // Stryker disable next-line BooleanLiteral: equivalent, it does no damage
+      halfOnSuccess: false,
+      conditionId,
+      favours: target.size >= LARGE ? target.id : undefined,
+    },
+    [target],
+  );
+  if (!struck.ok) return struck;
+  const { failed, saves, ...written } = struck;
+  const lasting: LastingEffect = {
+    name,
+    when: 'start',
+    save: null,
+    damage: { dice, damageTypeId },
+    halfOnSuccess: false,
+    conditionId: null,
+    reach: { targetIds: [target.id] },
+    spares: [],
+  };
+  return {
+    ok: true,
+    done: { ...written, told: { saves }, ...(failed ? { lasting } : { fades: true }) },
+  };
+}
+
 /** One of the creature whose turn it is does not end with that turn. */
 function burnsOn(
   { state: { combat }, member: { token, row: own } }: CastContext,
@@ -470,6 +531,7 @@ async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Prom
     return { ok: true, done: { tokens: [], sheets: [], events: [], told: {} } };
   }
   if (effect.kind === 'smite') return smite(ctx, spell, effect, act);
+  if (effect.kind === 'snare') return snare(ctx, spell, effect, act);
   if (effect.kind === 'aura') return surround(ctx, spell, effect);
   if (effect.kind === 'save') return burst(ctx, spell, effect, act);
   const heals = effect.kind === 'heal';
@@ -534,16 +596,17 @@ export async function planCast(
   if (economy === 'action' && row.surged) return refused('nothing_left');
   if (act.targetIds.length > spell.targets) return refused('invalid_request');
   const needsNobody =
-    'area' in effect || ['aura', 'smite'].includes(effect.kind) || isReadied(spell);
+    'area' in effect || ['aura', 'smite', 'snare'].includes(effect.kind) || isReadied(spell);
   if (!needsNobody && act.targetIds.length === 0) return refused('invalid_request');
 
   const resolved = await resolve(ctx, spell, act);
   if (!resolved.ok) return resolved;
   // Stryker disable next-line ArrayDeclaration: equivalent, nobody has that id
-  const { tokens, sheets, events, told, lasting, burnt = [] } = resolved.done;
+  const { tokens, sheets, events, told, lasting, burnt = [], fades } = resolved.done;
+  const { concentrates: _, ...faded } = spell;
   const plan: Plan<{ cast: CastResult }> = {
     tokens: [...tokens],
-    sheets: [...sheets, ...slotSpent(characterId, spell, lasting)],
+    sheets: [...sheets, ...slotSpent(characterId, fades ? faded : spell, lasting)],
     spent: [
       { ...spentWhole(economy, token.id), ...(takesSlot && { marks: ['slot'] as const }) },
       ...burnsOn(ctx, spell, burnt),

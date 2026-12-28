@@ -134,6 +134,14 @@ const valid = {
       damageTypeId: 'necrotic',
       again: 'bonus',
     },
+    snare: {
+      kind: 'snare',
+      rangeFeet: 0,
+      dice: { count: 1, die: 6 },
+      abilityId: 'str',
+      damageTypeId: 'piercing',
+      conditionId: 'restrained',
+    },
     smite: {
       kind: 'smite',
       rangeFeet: 0,

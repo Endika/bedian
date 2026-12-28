@@ -97,6 +97,13 @@ export type SpellEffect =
       /** More dice against those creatures. */
       readonly against?: { readonly creatureTypeIds: readonly string[]; readonly count: number };
     })
+  /** Whoever took the last blow of a weapon saves or is held, and harmed as each of its turns begins; the big ones save better. */
+  | (AimedSpell & {
+      readonly kind: 'snare';
+      readonly abilityId: AbilityId;
+      readonly damageTypeId: string;
+      readonly conditionId: string;
+    })
   /** Adds the modifier of the spellcasting ability. */
   | (AimedSpell & {
       readonly kind: 'heal';

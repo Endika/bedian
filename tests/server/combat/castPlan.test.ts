@@ -313,6 +313,18 @@ const SPELLS = [
     },
     { dice: '9' },
   ),
+  spell(
+    'snare',
+    {
+      kind: 'snare',
+      rangeFeet: 0,
+      abilityId: 'str',
+      dice: { count: 1, die: 6 },
+      damageTypeId: 'piercing',
+      conditionId: 'restrained',
+    },
+    { ...slotted('snare', 1), economy: 'bonus', concentrates: { spellId: 'snare', level: 1 } },
+  ),
   spell('drain', touch({ drains: true })),
   spell('blade', touch({ readies: true, again: 'action' }), {
     ...slotted('blade', 2),
@@ -1632,6 +1644,85 @@ describe('a spell that burns on', () => {
         save: { abilityId: 'con', dc: 14 },
       },
     ]);
+  });
+});
+
+describe('a snare', () => {
+  async function snared(...rolls: number[]) {
+    const w = await casting();
+    const sheets: SheetChange[] = [];
+    const { apply } = w.combats;
+    w.combats.apply = async (input) => {
+      sheets.push(...input.sheets);
+      return apply(input);
+    };
+    Object.assign(w.row(ARIA), { marks: [`hit-${GOB2}`] });
+    w.roll(...rolls);
+    return { ...w, sheets };
+  }
+  const slot = { key: '1', was: 1 };
+
+  test('holds whoever took the last blow, and hurts it as each of its turns begins', async () => {
+    const w = await snared(1);
+    expect(await w.cast('snare', [], { targetIds: undefined })).toMatchObject({
+      ok: true,
+      cast: { level: 1, lasts: true, saves: [{ tokenId: GOB2, outcome: 'failure' }] },
+    });
+    expect(w.specs()).toStrictEqual(['1d20+0']);
+    expect(w.hp(GOB2)).toBe(30);
+    expect(w.token(GOB2).conditions).toStrictEqual(['restrained']);
+    expect(w.sheets).toStrictEqual([
+      {
+        characterId: 'ch-aria',
+        slot,
+        concentration: {
+          spellId: 'snare',
+          level: 1,
+          lasting: {
+            name: 'snare',
+            when: 'start',
+            save: null,
+            damage: { dice: '1d6', damageTypeId: 'piercing' },
+            halfOnSuccess: false,
+            conditionId: null,
+            reach: { targetIds: [GOB2] },
+            spares: [],
+          },
+        },
+      },
+    ]);
+  });
+
+  test('is over when it is saved, and its slot is spent', async () => {
+    const w = await snared(20);
+    const reply = await w.cast('snare', [GOB2]);
+    expect(reply).toMatchObject({ ok: true, cast: { saves: [{ outcome: 'success' }] } });
+    expect(reply).not.toHaveProperty('cast.lasts');
+    expect(w.token(GOB2).conditions).toStrictEqual([]);
+    expect(w.sheets).toStrictEqual([{ characterId: 'ch-aria', slot }]);
+  });
+
+  test('is easier to resist for a big one', async () => {
+    const w = await snared(20);
+    w.token(GOB2).size = 2;
+    ok(await w.cast('snare', [], { targetIds: undefined }));
+    expect(w.specs()).toStrictEqual(['2d20kh1+0']);
+  });
+
+  test('needs that blow, on the one it names, still up, and a die to roll', async () => {
+    const w = await snared();
+    expect(await w.cast('snare', [GOB1])).toStrictEqual(refused('invalid_target'));
+    w.token(GOB2).hpCurrent = 0;
+    expect(await w.cast('snare', [], { targetIds: undefined })).toStrictEqual(
+      refused('invalid_target'),
+    );
+    expect(await (await casting()).cast('snare', [GOB2])).toStrictEqual(refused('invalid_target'));
+    const stuck = await snared();
+    stuck.dice.failNext('rate_limited');
+    expect(await stuck.cast('snare', [], { targetIds: undefined })).toStrictEqual(
+      refused('rate_limited'),
+    );
+    expect(stuck.sheets).toStrictEqual([]);
   });
 });
 

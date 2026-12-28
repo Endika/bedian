@@ -842,5 +842,13 @@
     "dice": { "count": 1, "die": 8, "more": 1 },
     "damageTypeId": "fire",
     "hurled": true
+  },
+  "ensnaring-strike": {
+    "kind": "snare",
+    "rangeFeet": 0,
+    "abilityId": "str",
+    "dice": { "count": 1, "die": 6, "more": 1 },
+    "damageTypeId": "piercing",
+    "conditionId": "restrained"
   }
 }

@@ -30,6 +30,8 @@ export type Save = Omit<FighterSave, 'id' | 'dc'> & {
   dc: number | null;
   /** The token that rolls it with disadvantage. */
   hinders?: string | undefined;
+  /** The one that rolls it with advantage. */
+  favours?: string | undefined;
 };
 
 export type SaveContext = {
@@ -91,7 +93,7 @@ async function rollSave(
       conditions: token.conditions,
       exhaustion: token.exhaustion,
       dodging,
-      saveAdvantages: fighter.saveAdvantages,
+      saveAdvantages: save.favours === token.id ? [save.abilityId] : fighter.saveAdvantages,
       conditionSaveAdvantages: fighter.conditionSaveAdvantages,
       saveDisadvantage: save.hinders === token.id,
     },

@@ -90,6 +90,7 @@ function rollText(spell: Spell): string[] {
 const aimText = (effect: SpellEffect, targets: number, unit: DistanceUnit): string => {
   const area = 'area' in effect;
   if (effect.kind === 'smite') return 'right after it lands a melee attack, on whoever took it';
+  if (effect.kind === 'snare') return 'right after it hits with a weapon, on whoever took it';
   if (effect.rangeFeet === 0) return 'an area from itself';
   const reach = `within ${lengthWords(feetToMeters(effect.rangeFeet), unit)}`;
   if (effect.kind === 'curse') {
