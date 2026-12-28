@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.349.0](https://github.com/Endika/bedian/compare/v0.348.0...v0.349.0) (2026-12-28)
+
+
+### Features
+
+* do again a spell that is kept up with no slot ([7dc5877](https://github.com/Endika/bedian/commit/7dc58772e793d7df020ddca8dadcc9f1a1cc850d))
+
 ## [0.348.0](https://github.com/Endika/bedian/compare/v0.347.1...v0.348.0) (2026-12-28)
 
 
