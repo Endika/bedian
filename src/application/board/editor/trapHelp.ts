@@ -1,5 +1,6 @@
 import { TRAP_ABILITIES, type Trap } from '../../../domain/board/GridMap';
-import { SRD_TRAPS, type SrdTrap } from '../../../domain/board/secrets/srdTraps';
+import { KNOWN_TRAPS } from '../../../domain/board/secrets/knownTraps';
+import type { SrdTrap } from '../../../domain/board/secrets/srdTraps';
 import { sameTrap } from '../../../domain/board/traps';
 import { ABILITY_NAMES } from '../../../domain/mechanics/abilityNames';
 
@@ -40,8 +41,8 @@ export const CUSTOM_TRAP_CHOICE = 'custom';
 
 export function trapChoice(trap: Trap | undefined): string {
   if (trap === undefined) return NO_TRAP_CHOICE;
-  return SRD_TRAPS.find((srd) => sameTrap(srd.trap, trap))?.id ?? CUSTOM_TRAP_CHOICE;
+  return KNOWN_TRAPS.find((srd) => sameTrap(srd.trap, trap))?.id ?? CUSTOM_TRAP_CHOICE;
 }
 
 export const srdTrapById = (id: string): SrdTrap | undefined =>
-  SRD_TRAPS.find((srd) => srd.id === id);
+  KNOWN_TRAPS.find((srd) => srd.id === id);

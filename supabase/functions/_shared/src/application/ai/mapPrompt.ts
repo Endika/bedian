@@ -4,7 +4,7 @@ import type { Side } from '../../domain/board/passages.ts';
 import { LIGHT_KINDS, PLAN_LIMITS, PROP_PLACES } from '../../domain/board/plan/RoomPlan.ts';
 import { PLAN_MATERIALS } from '../../domain/board/plan/roomMaterial.ts';
 import { PROP_CATALOG } from '../../domain/board/propCatalog.ts';
-import { SRD_TRAPS } from '../../domain/board/secrets/srdTraps.ts';
+import { KNOWN_TRAPS } from '../../domain/board/secrets/knownTraps.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
 import { renderTableSettings } from './renderTableSettings.ts';
 import type { TextRequest } from './TextModel.ts';
@@ -77,7 +77,9 @@ const secretExample = () => ({
 
 /** So the model can only ask for what exists. */
 export function renderTrapCatalog(): string {
-  return SRD_TRAPS.map(({ id, name }) => `${id} (${name})`).join('; ');
+  return KNOWN_TRAPS.map(
+    ({ id, name, trap }) => `${id} (${name}${trap.burstFeet ? ', catches everybody near' : ''})`,
+  ).join('; ');
 }
 
 /** So the model can only ask for what exists. */

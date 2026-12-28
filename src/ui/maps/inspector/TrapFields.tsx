@@ -19,6 +19,7 @@ import {
   type TrapAbility,
   type Zone,
 } from '../../../domain/board/GridMap';
+import { KNOWN_TRAPS } from '../../../domain/board/secrets/knownTraps';
 import { SRD_TRAPS } from '../../../domain/board/secrets/srdTraps';
 import { distanceStep, distanceUnitName } from '../../../domain/campaign/distanceUnit';
 import { CheckField, distances, NumberField, SelectField, TextField } from './fields';
@@ -55,7 +56,10 @@ export function TrapFields({ map, zone, put }: { map: GridMap; zone: Zone; put: 
         value={trapChoice(trap)}
         options={[
           { value: NO_TRAP_CHOICE, label: 'Nada: solo se nota' },
-          ...SRD_TRAPS.map(({ id, name }) => ({ value: id, label: `${name} (SRD)` })),
+          ...KNOWN_TRAPS.map((known) => ({
+            value: known.id,
+            label: SRD_TRAPS.includes(known) ? `${known.name} (SRD)` : known.name,
+          })),
           { value: CUSTOM_TRAP_CHOICE, label: 'A medida' },
         ]}
         onCommit={choose}

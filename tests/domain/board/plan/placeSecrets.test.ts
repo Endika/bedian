@@ -4,7 +4,7 @@ import { assertGridMap } from '../../../../src/domain/board/assertGridMap';
 import type { PlacedProp } from '../../../../src/domain/board/GridMap';
 import { placeSecrets, type SecretsInput } from '../../../../src/domain/board/plan/placeSecrets';
 import type { PlanRoom, PlanSecret } from '../../../../src/domain/board/plan/RoomPlan';
-import { SRD_TRAPS } from '../../../../src/domain/board/secrets/srdTraps';
+import { KNOWN_TRAPS } from '../../../../src/domain/board/secrets/knownTraps';
 
 const WIDTH = 10;
 const room = (id: string, x: number, y: number, width: number, height: number): PlanRoom => ({
@@ -60,7 +60,9 @@ describe('a hidden thing', () => {
 
   test("is a trap with what the catalogue says of it, and only the difficulty to notice it is the plan's", () => {
     const [zone] = placeSecrets(input({ secrets: [{ ...trap, dc: 9 }] }), 1, counter());
-    const known = SRD_TRAPS.find(({ id }) => id === 'falling-net') as (typeof SRD_TRAPS)[number];
+    const known = KNOWN_TRAPS.find(
+      ({ id }) => id === 'falling-net',
+    ) as (typeof KNOWN_TRAPS)[number];
     expect(zone).toMatchObject({
       kind: 'trap',
       name: known.name,
@@ -74,20 +76,20 @@ describe('a hidden thing', () => {
   test('takes the damage of each trap of the catalogue, not of the first', () => {
     const zones = placeSecrets(
       input({
-        secrets: SRD_TRAPS.map(({ id }) => ({ ...trap, trap: id })),
+        secrets: KNOWN_TRAPS.map(({ id }) => ({ ...trap, trap: id })),
         rooms: [room('a', 2, 3, 3, 3)],
       }),
       1,
       counter(),
     );
-    expect(zones.map((zone) => zone.trap)).toStrictEqual(SRD_TRAPS.map(({ trap: one }) => one));
+    expect(zones.map((zone) => zone.trap)).toStrictEqual(KNOWN_TRAPS.map(({ trap: one }) => one));
   });
 
   test('is numbered among the secrets only, in the order of the plan, and gets its ids in order', () => {
     const zones = placeSecrets(input({ secrets: [secret, trap, secret] }), 1, counter());
     expect(zones.map(({ id, name }) => [id, name])).toStrictEqual([
       ['z1', 'Secreto 1'],
-      ['z2', SRD_TRAPS.find(({ id }) => id === 'falling-net')?.name],
+      ['z2', KNOWN_TRAPS.find(({ id }) => id === 'falling-net')?.name],
       ['z3', 'Secreto 2'],
     ]);
   });
