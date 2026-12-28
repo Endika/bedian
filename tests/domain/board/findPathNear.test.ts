@@ -85,6 +85,15 @@ describe('findPathNear', () => {
     });
   });
 
+  it('is beside a large target when one of its cells sees one of the other', () => {
+    const [large, target] = [mover(0, 0, 2), pawn('a', 2, 0, 2)];
+    const map = [0, 1, 2, 3].reduce(
+      (split, x) => withWall(split, { x, y: 0 }, { x, y: 1 }),
+      withWall(openMap(4, 2, [large, target]), { x: 1, y: 0 }, { x: 2, y: 0 }),
+    );
+    expect(near(map, large, target)).toMatchObject({ at: { x: 0, y: 0 }, behind: false });
+  });
+
   it('breaks ties on cost and row by the lowest column', () => {
     const target = pawn('a', 2, 2);
     const route = near(openMap(5, 5, [mover(2, 4), target]), mover(2, 4), target);
