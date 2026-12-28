@@ -51,7 +51,7 @@ function cube({ x, y }: AreaTemplate, side: number): Cell[] {
 
 /**
  * SRD cone, as wide at its end as it is long: a cell is in when its angle to the axis is at most
- * that of a half width.
+ * that of a half width. Its length counts a diagonal step as a straight one, as the distances of the board do.
  */
 function cone({ x, y, aim }: AreaTemplate, length: number): Cell[] {
   const { x: ax, y: ay } = aim as Cell;
@@ -63,15 +63,16 @@ function cone({ x, y, aim }: AreaTemplate, length: number): Cell[] {
       .filter((dx) => {
         const reach = dx * dx + dy * dy;
         const along = dx * toward.x + dy * toward.y;
-        return reach <= length * length && along >= 0 && 5 * along * along >= 4 * axis * reach;
+        return along >= 0 && 5 * along * along >= 4 * axis * reach;
       })
       .map((dx) => ({ x: x + dx, y: y + dy })),
   );
 }
 
+/** Its length counts a diagonal step as a straight one, as the distances of the board do. */
 function line({ x, y, aim }: AreaTemplate, length: number): Cell[] {
   const { x: ax, y: ay } = aim as Cell;
-  const run = Math.hypot(ax - x, ay - y);
+  const run = Math.max(Math.abs(ax - x), Math.abs(ay - y));
   const end = {
     x: x + Math.round(((ax - x) / run) * length),
     y: y + Math.round(((ay - y) / run) * length),

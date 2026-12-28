@@ -7,6 +7,7 @@ import {
   cellOfCode,
   MAX_AREA_FEET,
 } from '../../../src/domain/board/areaCells';
+import { distanceFeet } from '../../../src/domain/board/distance';
 import { MAX_SIDE } from '../../../src/domain/board/GridMap';
 
 const MAP = { width: 20, height: 20, cellFeet: 5 };
@@ -126,7 +127,7 @@ describe('a cube', () => {
 describe('a cone', () => {
   test('towards the east widens by one cell above and below for each two cells it runs', () => {
     expect(asList(cellsOf({ shape: 'cone', x: 5, y: 5, feet: 15, aim: { x: 9, y: 5 } }))).toEqual(
-      ['5,5', '6,5', '7,4', '7,5', '7,6', '8,5'].sort(),
+      ['5,5', '6,5', '7,4', '7,5', '7,6', '8,4', '8,5', '8,6'].sort(),
     );
   });
 
@@ -139,24 +140,24 @@ describe('a cone', () => {
   test('has the same cells turned to any side', () => {
     const turned = (aim: { x: number; y: number }) =>
       asList(cellsOf({ shape: 'cone', x: 10, y: 10, feet: 15, aim }));
-    expect(turned({ x: 11, y: 10 })).toHaveLength(6);
+    expect(turned({ x: 11, y: 10 })).toHaveLength(8);
     expect(turned({ x: 9, y: 10 })).toEqual(
-      ['10,10', '9,10', '8,9', '8,10', '8,11', '7,10'].sort(),
+      ['10,10', '9,10', '8,9', '8,10', '8,11', '7,9', '7,10', '7,11'].sort(),
     );
     expect(turned({ x: 10, y: 11 })).toEqual(
-      ['10,10', '10,11', '9,12', '10,12', '11,12', '10,13'].sort(),
+      ['10,10', '10,11', '9,12', '10,12', '11,12', '9,13', '10,13', '11,13'].sort(),
     );
     expect(turned({ x: 10, y: 9 })).toEqual(
-      ['10,10', '10,9', '9,8', '10,8', '11,8', '10,7'].sort(),
+      ['10,10', '10,9', '9,8', '10,8', '11,8', '9,7', '10,7', '11,7'].sort(),
     );
   });
 
   test('towards a corner is a cone of the diagonal, with no cell behind it', () => {
     const cells = set({ shape: 'cone', x: 10, y: 10, feet: 20, aim: { x: 12, y: 12 } });
-    for (const inside of ['10,10', '11,11', '12,12', '12,11', '11,12', '12,13']) {
+    for (const inside of ['10,10', '11,11', '12,12', '12,11', '11,12', '12,13', '14,14']) {
       expect(cells.has(inside)).toBe(true);
     }
-    for (const outside of ['9,9', '10,9', '9,10', '12,9', '9,12', '13,13', '8,10']) {
+    for (const outside of ['9,9', '10,9', '9,10', '12,9', '9,12', '15,15', '8,10']) {
       expect(cells.has(outside)).toBe(false);
     }
   });
@@ -189,7 +190,7 @@ describe('a line', () => {
 
   test('towards a corner touches the cells at its sides, as every line of the board does', () => {
     expect(asList(cellsOf({ shape: 'line', x: 4, y: 4, feet: 15, aim: { x: 9, y: 9 } }))).toEqual(
-      ['4,4', '5,4', '4,5', '5,5', '6,5', '5,6', '6,6'].sort(),
+      ['4,4', '5,4', '4,5', '5,5', '6,5', '5,6', '6,6', '7,6', '6,7', '7,7'].sort(),
     );
   });
 
@@ -198,3 +199,20 @@ describe('a line', () => {
     expect(asList(cells)).toEqual(['18,5', '19,5']);
   });
 });
+
+test.each(['cone', 'line'] as const)(
+  'a %s reaches whoever the board says is near enough, in any direction',
+  (shape) => {
+    const from = { x: 10, y: 10, size: 1 };
+    const missed: string[] = [];
+    for (let x = 0; x < MAP.width; x++) {
+      for (let y = 0; y < MAP.height; y++) {
+        const feet = distanceFeet(MAP, from, { x, y, size: 1 });
+        if (feet === 0) continue;
+        const cells = set({ shape, x: from.x, y: from.y, feet, aim: { x, y } });
+        if (!cells.has(`${x},${y}`)) missed.push(`${x},${y}`);
+      }
+    }
+    expect(missed).toEqual([]);
+  },
+);

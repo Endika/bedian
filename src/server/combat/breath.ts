@@ -1,6 +1,6 @@
 import { areaCells, cellOfCode } from '../../domain/board/areaCells';
 import { isShownToPlayers } from '../../domain/board/BoardToken';
-import { distanceFeet } from '../../domain/board/distance';
+import { distanceFeet, nearestCell } from '../../domain/board/distance';
 import { canFight } from '../../domain/board/vitalStatus';
 import type { Breath } from '../../domain/character/ClassFeatures';
 import type { PlanReply } from './actContext';
@@ -32,7 +32,8 @@ export async function breatheOut(
   }
   if (aimed.id === token.id || !canFight(aimed)) return { ok: false, error: 'invalid_target' };
   const { shape, feet, dc, dice, damageTypeId } = breath;
-  const cells = areaCells({ shape, x: token.x, y: token.y, feet, aim: aimed }, map);
+  const aim = nearestCell(token, aimed);
+  const cells = areaCells({ shape, x: token.x, y: token.y, feet, aim }, map);
   const inReach = tokens.filter(
     (one) =>
       one.id !== token.id &&

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { cellsBetween, distanceFeet } from '../../../src/domain/board/distance';
+import { cellsBetween, distanceFeet, nearestCell } from '../../../src/domain/board/distance';
 
 const at = (x: number, y: number, size = 1) => ({ x, y, size });
 
@@ -23,4 +23,12 @@ describe('the cells between two creatures', () => {
     expect(distanceFeet({ cellFeet: 5 }, at(0, 0), at(3, 0))).toBe(15);
     expect(distanceFeet({ cellFeet: 10 }, at(0, 0), at(3, 0))).toBe(30);
   });
+});
+
+test.each([
+  ['before it', { x: 1, y: 2 }, { x: 4, y: 5 }],
+  ['past it', { x: 9, y: 8 }, { x: 6, y: 7 }],
+  ['beside it', { x: 5, y: 1 }, { x: 5, y: 5 }],
+])('the nearest cell of a big creature, from %s', (_, from, cell) => {
+  expect(nearestCell(from, at(4, 5, 3))).toEqual(cell);
 });
