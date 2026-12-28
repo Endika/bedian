@@ -176,6 +176,7 @@ function cellsFrom(map: GridMap, near: Cell | undefined): Cell[] {
     x: cell % map.width,
     y: Math.floor(cell / map.width),
   }));
+  // Stryker disable next-line ConditionalExpression: equivalent, with no cell to measure from the order stays
   if (!near) return cells;
   const feet = (cell: Cell) => distanceFeet(map, { ...near, size: 1 }, { ...cell, size: 1 });
   return cells.sort((one, other) => feet(one) - feet(other));
