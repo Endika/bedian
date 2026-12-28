@@ -137,6 +137,36 @@ describe('a saving throw', () => {
   });
 });
 
+test('a spell is aimed at creatures, the same one twice too, or at a cell', () => {
+  const cast = { kind: 'cast', spellId: 'fireball', targetIds: [id(4)] };
+  const { targetIds: _, ...unaimed } = cast;
+  const point = { x: 0, y: MAX_SIDE - 1 };
+  expect(act(cast)).toStrictEqual(cast);
+  expect(act({ ...cast, slotLevel: 9, targetIds: [id(4), id(4)] })).toStrictEqual({
+    ...cast,
+    slotLevel: 9,
+    targetIds: [id(4), id(4)],
+  });
+  expect(act({ ...unaimed, point })).toStrictEqual({ ...unaimed, targetIds: [], point });
+  expect(act({ ...cast, targetIds: many(20) })).not.toBeNull();
+  expect(act(unaimed)).toBeNull();
+  expect(
+    slipsThrough(act, cast, {
+      spellId: ['Fireball', undefined],
+      slotLevel: [0, 10, 1.5, null],
+      targetIds: [[], many(21), ['x']],
+      point: [point],
+    }),
+  ).toStrictEqual([]);
+  expect(
+    slipsThrough(
+      act,
+      { ...unaimed, point },
+      { point: [{ x: 0 }, { x: -1, y: 0 }, { x: 0, y: MAX_SIDE }] },
+    ),
+  ).toStrictEqual([]);
+});
+
 test('an action is one of the list, never as a reaction', () => {
   for (const action of ['dash', 'disengage', 'dodge', 'stand', 'other']) {
     const read = { kind: 'action', action, economy: 'action' };

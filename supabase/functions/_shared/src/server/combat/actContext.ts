@@ -3,7 +3,14 @@ import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { BoardRole } from '../board/playerView.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import type { CombatRollFailure, RollDice } from './combatRoller.ts';
-import type { CombatEvent, Fighters, SheetChange, SpentChange, TokenChange } from './ports.ts';
+import type {
+  CastError,
+  CombatEvent,
+  Fighters,
+  SheetChange,
+  SpentChange,
+  TokenChange,
+} from './ports.ts';
 import type { State } from './turnFlow.ts';
 import type { Member } from './turnOrder.ts';
 
@@ -29,6 +36,8 @@ export type ActError =
   | 'already_active'
   | 'at_full_health'
   | 'not_poisoned'
+  | 'nobody_there'
+  | CastError
   | CombatRollFailure;
 
 /** Written in one step. */

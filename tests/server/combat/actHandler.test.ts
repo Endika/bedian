@@ -34,6 +34,7 @@ describe('the first refusals', () => {
       roles: w.boards,
       combats: w.combats,
       fighters: w.fighters,
+      casters: w.spells,
       flow: w.flow,
       roller: w.dice.roller,
       combatFor: () => srdCombat,

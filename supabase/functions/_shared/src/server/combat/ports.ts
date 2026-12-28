@@ -2,6 +2,7 @@
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { GmMode } from '../../domain/campaign/tableSettings.ts';
 import type { ClassFeature } from '../../domain/character/ClassFeatures.ts';
+import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { AbilityId } from '../../domain/rules/RuleProfile.ts';
 import type { EventActor } from '../gamelog/ports.ts';
@@ -260,6 +261,24 @@ export type Fighter = {
   creatureTypeId?: string;
   /** Only the sheet holds them. */
   temporaryHitPoints?: number;
+};
+
+/** Why a character cannot cast a spell now; `not_direct` when the server does not roll that one. */
+export type CastError =
+  | 'spell_not_ready'
+  | 'not_direct'
+  | 'no_slots_left'
+  | 'armor_blocks'
+  | 'no_slot_needed'
+  | 'combat_first';
+
+/** The spells of a character, as its sheet lets it cast them now. */
+export type Casters = {
+  ready(
+    campaignId: string,
+    characterId: string,
+    spell: { spellId: string; level?: number | undefined },
+  ): Promise<{ ok: true; spell: DirectSpell } | { ok: false; error: CastError | 'unavailable' }>;
 };
 
 export type FightTable = { campaignId: string; profileId: string };

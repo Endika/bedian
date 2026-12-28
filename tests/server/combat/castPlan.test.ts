@@ -1,0 +1,592 @@
+import { describe, expect, test } from 'vitest';
+import { cellCode } from '../../../src/domain/board/areaCells';
+import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
+import type { SpellEffect } from '../../../src/domain/rules/RuleProfile';
+import { companionSeat } from '../../../src/server/combat/aiCombat';
+import { withWall } from '../../domain/board/moveFixtures';
+import { bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
+import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, ORC, SHADE } from './world';
+
+const NUMBERS = { attackBonus: 6, saveDc: 14, modifier: 3 };
+
+const spell = (id: string, effect: SpellEffect, over: Partial<DirectSpell> = {}): DirectSpell => ({
+  id,
+  name: id,
+  economy: 'action',
+  effect,
+  dice: `${effect.dice.count}d${effect.dice.die}`,
+  targets: effect.targets?.count ?? 1,
+  ...NUMBERS,
+  ...over,
+});
+const slotted = (name: string, level: number) => ({
+  line: { of: 'spell', what: name, amount: level } as const,
+  slot: { key: `${level}`, was: 1 },
+});
+const burst = (
+  shape: 'sphere' | 'cone' | 'line' | 'cube',
+  feet: number,
+  rangeFeet: number,
+): SpellEffect => ({
+  kind: 'save',
+  rangeFeet,
+  abilityId: 'dex',
+  dice: { count: 8, die: 6 },
+  damageTypeId: 'fire',
+  halfOnSuccess: true,
+  area: { shape, feet },
+});
+
+const SPELLS = [
+  spell('fire-bolt', {
+    kind: 'attack',
+    rangeFeet: 30,
+    dice: { count: 2, die: 10 },
+    damageTypeId: 'fire',
+  }),
+  spell('shocking-grasp', {
+    kind: 'attack',
+    melee: true,
+    rangeFeet: 5,
+    dice: { count: 1, die: 8 },
+    damageTypeId: 'lightning',
+  }),
+  spell(
+    'scorching-ray',
+    {
+      kind: 'attack',
+      rangeFeet: 120,
+      dice: { count: 2, die: 6 },
+      damageTypeId: 'fire',
+      targets: { count: 3 },
+    },
+    slotted('scorching-ray', 2),
+  ),
+  spell(
+    'magic-missile',
+    {
+      kind: 'sure',
+      rangeFeet: 120,
+      dice: { count: 1, die: 4, plus: 1 },
+      damageTypeId: 'force',
+      targets: { count: 3 },
+    },
+    slotted('magic-missile', 1),
+  ),
+  spell('sacred-flame', {
+    kind: 'save',
+    rangeFeet: 30,
+    abilityId: 'dex',
+    dice: { count: 1, die: 8 },
+    damageTypeId: 'radiant',
+    halfOnSuccess: false,
+  }),
+  spell('fireball', burst('sphere', 5, 30), slotted('fireball', 3)),
+  spell('burning-hands', burst('cone', 15, 0), slotted('burning-hands', 1)),
+  spell('lightning-bolt', burst('line', 30, 0), slotted('lightning-bolt', 3)),
+  spell('thunderwave', burst('cube', 15, 0), slotted('thunderwave', 1)),
+  spell(
+    'healing-word',
+    { kind: 'heal', rangeFeet: 30, dice: { count: 2, die: 4 } },
+    { economy: 'bonus', ...slotted('healing-word', 1) },
+  ),
+  spell(
+    'mass-healing-word',
+    { kind: 'heal', rangeFeet: 30, dice: { count: 2, die: 4 }, targets: { count: 3 } },
+    { economy: 'bonus', ...slotted('mass-healing-word', 3) },
+  ),
+];
+
+/** The fight with Aria casting: `cast` asks for a spell at creatures, or at a cell. */
+async function casting() {
+  const w = await fight();
+  for (const one of SPELLS) w.spells.known.set(one.id, one);
+  const cast = (
+    spellId: string,
+    at: string[] | { x: number; y: number },
+    over: object = {},
+    user = ANA,
+  ) =>
+    w.act(user, {
+      kind: 'cast',
+      spellId,
+      ...(Array.isArray(at) ? { targetIds: at } : { point: at }),
+      ...over,
+    });
+  const specs = () => w.requests().map(({ spec }) => spec);
+  const hp = (id: string) => w.token(id).hpCurrent;
+  const wall = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    w.boards.board.map = withWall(w.boards.board.map, a, b);
+  };
+  return { ...w, cast, specs, hp, wall };
+}
+
+const amounts = (events: { body: unknown }[], what: string) =>
+  events
+    .map(bodyOf)
+    .filter((body) => body.what === what)
+    .map(({ amount }) => amount);
+
+describe('a spell that attacks', () => {
+  test('rolls to hit with the bonus of its caster, then its dice, and takes the action', async () => {
+    const w = await casting();
+    w.roll(12, 11);
+    const reply = await w.cast('fire-bolt', [GOB2]);
+    expect(reply).toMatchObject({
+      ok: true,
+      cast: { spellId: 'fire-bolt', attacks: [{ targetId: GOB2, outcome: 'hit', damage: 11 }] },
+    });
+    expect(reply).not.toHaveProperty('cast.level');
+    // With a goblin beside her, a ranged spell is clumsy.
+    expect(w.specs()).toStrictEqual(['2d20kl1+6', '2d10']);
+    expect(w.hp(GOB2)).toBe(19);
+    expect(w.row(ARIA)).toMatchObject({ actionUsed: true, attacksMade: 0, marks: [] });
+    expect(bodyOf(rollLinesOf(w.lines())[0] as never)).toMatchObject({ label: 'fire-bolt' });
+    expect(w.combats.slots).toStrictEqual([]);
+    expect(await w.cast('fire-bolt', [GOB2])).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('doubles its dice on a critical hit, and is not clumsy when it is a touch', async () => {
+    const w = await casting();
+    w.roll(20, 9);
+    ok(await w.cast('shocking-grasp', [GOB1]));
+    expect(w.specs()).toStrictEqual(['1d20+6', '2d8']);
+    expect(await (await casting()).cast('shocking-grasp', [GOB2])).toStrictEqual(
+      refused('out_of_range'),
+    );
+  });
+
+  test('throws one ray after another at those named, in turns when they are fewer', async () => {
+    const w = await casting();
+    w.roll(12, 5, 12, 6, 12, 7);
+    const reply = await w.cast('scorching-ray', [GOB1, GOB2]);
+    expect(reply).toMatchObject({
+      cast: { level: 2, attacks: [{ targetId: GOB1 }, { targetId: GOB2 }, { targetId: GOB1 }] },
+    });
+    expect([w.hp(GOB1), w.hp(GOB2)]).toStrictEqual([18, 24]);
+  });
+
+  test('loses the rays left for a creature that has fallen', async () => {
+    const w = await casting();
+    w.token(GOB1).hpCurrent = 4;
+    w.roll(12, 5, 12, 6);
+    const reply = await w.cast('scorching-ray', [GOB1, GOB1, GOB2]);
+    expect(reply).toMatchObject({
+      cast: { attacks: [{ targetId: GOB1, fell: 'down' }, { targetId: GOB2 }] },
+    });
+    expect([w.hp(GOB1), w.hp(GOB2)]).toStrictEqual([0, 24]);
+  });
+
+  test('stops, with nothing spent, when the dice cannot be rolled', async () => {
+    const w = await casting();
+    w.roll(12, 5);
+    w.dice.failOnRequest(w.dice.requests.length + 3, 'rate_limited');
+    expect(await w.cast('scorching-ray', [GOB1])).toStrictEqual(refused('rate_limited'));
+    expect(w.hp(GOB1)).toBe(30);
+    expect(w.combats.slots).toStrictEqual([]);
+    expect(w.row(ARIA).actionUsed).toBe(false);
+  });
+});
+
+describe('a spell that never misses', () => {
+  test('hits each creature with all of its darts at once, and nobody rolls to avoid it', async () => {
+    const w = await casting();
+    w.roll(7, 3);
+    const reply = await w.cast('magic-missile', [GOB1, GOB2]);
+    expect(w.specs()).toStrictEqual(['2d4+2', '1d4+1']);
+    expect(reply).toMatchObject({
+      cast: {
+        level: 1,
+        saves: [
+          { tokenId: GOB1, total: null, damage: 9 },
+          { tokenId: GOB2, total: null, damage: 4 },
+        ],
+      },
+    });
+    expect([w.hp(GOB1), w.hp(GOB2)]).toStrictEqual([21, 26]);
+  });
+
+  test('puts all of them on the only one named, and no more than it has', async () => {
+    const w = await casting();
+    expect(await w.cast('magic-missile', [GOB1, GOB1, GOB1, GOB1])).toStrictEqual(
+      refused('invalid_request'),
+    );
+    w.roll(7);
+    ok(await w.cast('magic-missile', [GOB1]));
+    expect(w.specs()).toStrictEqual(['3d4+3']);
+  });
+
+  test('stops when its dice cannot be rolled', async () => {
+    const w = await casting();
+    w.dice.failNext('unavailable');
+    expect(await w.cast('magic-missile', [GOB1])).toStrictEqual(refused('unavailable'));
+  });
+});
+
+describe('a spell that asks for a save', () => {
+  test('is rolled by its target against the difficulty of its caster', async () => {
+    const w = await casting();
+    w.roll(5, 13);
+    expect(await w.cast('sacred-flame', [GOB1])).toMatchObject({
+      cast: { saves: [{ tokenId: GOB1, outcome: 'failure', total: 13, damage: 5 }] },
+    });
+    expect(bodyOf(rollLinesOf(w.lines())[0] as never)).toMatchObject({
+      label: 'sacred-flame',
+    });
+    const saved = await casting();
+    saved.roll(5, 14);
+    ok(await saved.cast('sacred-flame', [GOB1]));
+    expect(saved.hp(GOB1)).toBe(30);
+  });
+
+  test('is easier for a creature that dodges', async () => {
+    const w = await casting();
+    w.row(GOB1).dodging = true;
+    w.roll(5, 13);
+    ok(await w.cast('sacred-flame', [GOB1]));
+    expect(w.specs()[1]).toBe('2d20kh1+0');
+    const other = await casting();
+    other.row(GOB2).dodging = true;
+    other.roll(5, 13);
+    ok(await other.cast('sacred-flame', [GOB1]));
+    expect(other.specs()[1]).toBe('1d20+0');
+  });
+});
+
+describe('a spell with an area', () => {
+  test('catches whoever is in it, friends and its own caster too, with one roll of damage', async () => {
+    const w = await casting();
+    w.roll(9, 1, 20, 1);
+    const reply = await w.cast('fireball', { x: 1, y: 1 });
+    expect(reply).toMatchObject({
+      cast: {
+        level: 3,
+        saves: [
+          { tokenId: ARIA, damage: 9 },
+          { tokenId: BRAN, damage: 4 },
+          { tokenId: GOB1, damage: 9 },
+        ],
+      },
+    });
+    expect([w.hp(ARIA), w.hp(BRAN), w.hp(GOB1), w.hp(GOB2)]).toStrictEqual([1, 8, 21, 30]);
+    expect(w.combats.slots).toStrictEqual([{ characterId: 'ch-aria', key: '3', was: 1 }]);
+    const [said, drawn] = w.lines();
+    expect(said).toMatchObject({
+      kind: 'award',
+      visibility: 'all',
+      body: { who: ['Aria'], of: 'spell', what: 'fireball', amount: 3 },
+    });
+    expect(drawn).toMatchObject({
+      kind: 'combat_area',
+      body: { shape: 'sphere', damage_type_id: 'fire' },
+    });
+  });
+
+  test('is centred on the creature it is aimed at', async () => {
+    const w = await casting();
+    w.roll(9, 1);
+    expect(await w.cast('fireball', [ORC])).toMatchObject({ cast: { saves: [{ tokenId: ORC }] } });
+  });
+
+  test('spares who is behind a wall of where it bursts', async () => {
+    const w = await casting();
+    w.wall({ x: 2, y: 1 }, { x: 3, y: 1 });
+    for (const y of [0, 2]) w.wall({ x: 2, y }, { x: 3, y });
+    w.roll(9, 1, 1);
+    const reply = await w.cast('fireball', { x: 2, y: 1 });
+    expect(reply).toMatchObject({ cast: { saves: [{ tokenId: ARIA }, { tokenId: GOB1 }] } });
+    expect(w.hp(GOB2)).toBe(30);
+  });
+
+  test('goes no further than its range, nor past a wall, nor off the map', async () => {
+    const w = await casting();
+    expect(await w.cast('fireball', { x: 8, y: 1 })).toStrictEqual(refused('out_of_range'));
+    expect(await w.cast('fireball', { x: 1, y: 8 })).toStrictEqual(refused('invalid_request'));
+    expect(await w.cast('fireball', { x: 40, y: 1 })).toStrictEqual(refused('invalid_request'));
+    for (let y = 0; y < 8; y += 1) w.wall({ x: 5, y }, { x: 6, y });
+    expect(await w.cast('fireball', { x: 7, y: 1 })).toStrictEqual(refused('no_line_of_sight'));
+    expect(w.requests()).toStrictEqual([]);
+  });
+
+  test('is not wasted where there is nobody, nor on the copy or the fallen', async () => {
+    const w = await casting();
+    expect(await w.cast('fireball', { x: 7, y: 6 })).toStrictEqual(refused('nobody_there'));
+    w.token(ORC).copyOf = GOB1;
+    expect(await w.cast('fireball', { x: 7, y: 1 })).toStrictEqual(refused('nobody_there'));
+    Object.assign(w.token(ORC), { copyOf: null, hpCurrent: 0 });
+    expect(await w.cast('fireball', { x: 7, y: 1 })).toStrictEqual(refused('nobody_there'));
+  });
+
+  test('from its caster runs towards what it is aimed at, and never burns the caster', async () => {
+    const w = await casting();
+    w.roll(9, 1, 1, 1);
+    expect(await w.cast('burning-hands', [GOB1], {}, GM)).toMatchObject({
+      cast: { saves: [{ tokenId: GOB1 }, { tokenId: GOB2 }, { tokenId: SHADE }] },
+    });
+    expect(w.hp(ARIA)).toBe(10);
+  });
+
+  test('from its caster must be aimed at another cell, and reach whoever it names', async () => {
+    const w = await casting();
+    expect(await w.cast('burning-hands', { x: 1, y: 1 })).toStrictEqual(refused('invalid_request'));
+    expect(await w.cast('burning-hands', [ORC])).toStrictEqual(refused('out_of_range'));
+    for (let y = 0; y < 8; y += 1) w.wall({ x: 2, y }, { x: 3, y });
+    expect(await w.cast('burning-hands', [GOB2])).toStrictEqual(refused('no_line_of_sight'));
+  });
+
+  test('in a line reaches all along it', async () => {
+    const w = await casting();
+    w.roll(9, 1, 1, 1, 1);
+    expect(await w.cast('lightning-bolt', { x: 2, y: 1 }, {}, GM)).toMatchObject({
+      cast: { saves: [{ tokenId: GOB1 }, { tokenId: GOB2 }, { tokenId: ORC }, { tokenId: SHADE }] },
+    });
+  });
+
+  test.each([
+    ['the right', { x: 7, y: 3 }, [5, 6, 7], [2, 3, 4]],
+    ['the left', { x: 1, y: 3 }, [1, 2, 3], [2, 3, 4]],
+    ['above', { x: 4, y: 0 }, [3, 4, 5], [0, 1, 2]],
+    ['below', { x: 4, y: 7 }, [3, 4, 5], [4, 5, 6]],
+    ['a corner', { x: 5, y: 4 }, [5, 6, 7], [4, 5, 6]],
+  ])('in a cube goes next to its caster, on %s', async (_, point, xs, ys) => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { x: 4, y: 3 });
+    Object.assign(w.token(ORC), { x: xs[1], y: ys[1] });
+    w.roll(9, 1, 1, 1, 1, 1);
+    ok(await w.cast('thunderwave', point));
+    const drawn = w.lines().find(({ kind }) => kind === 'combat_area');
+    expect(bodyOf(drawn as never).cells).toStrictEqual(
+      ys.flatMap((y) => xs.map((x) => cellCode({ x, y }))),
+    );
+  });
+
+  test('of a big caster goes next to all of it', async () => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { x: 4, y: 3, size: 2 });
+    Object.assign(w.token(ORC), { x: 7, y: 3 });
+    w.roll(9, 1);
+    ok(await w.cast('thunderwave', { x: 9, y: 3 }));
+    const drawn = w.lines().find(({ kind }) => kind === 'combat_area');
+    expect(bodyOf(drawn as never).cells).toContain(cellCode({ x: 6, y: 3 }));
+    expect(bodyOf(drawn as never).cells).not.toContain(cellCode({ x: 5, y: 3 }));
+  });
+
+  test('tells a player nothing of a creature the group does not see', async () => {
+    const w = await casting();
+    Object.assign(w.token(SHADE), { x: 7, y: 2 });
+    w.roll(9, 1, 1);
+    const reply = await w.cast('fireball', { x: 7, y: 1 });
+    expect(reply).toMatchObject({ cast: { saves: [{ tokenId: ORC }] } });
+    expect(w.hp(SHADE)).toBe(21);
+    expect(await w.cast('fireball', [SHADE])).toStrictEqual(refused('nothing_left'));
+    const gm = await casting();
+    Object.assign(gm.token(SHADE), { x: 7, y: 2 });
+    gm.roll(9, 1, 1);
+    expect(await gm.cast('fireball', { x: 7, y: 1 }, {}, GM)).toMatchObject({
+      cast: { saves: [{ tokenId: ORC }, { tokenId: SHADE }] },
+    });
+  });
+
+  test('is not aimed by a player at a creature it does not see, nor at none', async () => {
+    const w = await casting();
+    expect(await w.cast('fireball', [SHADE])).toStrictEqual(refused('target_not_found'));
+    expect(
+      await w.cast('fireball', ['a0000000-0000-4000-8000-000000000099'], {}, GM),
+    ).toStrictEqual(refused('target_not_found'));
+    w.roll(9, 1, 1, 1);
+    ok(await w.cast('fireball', [SHADE], {}, GM));
+  });
+
+  test('stops when its dice cannot be rolled', async () => {
+    const w = await casting();
+    w.dice.failNext('rate_limited');
+    expect(await w.cast('fireball', [ORC])).toStrictEqual(refused('rate_limited'));
+    expect(w.combats.slots).toStrictEqual([]);
+  });
+});
+
+describe('a spell that heals', () => {
+  test('adds the modifier of its caster and takes its bonus action', async () => {
+    const w = await casting();
+    w.token(BRAN).hpCurrent = 2;
+    w.roll(5);
+    expect(await w.cast('healing-word', [BRAN])).toMatchObject({
+      cast: { level: 1, heals: [{ tokenId: BRAN, amount: 8, hitPoints: 10 }] },
+    });
+    expect(w.requests()[0]).toMatchObject({
+      spec: '2d4+3',
+      purpose: 'healing-word',
+      visibility: 'public',
+    });
+    expect(w.hp(BRAN)).toBe(10);
+    expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false });
+    expect(amounts(w.lines(), 'heal')).toStrictEqual([8]);
+  });
+
+  test('wakes who was dying', async () => {
+    const w = await casting();
+    Object.assign(w.token(BRAN), { hpCurrent: 0, conditions: ['unconscious'] });
+    w.roll(1);
+    ok(await w.cast('healing-word', [BRAN]));
+    expect(w.token(BRAN)).toMatchObject({ hpCurrent: 4, conditions: [] });
+  });
+
+  test('may heal its caster, and spends the slot of that same sheet', async () => {
+    const w = await casting();
+    w.token(ARIA).hpCurrent = 1;
+    w.roll(5);
+    ok(await w.cast('healing-word', [ARIA]));
+    expect(w.hp(ARIA)).toBe(9);
+    expect(w.combats.slots).toStrictEqual([{ characterId: 'ch-aria', key: '1', was: 1 }]);
+  });
+
+  test('is rolled once for all, each healed once, and skips who lacks nothing', async () => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { hpCurrent: 1 });
+    w.token(GOB1).hpCurrent = 20;
+    w.roll(5);
+    const reply = await w.cast('mass-healing-word', [ARIA, BRAN, ARIA]);
+    expect(reply).toMatchObject({ cast: { heals: [{ tokenId: ARIA, amount: 8 }] } });
+    expect(w.specs()).toStrictEqual(['2d4+3']);
+    expect(amounts(w.lines(), 'heal')).toStrictEqual([8]);
+  });
+
+  test('never takes hit points, however bad its caster is at it', async () => {
+    const w = await casting();
+    w.spells.known.set('healing-word', {
+      ...(w.spells.known.get('healing-word') as DirectSpell),
+      modifier: -4,
+    });
+    w.token(BRAN).hpCurrent = 2;
+    w.roll(1);
+    ok(await w.cast('healing-word', [BRAN]));
+    expect(w.hp(BRAN)).toBe(2);
+  });
+
+  test('is not wasted on who lacks nothing, nor cast on the dead, a copy or what has no hit points', async () => {
+    const w = await casting();
+    expect(await w.cast('healing-word', [BRAN])).toStrictEqual(refused('at_full_health'));
+    Object.assign(w.token(BRAN), {
+      hpCurrent: 0,
+      deathSaves: { successes: 0, failures: 3, stable: false },
+    });
+    expect(await w.cast('healing-word', [BRAN])).toStrictEqual(refused('invalid_target'));
+    Object.assign(w.token(GOB1), { hpCurrent: 3, copyOf: GOB2 });
+    expect(await w.cast('healing-word', [GOB1])).toStrictEqual(refused('invalid_target'));
+    Object.assign(w.token(GOB1), { hpCurrent: null, copyOf: null });
+    expect(await w.cast('healing-word', [GOB1])).toStrictEqual(refused('invalid_target'));
+    expect(w.requests()).toStrictEqual([]);
+  });
+
+  test('is rolled in secret when nobody sees its caster', async () => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { side: 'foe', hidden: true });
+    w.token(BRAN).hpCurrent = 2;
+    w.roll(5);
+    ok(await w.cast('healing-word', [BRAN], {}, GM));
+    expect(w.requests()[0]?.visibility).toBe('gm');
+  });
+
+  test('stops when its dice cannot be rolled', async () => {
+    const w = await casting();
+    w.token(BRAN).hpCurrent = 2;
+    w.dice.failNext('conflict');
+    expect(await w.cast('healing-word', [BRAN])).toStrictEqual(refused('conflict'));
+  });
+});
+
+describe('who and what a spell may be cast at', () => {
+  test('is what its caster reaches and sees, not itself nor the fallen', async () => {
+    const w = await casting();
+    expect(await w.cast('fire-bolt', [ARIA])).toStrictEqual(refused('invalid_target'));
+    expect(await w.cast('sacred-flame', [ARIA])).toStrictEqual(refused('invalid_target'));
+    expect(await w.cast('magic-missile', [SHADE])).toStrictEqual(refused('target_not_found'));
+    w.token(GOB1).hpCurrent = 0;
+    expect(await w.cast('magic-missile', [GOB1])).toStrictEqual(refused('invalid_target'));
+    Object.assign(w.token(ORC), { x: 7 });
+    w.roll(5, 1);
+    ok(await w.cast('sacred-flame', [ORC]));
+    const far = await casting();
+    Object.assign(far.token(ORC), { x: 8 });
+    expect(await far.cast('sacred-flame', [ORC])).toStrictEqual(refused('out_of_range'));
+    for (let y = 0; y < 8; y += 1) far.wall({ x: 2, y }, { x: 3, y });
+    expect(await far.cast('sacred-flame', [GOB2])).toStrictEqual(refused('no_line_of_sight'));
+  });
+
+  test('is not a cell when the spell has no area, nor two creatures when it has one', async () => {
+    const w = await casting();
+    expect(await w.cast('fire-bolt', { x: 2, y: 1 })).toStrictEqual(refused('invalid_request'));
+    expect(await w.cast('sacred-flame', { x: 2, y: 1 })).toStrictEqual(refused('invalid_request'));
+    expect(await w.cast('fireball', [GOB1, GOB2])).toStrictEqual(refused('invalid_request'));
+  });
+});
+
+describe('when a spell may be cast', () => {
+  test('is with the sheet of its caster and the level that was asked for', async () => {
+    const w = await casting();
+    expect(await w.cast('wish', [GOB1], { slotLevel: 9 })).toStrictEqual(
+      refused('spell_not_ready'),
+    );
+    expect(w.spells.asked).toStrictEqual([
+      { campaignId: CAMPAIGN, characterId: 'ch-aria', spellId: 'wish', level: 9 },
+    ]);
+  });
+
+  test('is never for a creature without a sheet', async () => {
+    const w = await casting();
+    w.passTo(GOB1);
+    const cast = { kind: 'cast', spellId: 'fire-bolt', targetIds: [ARIA] };
+    expect(await w.act(GM, cast, { tokenId: GOB1 })).toStrictEqual(refused('spell_not_ready'));
+    expect(w.spells.asked).toStrictEqual([]);
+  });
+
+  test('is while its caster can act, but not with the action of a surge', async () => {
+    const w = await casting();
+    w.token(ARIA).conditions = ['paralyzed'];
+    expect(await w.cast('fire-bolt', [GOB1])).toStrictEqual(refused('cannot_act'));
+    w.token(ARIA).conditions = [];
+    w.row(ARIA).surged = true;
+    expect(await w.cast('fire-bolt', [GOB1])).toStrictEqual(refused('nothing_left'));
+    w.token(BRAN).hpCurrent = 2;
+    w.roll(5);
+    ok(await w.cast('healing-word', [BRAN]));
+  });
+
+  test('is not after an attack, though more attacks are left', async () => {
+    const w = await casting();
+    w.roll(2);
+    ok(await w.swing(ANA, GOB1));
+    expect(await w.cast('fire-bolt', [GOB1])).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('is once for each time it is asked: the same again changes nothing', async () => {
+    const w = await casting();
+    w.roll(7);
+    const key = w.nextKey();
+    const cast = { kind: 'cast', spellId: 'magic-missile', targetIds: [GOB1] };
+    ok(await w.act(ANA, cast, { key }));
+    expect(await w.act(ANA, cast, { key })).toMatchObject({ ok: true, replayed: true });
+    expect(w.combats.slots).toHaveLength(1);
+  });
+
+  test('is by a companion with its own character', async () => {
+    const w = await casting();
+    w.row(ARIA).seatId = 's1';
+    w.roll(5, 1);
+    const reply = await w
+      .aiAs(companionSeat('s1'))
+      .act(CAMPAIGN, 'k', ARIA, { kind: 'cast', spellId: 'sacred-flame', targetIds: [GOB1] });
+    expect(reply).toMatchObject({ ok: true, cast: { spellId: 'sacred-flame' } });
+  });
+});
+
+test('the defences of a creature count against a spell', async () => {
+  const w = await casting();
+  w.fighters.fighters.set(GOB1, {
+    ...goblin,
+    defences: { immunities: [], resistances: ['radiant'], vulnerabilities: [] },
+  });
+  w.roll(9, 1);
+  ok(await w.cast('sacred-flame', [GOB1]));
+  expect(w.hp(GOB1)).toBe(26);
+});

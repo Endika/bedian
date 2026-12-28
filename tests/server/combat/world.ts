@@ -19,6 +19,7 @@ import { createTurnFlow } from '../../../src/server/combat/turnFlow';
 import { createViewHandler } from '../../../src/server/combat/viewHandler';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import {
+  createFakeCasters,
   createFakeCastSeats,
   createFakeCombats,
   createFakeFighters,
@@ -171,6 +172,7 @@ export function world(
   const seats = createFakeCastSeats();
   const dice = scriptedRoller(options.naturals ?? []);
   const sha256 = webCryptoSha256;
+  const spells = createFakeCasters();
   const kept: KeptEffect[] = [];
   const lasting = createLastingEffects({
     store: boards,
@@ -195,6 +197,7 @@ export function world(
     store: boards,
     combats,
     fighters,
+    casters: spells,
     seats,
     conditions: { idsOf: async (profileId) => (profileId === 'srd-5.2' ? CONDITIONS : null) },
     roller: dice.roller,
@@ -211,6 +214,7 @@ export function world(
     boards,
     combats,
     fighters,
+    spells,
     seats,
     dice,
     kept,
@@ -231,6 +235,7 @@ export function world(
       roles: boards,
       combats,
       fighters,
+      casters: spells,
       flow,
       roller: dice.roller,
       combatFor,

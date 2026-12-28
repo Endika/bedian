@@ -1,10 +1,12 @@
 import type { BoardToken } from '../../src/domain/board/BoardToken';
+import type { DirectSpell } from '../../src/domain/character/DirectSpell';
 import type { MoveSpend } from '../../src/server/board/ports';
 import type {
   AdvanceResult,
   ApplyOutsideResult,
   ApplyResult,
   BeginResult,
+  Casters,
   CastSeat,
   CastSeats,
   CombatantRow,
@@ -32,6 +34,8 @@ export type FakeCombats = CombatStore & {
   ended: readonly string[] | null;
   /** The features used, in order. */
   uses: { characterId: string; counterId: string; max: number; uses?: number }[];
+  /** The slots spent, in order. */
+  slots: { characterId: string; key: string; was: number }[];
   /** The keys of the actions applied. */
   keys: string[];
   /** The next call of this kind throws, as a crash would, before it writes anything. */
@@ -105,6 +109,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
     keys: [],
     temporaries: new Map(),
     uses: [],
+    slots: [],
     crashOn: (call) => crashes.add(call),
     beforeApply: (run) => {
       hook = run;
@@ -185,6 +190,11 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
         }
         if (sheet.temporary !== undefined) fake.temporaries.set(sheet.characterId, sheet.temporary);
       }
+      fake.slots.push(
+        ...input.sheets.flatMap(({ characterId, slot }) =>
+          slot ? [{ characterId, ...slot }] : [],
+        ),
+      );
       fake.uses.push(
         ...input.sheets.flatMap(({ characterId, use }) => (use ? [{ characterId, ...use }] : [])),
       );
@@ -307,6 +317,29 @@ export function createFakeFighters(at: FightTable): Fighters & { fighters: Map<s
           fighters.get(id) ?? { initiativeModifier: 0, attacksPerAction: 1 },
         ]),
       );
+    },
+  };
+}
+
+/** The spells a character has ready, by the id of each; what it lacks is not ready. */
+export function createFakeCasters(): Casters & {
+  known: Map<string, DirectSpell>;
+  asked: { campaignId: string; characterId: string; spellId: string; level?: number | undefined }[];
+} {
+  const known = new Map<string, DirectSpell>();
+  const asked: {
+    campaignId: string;
+    characterId: string;
+    spellId: string;
+    level?: number | undefined;
+  }[] = [];
+  return {
+    known,
+    asked,
+    async ready(campaignId, characterId, wanted) {
+      asked.push({ campaignId, characterId, ...wanted });
+      const spell = known.get(wanted.spellId);
+      return spell ? { ok: true, spell } : { ok: false, error: 'spell_not_ready' };
     },
   };
 }
