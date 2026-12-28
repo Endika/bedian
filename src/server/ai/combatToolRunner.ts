@@ -80,7 +80,7 @@ export const castAct = (args: Args): unknown => ({
   kind: 'cast',
   spellId: args.spellId,
   ...(args.level === undefined ? {} : { slotLevel: args.level }),
-  ...given(args, 'targetIds'),
+  ...given(args, 'targetIds', 'metamagic'),
   ...('x' in args || 'y' in args ? { point: { x: args.x, y: args.y } } : {}),
 });
 
@@ -105,13 +105,17 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
   spell_not_ready:
     'that is not among the spells its sheet lists as ready: narrate that the character cannot cast it',
   no_slots_left: 'no slot that serves is left until a rest: narrate that',
+  no_metamagic:
+    'its sheet does not list that metamagic, not enough points are left for it or it changes nothing of this spell: cast it without',
+  one_slot_a_turn:
+    'it has spent a spell slot in this turn already, and a turn allows one: a cantrip or something else may still be done',
   armor_blocks: 'the character cannot cast in armor it is not trained with: narrate that',
   unknown_condition:
     'send the id of the condition, in English and lowercase, such as "prone". Who drops to 0 hit points is unconscious already: put nothing on it',
 };
 
 const CRITICAL_NOTE =
-  'a critical hit: if its player asked for something more on this hit, such as a Divine Smite, cast it now, with twice its dice';
+  'a critical hit: if its player asked for something more on this hit, such as a Divine Smite, cast it now with cast_spell. If the spell is not whole, its dice are doubled by you';
 
 const CAST_NOTE =
   'the slot, the action and the hit points are written already: narrate it, and send no other call for them';

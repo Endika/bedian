@@ -1,7 +1,9 @@
 // Generated from src/server/combat/mending.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
+import { SORCERY_POINTS } from '../../domain/character/spellSlots.ts';
 import { isFixedDamage, plusDamage } from '../../domain/dice/plainDamage.ts';
+import type { AwardLine } from '../../domain/gamelog/award.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { effectLines, groupSees } from './combatLog.ts';
@@ -29,25 +31,47 @@ export type Mended = {
 export const castLines = (
   actor: EventActor,
   { label }: BoardToken,
-  { line }: DirectSpell,
-): CombatEvent[] =>
-  line ? [{ actor, kind: 'award', visibility: 'all', body: { who: [label], ...line } }] : [];
+  { line, sorceryPoints }: DirectSpell,
+): CombatEvent[] => {
+  const said = (what: AwardLine): CombatEvent => ({
+    actor,
+    kind: 'award',
+    visibility: 'all',
+    body: { who: [label], ...what },
+  });
+  return [
+    ...(line ? [said(line)] : []),
+    ...(sorceryPoints
+      ? [said({ of: 'sorcery', what: sorceryPoints.name, amount: -sorceryPoints.cost })]
+      : []),
+  ];
+};
 
-/** Its slot, and what it is kept up with. */
+/** Its slot, what it is kept up with, and the points of its metamagic one by one. */
 export const slotSpent = (
   characterId: string,
-  { slot, concentrates }: DirectSpell,
+  { slot, concentrates, sorceryPoints }: DirectSpell,
   lasting?: LastingEffect,
-): SheetChange[] =>
-  slot || concentrates
-    ? [
-        {
-          characterId,
-          ...(slot && { slot }),
-          ...(concentrates && { concentration: { ...concentrates, ...(lasting && { lasting }) } }),
-        },
-      ]
-    : [];
+): SheetChange[] => {
+  const { cost = 0, was = 0 } = sorceryPoints ?? {};
+  return [
+    ...(slot || concentrates
+      ? [
+          {
+            characterId,
+            ...(slot && { slot }),
+            ...(concentrates && {
+              concentration: { ...concentrates, ...(lasting && { lasting }) },
+            }),
+          },
+        ]
+      : []),
+    ...Array.from({ length: cost }, (_, paid) => ({
+      characterId,
+      slot: { key: SORCERY_POINTS, was: was + paid },
+    })),
+  ];
+};
 
 /** Rolled once for all, and once for each. */
 export async function mend(

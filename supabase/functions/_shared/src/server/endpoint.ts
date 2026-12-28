@@ -43,6 +43,8 @@ const STATUS_OF = {
   no_slot_needed: 409,
   no_slots_left: 409,
   not_direct: 409,
+  no_metamagic: 409,
+  one_slot_a_turn: 409,
   spell_not_ready: 409,
   armor_blocks: 409,
   cast_by_ai: 409,

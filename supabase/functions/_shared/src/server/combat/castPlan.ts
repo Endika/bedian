@@ -4,6 +4,7 @@ import { distanceFeet } from '../../domain/board/distance.ts';
 import { INNATE_SORCERY } from '../../domain/board/tokenConditions.ts';
 import { canFight } from '../../domain/board/vitalStatus.ts';
 import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
+import { freeKey } from '../../domain/character/spellSlots.ts';
 import { plusDamage } from '../../domain/dice/plainDamage.ts';
 import type { SpellEffect } from '../../domain/rules/RuleProfile.ts';
 import type { CastAct } from './actBody.ts';
@@ -202,6 +203,10 @@ const surround = (ctx: CastContext, spell: DirectSpell, effect: Of<'aura'>): Don
   return { ok: true, done: { tokens: [], sheets: [], events: [], told: {}, lasting } };
 };
 
+/** A foe, when nobody was named. */
+const foremost = (targets: readonly BoardToken[]): BoardToken | undefined =>
+  targets.find(({ side }) => side === 'foe') ?? targets[0];
+
 async function burst(
   ctx: CastContext,
   spell: DirectSpell,
@@ -249,7 +254,9 @@ async function burst(
       ctx.nextId,
     );
   }
-  const struck = await strike(ctx, save, targets);
+  const [first] = act.targetIds;
+  const hinders = spell.heightened ? (first ?? foremost(targets)?.id) : undefined;
+  const struck = await strike(ctx, { ...save, hinders }, targets);
   if (!struck.ok) return struck;
   const { saves, events, ...written } = struck;
   return {
@@ -351,8 +358,12 @@ export async function planCast(
   const { token, row } = member;
   const { characterId } = token;
   if (characterId === null) return refused('spell_not_ready');
-  const { spellId, slotLevel: level } = act;
-  const read = await ctx.casters.ready(state.board.campaignId, characterId, { spellId, level });
+  const { spellId, slotLevel: level, metamagic } = act;
+  const read = await ctx.casters.ready(state.board.campaignId, characterId, {
+    spellId,
+    level,
+    metamagic,
+  });
   if (!read.ok) return read;
   const spell = unleashed(read.spell, token);
   const { economy, effect, line } = spell;
@@ -364,6 +375,8 @@ export async function planCast(
   );
   const left = leftOf(economy, row, allowance);
   if (left !== 'ok') return refused(left);
+  const takesSlot = spell.slot !== undefined && spell.slot.key !== freeKey(spellId);
+  if (takesSlot && row.marks.includes('slot')) return refused('one_slot_a_turn');
   // The action a surge gives back may not be for magic.
   if (economy === 'action' && row.surged) return refused('nothing_left');
   if (act.targetIds.length > spell.targets) return refused('invalid_request');
@@ -377,7 +390,7 @@ export async function planCast(
   const plan: Plan<{ cast: CastResult }> = {
     tokens: [...tokens],
     sheets: [...sheets, ...slotSpent(characterId, spell, lasting)],
-    spent: [spentWhole(economy, token.id)],
+    spent: [{ ...spentWhole(economy, token.id), ...(takesSlot && { marks: ['slot'] as const }) }],
     events: [...castLines(actor, token, spell), ...events],
     result: {
       cast: {

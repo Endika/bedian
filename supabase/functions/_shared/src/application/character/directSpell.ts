@@ -8,9 +8,10 @@ import type { SheetSpellSource, SpellBoost } from '../../domain/mechanics/SheetL
 import type { RuleProfile, Spell, SpellEffect } from '../../domain/rules/RuleProfile.ts';
 import { type SpellPower, spellPower } from '../../domain/rules/spellPower.ts';
 import { type CastRefusal, castSpell, factsOf, readySpells } from './castSpell.ts';
+import { type ShapeRefusal, withMetamagic } from './metamagic.ts';
 
 /** `not_direct`: the server does not roll it, or not as this character casts it. */
-export type DirectRefusal = CastRefusal | 'not_direct';
+export type DirectRefusal = CastRefusal | ShapeRefusal;
 
 type Direct = Spell & { readonly effect: SpellEffect };
 
@@ -73,11 +74,13 @@ export function directSpell(
     spellId,
     level,
     keptAt,
+    metamagic,
   }: {
     readonly spellId: string;
     readonly level?: number | undefined;
     /** The level at which its caster keeps it up now. */
     readonly keptAt?: number | undefined;
+    readonly metamagic?: string | undefined;
   },
 ):
   | { readonly ok: true; readonly spell: DirectSpell }
@@ -111,23 +114,23 @@ export function directSpell(
   );
   // Stryker disable next-line ConditionalExpression: equivalent, no other kind has it
   const adds = effect.kind === 'attack' && effect.addsModifier;
-  return {
-    ok: true,
-    spell: {
-      id: spellId,
-      name,
-      economy: repeats ? again : castingTime.startsWith('Acción adicional') ? 'bonus' : 'action',
-      ...(repeats && { repeats, concentrates: { spellId, level: keptAt } }),
-      effect,
-      ...power,
-      dice: adds ? plusDamage(dice, modifier) : dice,
-      attackBonus,
-      saveDc,
-      ...(sourceId === 'class-sorcerer' && { ofSorcerer: true }),
-      modifier,
-      ...(cast && { line: cast.line }),
-      ...(cast?.slot && { slot: cast.slot }),
-      ...(cast?.concentrates && { concentrates: cast.concentrates }),
-    },
+  const plain: DirectSpell = {
+    id: spellId,
+    name,
+    economy: repeats ? again : castingTime.startsWith('Acción adicional') ? 'bonus' : 'action',
+    ...(repeats && { repeats, concentrates: { spellId, level: keptAt } }),
+    effect,
+    ...power,
+    dice: adds ? plusDamage(dice, modifier) : dice,
+    attackBonus,
+    saveDc,
+    ...(sourceId === 'class-sorcerer' && { ofSorcerer: true }),
+    modifier,
+    ...(cast && { line: cast.line }),
+    ...(cast?.slot && { slot: cast.slot }),
+    ...(cast?.concentrates && { concentrates: cast.concentrates }),
   };
+  return metamagic === undefined
+    ? { ok: true, spell: plain }
+    : withMetamagic(character, profile, plain, metamagic);
 }

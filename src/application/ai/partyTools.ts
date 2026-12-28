@@ -63,6 +63,10 @@ export const PARTY_TOOLS: readonly GmTool[] = [
         9,
         false,
       ),
+      metamagic: id(
+        'For a sorcerer: the metamagic of its sheet that a whole spell is cast with; the server takes its points and applies it',
+        false,
+      ),
       targetIds: ids(
         'The tokens a whole spell is aimed at; one for an area',
         MAX_SPELL_TARGETS,
@@ -127,7 +131,7 @@ export const PARTY_TOOLS: readonly GmTool[] = [
   {
     name: 'use_sorcery_points',
     description:
-      'Have a sorcerer spend sorcery points on a metamagic that its sheet lists, right after the cast_spell it changes, or turn points into a slot it has spent ("makeSlot") or a slot into points ("burnSlot"). What the metamagic changes of the spell is yours to apply.',
+      'Have a sorcerer spend sorcery points on a metamagic that its sheet lists, right after the cast_spell it changes, unless that call named it and answered "cast", or turn points into a slot it has spent ("makeSlot") or a slot into points ("burnSlot"). What the metamagic changes of the spell is yours to apply.',
     args: {
       characterId: id('The sorcerer'),
       metamagic: id('The id of the metamagic, as its sheet lists it', false),

@@ -198,11 +198,13 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       characterId,
       spellId,
       level,
+      metamagic,
       targetIds = [],
     } = call.args as {
       characterId: string;
       spellId: string;
       level?: number;
+      metamagic?: string;
       targetIds?: string[];
     };
     const caster = board?.tokens.find(
@@ -211,7 +213,11 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     if (caster) {
       const { campaignId } = context;
       const key = context.callKey ?? deps.newId();
-      const read = await deps.casters.ready(campaignId, characterId, { spellId, level });
+      const read = await deps.casters.ready(campaignId, characterId, {
+        spellId,
+        level,
+        metamagic,
+      });
       // Whatever else it is refused for, the act says: a cast tried again finds its slot spent.
       if (combat !== null && (read.ok || read.error !== 'not_direct')) {
         return castResult(

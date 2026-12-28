@@ -15,12 +15,7 @@ describe('the spells a feature changes', () => {
   test('are none for who has no such feature', () => {
     expect(of('wizard', 20)).toStrictEqual([]);
     expect(of('cleric', 20)).toStrictEqual([]);
-  });
-
-  test('are all of them for a sorcerer that knows metamagic', () => {
-    const direct = profile.spells.filter(({ effect }) => effect !== undefined);
-    expect(of('sorcerer', 1)).toStrictEqual([]);
-    expect(of('sorcerer', 2)).toStrictEqual(direct.map(({ id }) => id));
+    expect(of('sorcerer', 20)).toStrictEqual([]);
   });
 
   test.each(['agonizing-blast', 'eldritch-spear'])(

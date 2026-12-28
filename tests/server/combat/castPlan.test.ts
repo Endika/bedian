@@ -176,6 +176,32 @@ const SPELLS = [
     { ofSorcerer: true },
   ),
   spell('wild-burst', burst('sphere', 5, 30), { ofSorcerer: true }),
+  spell('quick', touch({}), {
+    ...slotted('quick', 1),
+    economy: 'bonus',
+    sorceryPoints: { name: 'Conjuro acelerado', cost: 2, was: 1 },
+  }),
+  spell('free-bite', touch({}), {
+    line: { of: 'free-spell', what: 'free-bite', amount: 1 },
+    slot: { key: 'free-free-bite', was: 0 },
+  }),
+  spell('heavy-burst', burst('sphere', 5, 30), { heightened: true }),
+  spell('heavy-beam', { ...burst('sphere', 5, 30), lasts: 'end' } as SpellEffect, {
+    heightened: true,
+    concentrates: { spellId: 'heavy-beam', level: 2 },
+  }),
+  spell(
+    'heavy-touch',
+    {
+      kind: 'save',
+      rangeFeet: 30,
+      abilityId: 'dex',
+      dice: { count: 1, die: 8 },
+      damageTypeId: 'radiant',
+      halfOnSuccess: false,
+    },
+    { heightened: true },
+  ),
   spell('drain', touch({ drains: true })),
   spell('blade', touch({ readies: true, again: 'action' }), {
     ...slotted('blade', 2),
@@ -727,7 +753,13 @@ describe('when a spell may be cast', () => {
       refused('spell_not_ready'),
     );
     expect(w.spells.asked).toStrictEqual([
-      { campaignId: CAMPAIGN, characterId: 'ch-aria', spellId: 'wish', level: 9 },
+      {
+        campaignId: CAMPAIGN,
+        characterId: 'ch-aria',
+        spellId: 'wish',
+        level: 9,
+        metamagic: undefined,
+      },
     ]);
   });
 
@@ -1241,5 +1273,74 @@ describe('an innate sorcery let loose', () => {
     expect(await cast('wild-bolt', 'wild-burst', loose)).toStrictEqual(['2d20kh1+6', 15]);
     expect(await cast('wild-bolt', 'wild-burst', [])).toStrictEqual(['1d20+6', 14]);
     expect(await cast('fire-bolt', 'fireball', loose)).toStrictEqual(['1d20+6', 14]);
+  });
+});
+
+describe('a spell of a sorcerer with a metamagic', () => {
+  test('pays its points one by one after the slot, and says so', async () => {
+    const w = await casting();
+    w.roll(15, 9);
+    await w.cast('quick', [GOB1]);
+    expect(w.combats.slots.map(({ key, was }) => [key, was])).toStrictEqual([
+      ['1', 1],
+      ['sorcery-points', 1],
+      ['sorcery-points', 2],
+    ]);
+    const awards = w.lines().filter(({ kind }) => kind === 'award');
+    expect(awards.map(bodyOf)).toMatchObject([
+      { of: 'spell', what: 'quick' },
+      { of: 'sorcery', what: 'Conjuro acelerado', amount: -2 },
+    ]);
+  });
+
+  test('is resisted with disadvantage by the one it is aimed at, or by a foe', async () => {
+    const saves = async (spellId: string, at?: string[]) => {
+      const w = await casting();
+      Object.assign(w.token(GOB2), { x: w.token(GOB1).x + 1, y: w.token(GOB1).y });
+      w.roll(9, 5, 5, 5, 5);
+      await w.cast(spellId, at ?? [], at ? {} : { targetIds: undefined });
+      return w.specs().filter((spec) => spec.includes('d20'));
+    };
+    expect(
+      (await saves('heavy-burst', [GOB2])).filter((spec) => spec.includes('kl1')),
+    ).toHaveLength(1);
+    expect((await saves('heavy-burst')).filter((spec) => spec.includes('kl1'))).toHaveLength(1);
+    expect((await saves('fireball', [GOB2])).filter((spec) => spec.includes('kl1'))).toHaveLength(
+      0,
+    );
+    expect(await saves('heavy-touch', [GOB1])).toStrictEqual([expect.stringContaining('2d20kl1')]);
+  });
+});
+
+describe('a spell that is hard to resist and names nobody', () => {
+  test('is so for the first foe it catches, and not for a friend', async () => {
+    const w = await casting();
+    w.roll(9, 5, 5, 5, 5);
+    const reply = await w.cast('heavy-burst', { x: 1, y: 1 });
+    const caught = reply.ok ? reply.cast?.saves?.map(({ tokenId }) => tokenId) : [];
+    expect(caught).toStrictEqual([ARIA, BRAN, GOB1]);
+    const saves = w.specs().filter((spec) => spec.includes('d20'));
+    expect(saves.map((spec) => spec.includes('kl1'))).toStrictEqual([false, false, true]);
+  });
+
+  test('may fall where there is nobody yet', async () => {
+    const w = await casting();
+    w.roll(9);
+    expect(await w.cast('heavy-beam', { x: 6, y: 6 })).toMatchObject({ ok: true });
+  });
+});
+
+describe('the slots of a turn', () => {
+  test('are one, though a cantrip or a spell with no slot may follow', async () => {
+    const w = await casting();
+    w.roll(15, 9, 15, 9, 15, 9);
+    expect(await w.cast('quick', [GOB1])).toMatchObject({ ok: true });
+    expect(w.row(ARIA).marks).toContain('slot');
+    expect(await w.cast('fireball', [GOB1])).toStrictEqual(refused('one_slot_a_turn'));
+    expect(await w.cast('free-bite', [GOB1])).toMatchObject({ ok: true });
+    const other = await casting();
+    other.roll(15, 9);
+    await other.cast('free-bite', [GOB1]);
+    expect(other.row(ARIA).marks).not.toContain('slot');
   });
 });

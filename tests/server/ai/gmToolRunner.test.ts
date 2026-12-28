@@ -1511,6 +1511,7 @@ describe('a spell that the server casts whole', () => {
       characterId: HERO,
       spellId: 'fireball',
       level: 4,
+      metamagic: undefined,
     });
     expect(awards).toStrictEqual([]);
   });
@@ -1534,6 +1535,8 @@ describe('a spell that the server casts whole', () => {
     ['invalid_request', 'aim it with "targetIds"'],
     ['nobody_there', 'aim it at another cell'],
     ['no_slots_left', 'no slot that serves'],
+    ['no_metamagic', 'cast it without'],
+    ['one_slot_a_turn', 'a turn allows one'],
     ['spell_not_ready', 'its sheet lists as ready'],
     ['armor_blocks', 'armor it is not trained with'],
     ['at_full_health', 'lacks no hit points'],
@@ -1566,6 +1569,14 @@ describe('a spell that the server casts whole', () => {
       detail: expect.stringContaining('aim it with "targetIds"'),
     });
     expect(awards).toStrictEqual([]);
+  });
+
+  test('carries the metamagic it is cast with', async () => {
+    const { cast, combat, spells } = casting(true);
+    combat.answers.act = { ok: true, round: 1, position: 2, cast: { spellId: 'fireball' } };
+    await cast({ spellId: 'fireball', targetIds: [FOE], metamagic: 'subtle-spell' });
+    expect(spells.asked[0]).toMatchObject({ metamagic: 'subtle-spell' });
+    expect(combat.calls[0]?.args.at(-1)).toMatchObject({ metamagic: 'subtle-spell' });
   });
 
   test('is only paid for when it harms and no combat runs, or when the server does not roll it', async () => {

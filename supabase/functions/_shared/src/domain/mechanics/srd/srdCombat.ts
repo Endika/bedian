@@ -164,7 +164,7 @@ export const srdCombat: CombatPolicy = {
         (nimble && dodges(target)) ||
           target.saveAdvantages?.includes(abilityId) === true ||
           target.conditionSaveAdvantages?.some((id) => id === conditionId) === true,
-        nimble && target.conditions.includes('restrained'),
+        target.saveDisadvantage === true || (nimble && target.conditions.includes('restrained')),
       ),
       autoFail: AUTO_FAILED_ABILITIES.includes(abilityId) && has(target, AUTO_FAILED_SAVES),
       penalty: rollPenalty(target),

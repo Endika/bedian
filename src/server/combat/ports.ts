@@ -19,7 +19,7 @@ export type CombatCampaign = {
 
 /** Kept until its next turn begins. */
 export type TurnMark =
-  'sneak-attack' | 'reckless' | 'flurry' | 'added-blow' | 'melee' | 'crit' | HitMark;
+  'sneak-attack' | 'reckless' | 'flurry' | 'added-blow' | 'slot' | 'melee' | 'crit' | HitMark;
 
 /** A blow of the turn hurt that token. */
 export type HitMark = `hit-${string}`;
@@ -278,6 +278,7 @@ export type Fighter = {
 export type CastError =
   | 'spell_not_ready'
   | 'not_direct'
+  | 'no_metamagic'
   | 'no_slots_left'
   | 'armor_blocks'
   | 'no_slot_needed'
@@ -288,7 +289,7 @@ export type Casters = {
   ready(
     campaignId: string,
     characterId: string,
-    spell: { spellId: string; level?: number | undefined },
+    spell: { spellId: string; level?: number | undefined; metamagic?: string | undefined },
   ): Promise<{ ok: true; spell: DirectSpell } | { ok: false; error: CastError | 'unavailable' }>;
 };
 
