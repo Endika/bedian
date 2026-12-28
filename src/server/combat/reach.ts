@@ -1,5 +1,7 @@
+import { cellOfCode } from '../../domain/board/areaCells';
 import { allegianceOf, type BoardToken } from '../../domain/board/BoardToken';
 import { distanceFeet, type Footprint } from '../../domain/board/distance';
+import type { Cell } from '../../domain/board/edges';
 import { footprintCells } from '../../domain/board/footprint';
 import type { GridMap } from '../../domain/board/GridMap';
 import { buildOpacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity';
@@ -7,15 +9,22 @@ import { shadowcast } from '../../domain/board/visibility/shadowcast';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import { isUp } from './standing';
 
+function openFrom(map: GridMap, from: Footprint): (cell: Cell) => boolean {
+  const opacity = buildOpacity(map, SIGHT_SCALE);
+  const views = footprintCells(from).map((origin) => shadowcast(opacity, origin));
+  return ({ x, y }) => views.some((seen) => seen[y * map.width + x] === 1);
+}
+
 /** A secret door blocks too, even one the group does not know. */
 export function clearLine(map: GridMap, from: Footprint, to: Footprint): boolean {
-  const opacity = buildOpacity(map, SIGHT_SCALE);
-  const targets = footprintCells(to);
-  return footprintCells(from).some((origin) => {
-    const seen = shadowcast(opacity, origin);
-    return targets.some(({ x, y }) => seen[y * map.width + x] === 1);
-  });
+  return footprintCells(to).some(openFrom(map, from));
 }
+
+/** The cells of an area that no wall shelters. */
+export const unsheltered = (map: GridMap, from: Footprint, cells: readonly number[]): number[] => {
+  const open = openFrom(map, from);
+  return cells.filter((code) => open(cellOfCode(code)));
+};
 
 /** Makes a bow shot clumsy (5 feet); copies and scenery do not count. */
 export function hostileNearby(

@@ -9,7 +9,7 @@ import { areaLines } from './combatLog.ts';
 import { spentOn } from './economy.ts';
 import { type FeatureResult, type Own, sheetsOf, useOf } from './featureUse.ts';
 import type { CombatEvent } from './ports.ts';
-import { clearLine } from './reach.ts';
+import { clearLine, unsheltered } from './reach.ts';
 import type { SaveContext } from './savePlan.ts';
 import { resolveSaves } from './saveResolution.ts';
 
@@ -45,7 +45,7 @@ export async function breatheOut(
   if (!caught.includes(aimed)) return { ok: false, error: 'no_line_of_sight' };
   const drawn = await areaLines(
     ctx.actor,
-    { shape, damageTypeId, cells, seen: ctx.seenNow() },
+    { shape, damageTypeId, cells: unsheltered(map, token, cells), seen: ctx.seenNow() },
     token,
     ctx.nextId,
   );

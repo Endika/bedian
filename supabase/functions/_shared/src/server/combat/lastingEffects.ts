@@ -23,6 +23,7 @@ import { uuid } from '../body.ts';
 import { areaTemplate, MAX_DC, MAX_TARGETS, plainDamage, shortName, slug } from './actBody.ts';
 import type { CombatRoller, RollDice } from './combatRoller.ts';
 import type { CombatStore, Fighters } from './ports.ts';
+import { clearLine, unsheltered } from './reach.ts';
 import { resolveSaves } from './saveResolution.ts';
 import { isUp } from './standing.ts';
 import type { FlowContext, FlowFailure, State } from './turnFlow.ts';
@@ -92,6 +93,7 @@ export type LastingStore = {
   keep(kept: KeptEffect): Promise<boolean>;
 };
 
+/** A wall shelters who is behind it, seen from the caster or from where the area burns. */
 export function reaches(
   map: GridMap,
   { reach: whom, spares }: LastingEffect,
@@ -101,11 +103,17 @@ export function reaches(
   if (spares.includes(token.id)) return false;
   if ('targetIds' in whom) return whom.targetIds.includes(token.id);
   if ('aroundFeet' in whom) {
-    return token.id !== caster.id && distanceFeet(map, caster, token) <= whom.aroundFeet;
+    return (
+      token.id !== caster.id &&
+      distanceFeet(map, caster, token) <= whom.aroundFeet &&
+      clearLine(map, caster, token)
+    );
   }
-  return areaCells(whom.area, map).some(
-    (code) => distanceFeet(map, { ...cellOfCode(code), size: 1 }, token) <= whom.beyondFeet,
-  );
+  const { x, y } = whom.area;
+  return unsheltered(map, { x, y, size: 1 }, areaCells(whom.area, map)).some((code) => {
+    const cell = { ...cellOfCode(code), size: 1 };
+    return distanceFeet(map, cell, token) <= whom.beyondFeet && clearLine(map, cell, token);
+  });
 }
 
 export type LastingDeps = {

@@ -3,6 +3,7 @@ import { planScene } from '../../../src/application/effects/effectPlan';
 import { scenesOf } from '../../../src/application/effects/scenes';
 import { COMBAT_BODIES } from '../../../src/application/gamelog/combatEvents';
 import type { GameEvent } from '../../../src/application/gamelog/GameEvent';
+import { cellCode } from '../../../src/domain/board/areaCells';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { withEdge } from '../../domain/board/moveFixtures';
 import { caster } from './caster';
@@ -20,7 +21,8 @@ type Written = { kind: string; visibility: string; body: unknown };
 async function cast(extra: Setup | null) {
   const w = await caster();
   let map: GridMap = { ...w.boards.board.map, fog: true, ambientLight: 'bright' };
-  for (let y = 0; y < map.height; y += 1) {
+  // Through the gap at row 4 the fire spills over cells the group does not see from where it stands.
+  for (const y of [0, 1, 2, 3, 5, 6, 7]) {
     map = withEdge(map, { x: 7, y }, { x: 8, y }, { kind: 'wall' });
   }
   w.boards.board.map = map;
@@ -113,7 +115,7 @@ describe('the same spell with and without a creature the group does not see', ()
     const w = await cast(null);
     const [gm, all] = areas(w.lines()).map(({ body }) => bodyOf({ body }).cells as number[]);
     expect(gm?.length).toBeGreaterThan(all?.length ?? 0);
-    expect(all?.every((cell) => cell % 60 < 8)).toBe(true);
+    expect(all).not.toContain(cellCode({ x: 9, y: 3 }));
     expect(gm?.some((cell) => cell % 60 >= 8)).toBe(true);
   });
 });

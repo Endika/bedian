@@ -17,7 +17,7 @@ import { hurt } from './damage.ts';
 import { healed } from './healing.ts';
 import { castLines, mend, slotSpent } from './mending.ts';
 import type { CastError, Casters, Fighter, Fighters } from './ports.ts';
-import { clearLine } from './reach.ts';
+import { clearLine, unsheltered } from './reach.ts';
 import { resolveSaves, type SaveResult } from './saveResolution.ts';
 import { isDying, isUp } from './standing.ts';
 
@@ -247,7 +247,12 @@ async function save(
   const drawn = burst
     ? await areaLines(
         ctx.actor,
-        { shape: 'sphere', damageTypeId, cells: burstCells(ctx.board, burst), seen: ctx.seenNow() },
+        {
+          shape: 'sphere',
+          damageTypeId,
+          cells: unsheltered(ctx.board.map, { ...burst, size: 1 }, burstCells(ctx.board, burst)),
+          seen: ctx.seenNow(),
+        },
         null,
         ctx.nextId,
       )

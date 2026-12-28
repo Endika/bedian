@@ -7,7 +7,7 @@ import type { GridMap } from '../../domain/board/GridMap';
 import { canFight, statusOf } from '../../domain/board/vitalStatus';
 import type { SpellArea } from '../../domain/rules/RuleProfile';
 import type { ActContext, ActError } from './actContext';
-import { clearLine } from './reach';
+import { clearLine, unsheltered } from './reach';
 
 type Refused = { ok: false; error: ActError };
 
@@ -167,7 +167,7 @@ export function caughtIn(
   );
   return targets.length === 0 && !stays
     ? refused('nobody_there')
-    : { ok: true, at: point, cells, targets };
+    : { ok: true, at: point, cells: unsheltered(map, origin, cells), targets };
 }
 
 /** Every cell in reading order, or the nearest to that one first. */
