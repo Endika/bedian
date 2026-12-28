@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.360.8](https://github.com/Endika/bedian/compare/v0.360.7...v0.360.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep the board clear of its bars and labels ([410ba0d](https://github.com/Endika/bedian/commit/410ba0d887f72ffd794ddf3dba5d0b4e90fbe748))
+
 ## [0.360.7](https://github.com/Endika/bedian/compare/v0.360.6...v0.360.7) (2026-12-28)
 
 
