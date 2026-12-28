@@ -845,6 +845,59 @@ describe('go_to_place', () => {
     expect(bodies.travel).toStrictEqual([[GM, BOARD_CAMPAIGN, board().id, PLACE, []]]);
   });
 
+  describe('by a side of the map', () => {
+    const leave = (leaveBy: string) => call('go_to_place', { placeId: PLACE, leaveBy });
+    const tokens = () => [
+      boardToken({ id: T2, side: 'foe', ownerId: null, x: 4, y: 0 }),
+      boardToken({ id: T1, label: 'Mara', x: 4, y: 4 }),
+    ];
+    const trip = { ok: true, boardId: 'b-new', created: false, moved: 1 } as const;
+
+    test.each([
+      ['north', { x: 3, y: 0 }],
+      ['south', { x: 4, y: 8 }],
+      ['east', { x: 8, y: 4 }],
+      ['west', { x: 0, y: 4 }],
+    ])('whoever leads walks to the %s first', async (side, at) => {
+      const { run, boards, bodies, stub } = setup({ tokens: tokens() }, openMap(9, 9));
+      stub.travel = trip;
+      expect(await run(context(), leave(side))).toMatchObject({ ok: true });
+      expect(boards.board.tokens[1]).toMatchObject(at);
+      expect(bodies.travel).toHaveLength(1);
+    });
+
+    test('goes on when it stands there already, nobody leads or they flee a combat', async () => {
+      const [foe, hero] = tokens() as [BoardToken, BoardToken];
+      for (const [present, fighting] of [
+        [[foe, { ...hero, y: 1 }], false],
+        [[foe], false],
+        [[foe, hero], true],
+      ] as const) {
+        const { run, bodies, stub } = setup({ tokens: [...present] }, openMap(9, 9));
+        Object.assign(stub, { travel: trip, fighting });
+        expect(await run(context(), leave('north'))).toMatchObject({ ok: true });
+        expect(bodies.move).toStrictEqual([]);
+        expect(bodies.travel).toHaveLength(1);
+      }
+    });
+
+    test('goes on when the walk is refused, and stays when something stops it', async () => {
+      const refused = setup({ tokens: tokens() }, openMap(9, 9));
+      Object.assign(refused.stub, { travel: trip, move: { ok: false, error: 'stale_version' } });
+      expect(await refused.run(context(), leave('north'))).toMatchObject({ ok: true });
+      const { run, bodies, stub } = setup({ tokens: tokens() }, openMap(9, 9));
+      stub.move = { ok: true, version: 8, cost: 5, stopped: { x: 4, y: 2, why: null } };
+      expect(await run(context(), leave('north'))).toMatchObject({
+        ok: false,
+        code: 'stopped_on_the_way',
+        data: { stopped: true, stoppedAtX: 4, stoppedAtY: 2 },
+        detail:
+          'the party was stopped before it left this map: narrate what stopped it, and that it is here still',
+      });
+      expect(bodies.travel).toStrictEqual([]);
+    });
+  });
+
   test('brings along the people of the story the model names', async () => {
     const { run, bodies } = setup();
     await run(context(), call('go_to_place', { placeId: PLACE, companionIds: ['mara'] }));

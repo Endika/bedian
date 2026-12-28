@@ -54,6 +54,10 @@ export const TABLE_TOOLS: readonly GmTool[] = [
         MAX_LIST_ITEMS,
         false,
       ),
+      leaveBy: oneOf(
+        ['north', 'south', 'east', 'west'],
+        'The side of this map they leave by, north being the top, whenever the story or the players say one: the party walks there first, and comes back by it. Leave it out for a stair, a hatch or a door in the middle',
+      ),
     },
   },
 ];

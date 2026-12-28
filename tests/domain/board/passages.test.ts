@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { GridMap, Zone } from '../../../src/domain/board/GridMap';
-import { arrivalSide, passageTo, wayInFrom, withPassage } from '../../../src/domain/board/passages';
+import {
+  arrivalSide,
+  passageTo,
+  wayInFrom,
+  wayOutBy,
+  withPassage,
+} from '../../../src/domain/board/passages';
 import { openMap, withTerrain, withWall } from './moveFixtures';
 
 const area = (width: number, cells: [number, number][]): Zone => ({
@@ -78,4 +84,40 @@ test('who leaves by one side comes in by the opposite one, and from the middle b
   expect(arrivalSide(from, { x: 8, y: 4 })).toBe('left');
   expect(arrivalSide(from, { x: 4, y: 0 })).toBe('bottom');
   expect(arrivalSide(from, { x: 4, y: 4 })).toBeNull();
+});
+
+describe('the way out by a side', () => {
+  const plaza = openMap(9, 9);
+  const middle = { x: 4, y: 4 };
+
+  test.each([
+    ['top', { x: 4, y: 0 }],
+    ['bottom', { x: 4, y: 8 }],
+    ['left', { x: 0, y: 4 }],
+    ['right', { x: 8, y: 4 }],
+  ] as const)('goes straight to the %s', (side, out) => {
+    expect(wayOutBy(plaza, middle, side)).toStrictEqual(out);
+  });
+
+  test('is none for whoever is by that side already', () => {
+    expect(wayOutBy(plaza, { x: 3, y: 1 }, 'top')).toBeNull();
+    expect(wayOutBy(plaza, { x: 3, y: 1 }, 'left')).toStrictEqual({ x: 0, y: 1 });
+  });
+
+  test('leaves the cells of others to them', () => {
+    const taken = [
+      { x: 4, y: 0 },
+      { x: 3, y: 0 },
+      { x: 5, y: 1 },
+    ];
+    expect(wayOutBy(plaza, middle, 'top', taken)).toStrictEqual({ x: 5, y: 0 });
+  });
+
+  test('is none when a wall is in the way or nobody could stand there', () => {
+    const across = Array.from({ length: 9 }, (_, x) => x);
+    const walled = across.reduce((map, x) => withWall(map, { x, y: 2 }, { x, y: 3 }), plaza);
+    expect(wayOutBy(walled, middle, 'top')).toBeNull();
+    expect(wayOutBy(walled, middle, 'bottom')).toStrictEqual({ x: 4, y: 8 });
+    expect(wayOutBy(withTerrain(plaza, middle, 'impassable'), middle, 'top')).toBeNull();
+  });
 });

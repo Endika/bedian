@@ -273,6 +273,7 @@ const REASONS: Readonly<Record<string, string>> = {
   place_not_found: 'ese lugar ya no está en la campaña',
   place_has_no_map: 'ese lugar no tiene mapa todavía: elígelo arriba, en el aviso de la mesa',
   already_here: 'el grupo ya está en ese lugar',
+  stopped_on_the_way: 'algo ha detenido al grupo antes de salir',
   stale_version: 'la mesa ha cambiado mientras tanto',
   token_not_found: 'esa ficha ya no está',
   already_on_board: 'ya hay alguien con ese nombre en el mapa',

@@ -46,6 +46,41 @@ export function arrivalSide(from: GridMap, cell: Cell): Side | null {
 const towards = (side: Side, { x, y }: Cell): number =>
   ({ left: -x, right: x, top: -y, bottom: y })[side];
 
+const cellAt = ({ width }: GridMap, index: number): Cell => ({
+  x: index % width,
+  y: Math.floor(index / width),
+});
+
+/** Of the farthest cells towards that side, the nearest to `near`. */
+function farthest(cells: readonly Cell[], side: Side, near: Cell): Cell {
+  const away = (at: Cell): number => (at.x - near.x) ** 2 + (at.y - near.y) ** 2;
+  return cells.reduce((best, at) => {
+    const farther = towards(side, at) - towards(side, best);
+    return farther > 0 || (farther === 0 && away(at) < away(best)) ? at : best;
+  }, near);
+}
+
+/** The ground that can be walked from there without opening a door. */
+const groundFrom = (map: GridMap, { x, y }: Cell): Cell[] | undefined =>
+  regionsOf(map, openGroundOf(map))
+    .find((cells) => cells.includes(y * map.width + x))
+    ?.map((index) => cellAt(map, index));
+
+/** Where to walk from `at` to leave by that side. Null when it is there already or no way goes there. */
+export function wayOutBy(
+  map: GridMap,
+  at: Cell,
+  side: Side,
+  taken: readonly Cell[] = [],
+): Cell | null {
+  if (sideOf(map, at) === side) return null;
+  const free = groundFrom(map, at)?.filter(
+    ({ x, y }) => !taken.some((other) => other.x === x && other.y === y),
+  );
+  const out = farthest(free ?? [], side, at);
+  return sideOf(map, out) === side ? out : null;
+}
+
 /**
  * The farthest cell towards the arrival side, then nearest to the entrance, reachable from the
  * entrance without opening a door, so nobody comes out somewhere shut or secret. Null when `cell`
@@ -55,15 +90,5 @@ export function wayInFrom(map: GridMap, from: GridMap, cell: Cell): Cell | null 
   const entrance = entranceOf(map);
   const side = arrivalSide(from, cell);
   if (!entrance || !side) return null;
-  const region = regionsOf(map, openGroundOf(map)).find((cells) =>
-    cells.includes(entrance.y * map.width + entrance.x),
-  );
-  if (!region) return entrance;
-  const away = (at: Cell): number => (at.x - entrance.x) ** 2 + (at.y - entrance.y) ** 2;
-  return region
-    .map((index) => ({ x: index % map.width, y: Math.floor(index / map.width) }))
-    .reduce((best, at) => {
-      const farther = towards(side, at) - towards(side, best);
-      return farther > 0 || (farther === 0 && away(at) < away(best)) ? at : best;
-    }, entrance);
+  return farthest(groundFrom(map, entrance) ?? [], side, entrance);
 }
