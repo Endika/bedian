@@ -142,9 +142,10 @@ const cast = mapped(
       slotLevel: optional(whole(1, 9)),
       /** The same twice takes two of the rays. */
       targetIds: optional(between(1, MAX_TARGETS, uuid)),
+      /** With neither, an area falls where it is worth the most. */
       point: optional(fields({ x: cell, y: cell })),
     }),
-    ({ targetIds, point }) => (targetIds === undefined) !== (point === undefined),
+    ({ targetIds, point }) => targetIds === undefined || point === undefined,
   ),
   ({ slotLevel, targetIds = [], point, ...read }) => ({
     ...read,

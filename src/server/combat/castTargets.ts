@@ -71,13 +71,15 @@ const fromIt = (
 
 const isOn = ({ width, height }: GridMap, { x, y }: Cell): boolean => x < width && y < height;
 
+type Caught = { ok: true; cells: number[]; targets: BoardToken[] };
+
 /** Where the area falls and whom it catches, friends too; a wall shelters who is behind it. */
 export function caughtIn(
   { state, member }: ActContext,
   area: SpellArea,
   rangeFeet: number,
   aim: { point: Cell } | { target: BoardToken },
-): { ok: true; cells: number[]; targets: BoardToken[] } | Refused {
+): Caught | Refused {
   const { map, tokens } = state.board;
   const { token: caster } = member;
   const point = 'point' in aim ? aim.point : nearestCell(caster, aim.target);
@@ -104,4 +106,24 @@ export function caughtIn(
   }
   const targets = caught.filter((token) => token.copyOf === null && canFight(token));
   return targets.length === 0 ? refused('nobody_there') : { ok: true, cells, targets };
+}
+
+/** The fewest friends, and then the most foes, of those the group sees; never where there is no foe. */
+export function bestCaught(ctx: ActContext, area: SpellArea, rangeFeet: number): Caught | Refused {
+  const { map } = ctx.state.board;
+  let best: { caught: Caught; friends: number; foes: number } | null = null;
+  const cells = Array.from({ length: map.width * map.height }, (_, cell) => cell);
+  for (const cell of cells) {
+    const point = { x: cell % map.width, y: Math.floor(cell / map.width) };
+    const caught = caughtIn(ctx, area, rangeFeet, { point });
+    if (!caught.ok) continue;
+    const seen = caught.targets.filter(isShownToPlayers);
+    const foes = seen.filter(({ side }) => side === 'foe').length;
+    const friends = seen.length - foes;
+    if (foes === 0) continue;
+    if (!best || friends < best.friends || (friends === best.friends && foes > best.foes)) {
+      best = { caught, friends, foes };
+    }
+  }
+  return best?.caught ?? refused('nobody_there');
 }
