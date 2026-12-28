@@ -8,8 +8,6 @@ export const STORED_TYPES: readonly StoredType[] = ['image/webp', 'image/jpeg'];
 
 export const MAX_BYTES: Record<AssetKind, number> = { image: 600_000, portrait: 60_000 };
 export const MAX_SIDE = 2560;
-export const MAX_FILES = 300;
-export const MAX_TOTAL_BYTES = 100_000_000;
 
 export const PENDING_TTL_MS = 60 * 60 * 1000;
 /** The editor uploads before it saves, hence the grace period. */

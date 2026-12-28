@@ -11,6 +11,7 @@ import { DeleteAccount } from './DeleteAccount';
 import { DiceColour } from './DiceColour';
 import { DisplayName } from './DisplayName';
 import { DownloadData } from './DownloadData';
+import { Usage } from './Usage';
 
 const TITLE = 'Tu cuenta';
 const DELETED_MESSAGE = 'Tu cuenta y tu perfil se han borrado.';
@@ -59,6 +60,7 @@ export function Account() {
       <PageHeader title={TITLE} lead={`Has entrado como ${email}.`} />
       <DisplayName userId={userId} />
       <DiceColour userId={userId} />
+      <Usage />
 
       <section class="section" aria-labelledby="password-heading">
         <h2 id="password-heading">Cambiar contraseña</h2>

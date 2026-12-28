@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
   createServerSpendReserver,
+  createServerSpentReader,
   type ServerSpendApi,
+  type ServerSpentApi,
 } from '../../../src/infrastructure/supabase/serverAiLedger';
 
 type Reply = { data?: unknown; error?: { code?: string } | null };
@@ -108,5 +110,33 @@ describe('the spend reserver', () => {
         });
       },
     );
+  });
+});
+
+describe('the reader of what was spent', () => {
+  const readerApi = (reply: Reply) => {
+    const calls: unknown[][] = [];
+    const api = {
+      rpc: async (fn: string, args: unknown) => {
+        calls.push([fn, args]);
+        return { data: null, error: null, ...reply };
+      },
+    } as unknown as ServerSpentApi;
+    return { reader: createServerSpentReader(api), calls };
+  };
+  const FROM = new Date('2026-12-28T00:00:00.000Z');
+  const TO = new Date('2026-12-29T00:00:00.000Z');
+
+  test('asks ai_spent for the person and the window', async () => {
+    const { reader, calls } = readerApi({ data: 700_000 });
+    expect(await reader.between('u1', FROM, TO)).toBe(700_000);
+    expect(calls).toStrictEqual([
+      ['ai_spent', { p_user: 'u1', p_from: FROM.toISOString(), p_to: TO.toISOString() }],
+    ]);
+  });
+
+  test('knows nothing when it fails', async () => {
+    const { reader } = readerApi({ data: 5, error: { code: 'XX000' } });
+    expect(await reader.between(null, FROM, TO)).toBeNull();
   });
 });

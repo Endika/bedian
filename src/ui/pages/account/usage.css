@@ -1,0 +1,9 @@
+.usage-row {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.usage-row progress {
+  width: 100%;
+  accent-color: var(--color-action);
+}

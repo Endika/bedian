@@ -196,6 +196,7 @@ export function createUnconfiguredGm(): GmGateway {
     takeTurn: async () => NO_AI,
     openStory: async () => NO_AI,
     tellArrival: async () => NO_AI,
+    allowance: async () => NO_AI,
   };
 }
 

@@ -43,6 +43,10 @@ export function createFakeGm(
       arrivals.push(request);
       return opening;
     },
+    allowance: async () => ({
+      ok: true,
+      value: { spentPercent: 35, renewsAt: '2026-12-29T00:00:00.000Z', monthSpent: false },
+    }),
     async openStory(campaignId) {
       opened.push(campaignId);
       return opening;

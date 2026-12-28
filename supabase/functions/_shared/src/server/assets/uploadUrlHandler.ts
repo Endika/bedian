@@ -1,15 +1,9 @@
 // Generated from src/server/assets/uploadUrlHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { MAX_FILES, MAX_TOTAL_BYTES } from '../../domain/assets/quota.ts';
 import { parseUploadBody } from './body.ts';
 import { cleanStalePending, forgetUnused } from './cleanup.ts';
 import type { AssetStore, ObjectStorage, ServerClock } from './ports.ts';
-import {
-  CACHE_CONTROL,
-  keyFor,
-  MAX_FILES,
-  MAX_TOTAL_BYTES,
-  type StoredType,
-  UPLOAD_TTL_SECONDS,
-} from './rules.ts';
+import { CACHE_CONTROL, keyFor, type StoredType, UPLOAD_TTL_SECONDS } from './rules.ts';
 
 export type UploadUrlError =
   'invalid_request' | 'unsupported_type' | 'too_large' | 'quota_exceeded' | 'unavailable';

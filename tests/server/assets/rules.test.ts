@@ -1,12 +1,11 @@
 import { expect, test } from 'vitest';
+import { MAX_FILES, MAX_TOTAL_BYTES } from '../../../src/domain/assets/quota';
 import {
   CACHE_CONTROL,
   keyFor,
   keyPrefix,
   MAX_BYTES,
-  MAX_FILES,
   MAX_SIDE,
-  MAX_TOTAL_BYTES,
   PENDING_TTL_MS,
   SNIFF_BYTES,
   STORED_TYPES,

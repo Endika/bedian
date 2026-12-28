@@ -177,6 +177,7 @@ test('the game master adapter says there is no AI', async () => {
   expect(await gm.takeTurn({} as never)).toStrictEqual(noAi);
   expect(await gm.openStory('c')).toStrictEqual(noAi);
   expect(await gm.tellArrival('c', 1)).toStrictEqual(noAi);
+  expect(await gm.allowance()).toStrictEqual(noAi);
 });
 
 test('the campaign writer adapter says there is no AI', async () => {

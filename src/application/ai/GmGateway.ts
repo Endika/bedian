@@ -1,3 +1,4 @@
+import type { AiAllowance } from '../../domain/ai/allowance';
 import type { NarrationBlock, SpokeEvent } from './narration';
 import type { BudgetScope } from './TextModel';
 
@@ -61,5 +62,7 @@ export type StoryOpened = { narrated: number };
 export type GmGateway = {
   takeTurn(request: GmTurnRequest): Promise<GmResult<GmTurnAnswer>>;
   openStory(campaignId: string): Promise<GmResult<StoryOpened>>;
+  /** How much of the AI the person has spent today. */
+  allowance(): Promise<GmResult<AiAllowance>>;
   tellArrival(campaignId: string, request: number): Promise<GmResult<StoryOpened>>;
 };

@@ -1,5 +1,6 @@
 // Generated from src/infrastructure/supabase/serverAiLedger.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { isObject } from '../../domain/shared/schema.ts';
+import type { SpentReader } from '../../server/ai/allowanceHandler.ts';
 import type { SpendReserver } from '../../server/ai/ports.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
@@ -68,6 +69,23 @@ export function createServerSpendReserver(api: ServerSpendApi): SpendReserver {
         p_role: call.role,
       });
       return error || data !== true ? unavailable : { ok: true };
+    },
+  };
+}
+
+export type ServerSpentApi = {
+  rpc(fn: 'ai_spent', args: { p_user: string | null; p_from: string; p_to: string }): Reply<number>;
+};
+
+export function createServerSpentReader(api: ServerSpentApi): SpentReader {
+  return {
+    async between(userId, from, to) {
+      const { data, error } = await api.rpc('ai_spent', {
+        p_user: userId,
+        p_from: from.toISOString(),
+        p_to: to.toISOString(),
+      });
+      return error ? null : data;
     },
   };
 }
