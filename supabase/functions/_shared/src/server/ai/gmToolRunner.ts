@@ -1,9 +1,11 @@
 // Generated from src/server/ai/gmToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { withBreach } from '../../domain/board/breach.ts';
 import type { Cell } from '../../domain/board/edges.ts';
+import { type Side, wayOutBy } from '../../domain/board/passages.ts';
 import type { PatchReply } from '../board/patchHandler.ts';
 import type { BoardReader, LoadedBoard } from '../board/ports.ts';
 import type { SearchReply } from '../board/searchHandler.ts';
+import { isRealParty } from '../board/transferHandler.ts';
 import type { AiCombat } from '../combat/aiCombat.ts';
 import { isFoeInSight } from '../combat/foesInSight.ts';
 import type { Casters } from '../combat/ports.ts';
@@ -53,6 +55,16 @@ export type ToolRunnerDeps = MoveToolDeps &
 const MAP_ASKED_FOR =
   'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, with no word of the map or the table, and do not call it again';
 
+const SIDES: Readonly<Record<string, Side>> = {
+  north: 'top',
+  south: 'bottom',
+  east: 'right',
+  west: 'left',
+};
+
+const STOPPED_ON_THE_WAY =
+  'the party was stopped before it left this map: narrate what stopped it, and that it is here still';
+
 const NO_WALL =
   'nothing stands between those two cells, or they are more than 6 cells apart: give a cell at each side of the wall';
 
@@ -100,7 +112,26 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return reply.ok ? succeed(call, { version: reply.version }) : fail(call, reply.error);
   }
 
+  const walk = createWalkTool(deps, targets);
+
+  /** Whoever leads walks to that side of the map, unless they flee a combat. Null when nothing stops it. */
+  async function stoppedLeaving(context: ToolContext, call: ToolCall): Promise<ToolResult | null> {
+    const side = SIDES[call.args.leaveBy as string];
+    const board = side && (await boardOf(context));
+    const lead = board ? board.tokens.find(isRealParty) : undefined;
+    if (!side || !board || !lead) return null;
+    if ((await deps.combats.current(context.campaignId)) !== null) return null;
+    const out = wayOutBy(board.map, lead, side, board.tokens);
+    if (!out) return null;
+    const { data } = await walk(context, { ...call, args: { tokenId: lead.id, ...out } });
+    return data.stopped === true
+      ? fail(call, 'stopped_on_the_way', data, STOPPED_ON_THE_WAY)
+      : null;
+  }
+
   async function goToPlace(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    const stopped = await stoppedLeaving(context, call);
+    if (stopped) return stopped;
     const reply = await deps.travel(
       context.userId,
       context.campaignId,
@@ -201,7 +232,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   }
 
   const tools: ReadonlyMap<string, ToolRunner> = new Map([
-    ['move_token', createWalkTool(deps, targets)],
+    ['move_token', walk],
     ['reveal', reveal],
     ['break_wall', breakWall],
     ['spawn_token', spawnToken],
