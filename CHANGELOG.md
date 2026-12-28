@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.360.7](https://github.com/Endika/bedian/compare/v0.360.6...v0.360.7) (2026-12-28)
+
+
+### Bug Fixes
+
+* show a burst whole when somebody saves against it ([1383106](https://github.com/Endika/bedian/commit/1383106a21f5a67a531c873c58c124c840f82e14))
+
 ## [0.360.6](https://github.com/Endika/bedian/compare/v0.360.5...v0.360.6) (2026-12-28)
 
 
