@@ -81,7 +81,7 @@ export function createWalkTraps(deps: TrapDeps) {
             : []),
         ];
         const did = pending.length === 0 ? null : await finishEffects(board, pending);
-        const harm = did?.get(sprung?.effectKey ?? '');
+        const harm = sprung?.effectKey && did?.get(sprung.effectKey);
         const trap = sprung &&
           cut && { name: cut.zone.name.trim(), trap: cut.zone.trap, ...(harm && { harm }) };
         return { wrote: did !== null, trap };
