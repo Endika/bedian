@@ -131,6 +131,10 @@ const HOW_TO_AIM =
 const standing = (harm: { damage?: unknown; fell?: unknown } | undefined) =>
   typeof harm?.damage === 'number' && harm.fell === undefined ? { targetFell: false } : {};
 
+const eachStanding = <Harm extends { damage?: unknown; fell?: unknown }>(
+  harms: readonly Harm[] | undefined,
+) => harms?.map((harm) => ({ ...harm, ...standing(harm) }));
+
 /** What a whole spell came to, in a combat or out of it. */
 export function castResult(call: ToolCall, reply: ActReply | EffectReply): ToolResult {
   const result =
@@ -152,9 +156,11 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
       ...turn,
       ...attack,
       ...standing(attack),
-      saves: JSON.stringify(saves?.map((save) => ({ ...save, ...standing(save) }))),
+      saves: JSON.stringify(eachStanding(saves)),
       ...(sheltered && { shelteredByAWall: JSON.stringify(sheltered) }),
-      cast: JSON.stringify(cast),
+      cast: JSON.stringify(
+        cast && { ...cast, attacks: eachStanding(cast.attacks), saves: eachStanding(cast.saves) },
+      ),
       note: turn.replayed ? REPLAYED_NOTE : critical ? CRITICAL_NOTE : cast && CAST_NOTE,
     }),
   );

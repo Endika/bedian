@@ -269,6 +269,24 @@ describe('force_save', () => {
     expect(result).toMatchObject({ data: { cast: JSON.stringify(cast) } });
   });
 
+  test('says of each one a spell hurt whether it still stands', async () => {
+    const { combat, run } = setup();
+    const roll = { total: 9, natural: 4, outcome: 'failure', damage: 14 } as const;
+    const saves = [
+      { ...roll, tokenId: T1 },
+      { ...roll, tokenId: T2, fell: 'down' as const },
+    ];
+    const attacks = [{ targetId: T1, total: 19, natural: 12, outcome: 'hit', damage: 6 } as const];
+    const cast = { spellId: 'ray-of-sickness', saves, attacks };
+    combat.answers.act = { ok: true, round: 1, position: 1, cast };
+    const result = await run(context('k'), call('attack', { tokenId: T1, targetId: T2 }));
+    expect(JSON.parse(String(result?.data.cast))).toStrictEqual({
+      spellId: 'ray-of-sickness',
+      saves: [{ ...saves[0], targetFell: false }, saves[1]],
+      attacks: [{ ...attacks[0], targetFell: false }],
+    });
+  });
+
   test('makes up an effect, with what a failure brings', async () => {
     const { combat, run } = setup();
     await run(
