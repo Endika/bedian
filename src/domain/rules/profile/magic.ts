@@ -1,3 +1,5 @@
+import type { AbilityId } from './basics';
+
 export type SpellSchool =
   | 'abjuration'
   | 'conjuration'
@@ -21,6 +23,51 @@ export interface SpellComponents {
   readonly material: string | null;
 }
 
+/** `more` is added by each slot level above the spell's, or at levels 5, 11 and 17 for a cantrip. */
+export interface SpellDice {
+  readonly count: number;
+  readonly die: number;
+  readonly plus?: number;
+  readonly more?: number;
+}
+
+/** Creatures, rays or darts, which may share a creature unless it heals; `more` as in the dice. */
+export interface SpellTargets {
+  readonly count: number;
+  readonly more?: number;
+}
+
+export interface SpellArea {
+  readonly shape: 'sphere' | 'cone' | 'line' | 'cube';
+  readonly feet: number;
+}
+
+interface AimedSpell {
+  /** 0 for an area that starts at its caster. */
+  readonly rangeFeet: number;
+  readonly dice: SpellDice;
+  /** One when left out. */
+  readonly targets?: SpellTargets;
+}
+
+/** What the server rolls for a spell; anything else its text does is left to the game master. */
+export type SpellEffect =
+  | (AimedSpell & {
+      readonly kind: 'attack';
+      readonly melee?: boolean;
+      readonly damageTypeId: string;
+    })
+  | (AimedSpell & { readonly kind: 'sure'; readonly damageTypeId: string })
+  /** Adds the modifier of the spellcasting ability. */
+  | (AimedSpell & { readonly kind: 'heal' })
+  | (AimedSpell & {
+      readonly kind: 'save';
+      readonly abilityId: AbilityId;
+      readonly damageTypeId: string;
+      readonly halfOnSuccess: boolean;
+      readonly area?: SpellArea;
+    });
+
 /** Times, ranges and durations are Spanish text, distances in metres. */
 export interface Spell {
   readonly id: string;
@@ -38,6 +85,8 @@ export interface Spell {
   readonly description: string;
   /** Cantrip upgrade or higher-slot effect; null for none. */
   readonly higherLevel: string | null;
+  /** Only for the spells the server resolves whole. */
+  readonly effect?: SpellEffect;
 }
 
 export type MagicItemCategoryId =

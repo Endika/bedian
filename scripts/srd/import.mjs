@@ -15,6 +15,7 @@ import { assertPoisonTextsUsed } from '../../src/content/srd-5.2/mapping/poisons
 import { assertRuleTextsUsed } from '../../src/content/srd-5.2/mapping/rules.ts';
 import { assertSpeciesSpellsUsed } from '../../src/content/srd-5.2/mapping/species.ts';
 import {
+  assertSpellEffectsUsed,
   assertSpellTermsUsed,
   assertSpellTextsUsed,
 } from '../../src/content/srd-5.2/mapping/spells.ts';
@@ -49,6 +50,7 @@ const fixes = parseClassFixes({
   subclassSpells: readJson(path.join(fixesDir, 'subclass-spells.json')),
   lineageSpells: readJson(path.join(fixesDir, 'lineage-spells.json')),
   speciesSpells: readJson(path.join(fixesDir, 'species-spells.json')),
+  spellEffects: readJson(path.join(fixesDir, 'spell-effects.json')),
   progressionColumns: readJson(path.join(fixesDir, 'progression-columns.json')),
   magicItemRestrictions: readJson(path.join(fixesDir, 'magic-item-restrictions.json')),
   magicItemVariants: readJson(path.join(fixesDir, 'magic-item-variants.json')),
@@ -73,6 +75,7 @@ assertClassTablesUsed(source, fixes);
 assertSpeciesSpellsUsed(source.species, fixes);
 assertSpellTextsUsed(source.spells, glossary);
 assertSpellTermsUsed(source.spells, glossary);
+assertSpellEffectsUsed(source.spells, fixes.spellEffects);
 assertMagicItemTextsUsed(source.magicItems, glossary, fixes);
 assertMagicItemFixesUsed(source.magicItems, fixes);
 assertPoisonTextsUsed(source.poisons, glossary);

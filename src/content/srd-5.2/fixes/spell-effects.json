@@ -1,0 +1,298 @@
+{
+  "acid-splash": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "dex",
+    "dice": {
+      "count": 1,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "acid",
+    "halfOnSuccess": false,
+    "area": {
+      "shape": "sphere",
+      "feet": 5
+    }
+  },
+  "chill-touch": {
+    "kind": "attack",
+    "rangeFeet": 5,
+    "dice": {
+      "count": 1,
+      "die": 10,
+      "more": 1
+    },
+    "damageTypeId": "necrotic",
+    "melee": true
+  },
+  "eldritch-blast": {
+    "kind": "attack",
+    "rangeFeet": 120,
+    "dice": {
+      "count": 1,
+      "die": 10
+    },
+    "damageTypeId": "force",
+    "targets": {
+      "count": 1,
+      "more": 1
+    }
+  },
+  "fire-bolt": {
+    "kind": "attack",
+    "rangeFeet": 120,
+    "dice": {
+      "count": 1,
+      "die": 10,
+      "more": 1
+    },
+    "damageTypeId": "fire"
+  },
+  "poison-spray": {
+    "kind": "attack",
+    "rangeFeet": 30,
+    "dice": {
+      "count": 1,
+      "die": 12,
+      "more": 1
+    },
+    "damageTypeId": "poison"
+  },
+  "ray-of-frost": {
+    "kind": "attack",
+    "rangeFeet": 60,
+    "dice": {
+      "count": 1,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "cold"
+  },
+  "sacred-flame": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "dex",
+    "dice": {
+      "count": 1,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "radiant",
+    "halfOnSuccess": false
+  },
+  "shocking-grasp": {
+    "kind": "attack",
+    "rangeFeet": 5,
+    "dice": {
+      "count": 1,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "lightning",
+    "melee": true
+  },
+  "starry-wisp": {
+    "kind": "attack",
+    "rangeFeet": 60,
+    "dice": {
+      "count": 1,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "radiant"
+  },
+  "vicious-mockery": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "wis",
+    "dice": {
+      "count": 1,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "psychic",
+    "halfOnSuccess": false
+  },
+  "burning-hands": {
+    "kind": "save",
+    "rangeFeet": 0,
+    "abilityId": "dex",
+    "dice": {
+      "count": 3,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "fire",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "cone",
+      "feet": 15
+    }
+  },
+  "cure-wounds": {
+    "kind": "heal",
+    "rangeFeet": 5,
+    "dice": {
+      "count": 2,
+      "die": 8,
+      "more": 2
+    }
+  },
+  "dissonant-whispers": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "wis",
+    "dice": {
+      "count": 3,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "psychic",
+    "halfOnSuccess": true
+  },
+  "guiding-bolt": {
+    "kind": "attack",
+    "rangeFeet": 120,
+    "dice": {
+      "count": 4,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "radiant"
+  },
+  "healing-word": {
+    "kind": "heal",
+    "rangeFeet": 60,
+    "dice": {
+      "count": 2,
+      "die": 4,
+      "more": 2
+    }
+  },
+  "inflict-wounds": {
+    "kind": "save",
+    "rangeFeet": 5,
+    "abilityId": "con",
+    "dice": {
+      "count": 2,
+      "die": 10,
+      "more": 1
+    },
+    "damageTypeId": "necrotic",
+    "halfOnSuccess": true
+  },
+  "magic-missile": {
+    "kind": "sure",
+    "rangeFeet": 120,
+    "dice": {
+      "count": 1,
+      "die": 4,
+      "plus": 1
+    },
+    "damageTypeId": "force",
+    "targets": {
+      "count": 3,
+      "more": 1
+    }
+  },
+  "ray-of-sickness": {
+    "kind": "attack",
+    "rangeFeet": 60,
+    "dice": {
+      "count": 2,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "poison"
+  },
+  "thunderwave": {
+    "kind": "save",
+    "rangeFeet": 0,
+    "abilityId": "con",
+    "dice": {
+      "count": 2,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "thunder",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "cube",
+      "feet": 15
+    }
+  },
+  "scorching-ray": {
+    "kind": "attack",
+    "rangeFeet": 120,
+    "dice": {
+      "count": 2,
+      "die": 6
+    },
+    "damageTypeId": "fire",
+    "targets": {
+      "count": 3,
+      "more": 1
+    }
+  },
+  "shatter": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "con",
+    "dice": {
+      "count": 3,
+      "die": 8,
+      "more": 1
+    },
+    "damageTypeId": "thunder",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "sphere",
+      "feet": 10
+    }
+  },
+  "fireball": {
+    "kind": "save",
+    "rangeFeet": 150,
+    "abilityId": "dex",
+    "dice": {
+      "count": 8,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "fire",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "sphere",
+      "feet": 20
+    }
+  },
+  "lightning-bolt": {
+    "kind": "save",
+    "rangeFeet": 0,
+    "abilityId": "dex",
+    "dice": {
+      "count": 8,
+      "die": 6,
+      "more": 1
+    },
+    "damageTypeId": "lightning",
+    "halfOnSuccess": true,
+    "area": {
+      "shape": "line",
+      "feet": 100
+    }
+  },
+  "mass-healing-word": {
+    "kind": "heal",
+    "rangeFeet": 60,
+    "dice": {
+      "count": 2,
+      "die": 4,
+      "more": 1
+    },
+    "targets": {
+      "count": 6
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import type { RawSpell } from '../../../../src/content/srd-5.2/mapping/raw';
 import {
+  assertSpellEffectsUsed,
   assertSpellTermsUsed,
   assertSpellTextsUsed,
   mapSpell,
@@ -64,6 +65,18 @@ describe('mapSpell', () => {
       description: 'Tres dardos.',
       higherLevel: null,
     });
+  });
+
+  it('gives a spell its effect', () => {
+    const effect = {
+      kind: 'sure',
+      rangeFeet: 120,
+      dice: { count: 1, die: 4 },
+      damageTypeId: 'force',
+    } as const;
+    expect(mapSpell(raw(), glossary, effect).effect).toBe(effect);
+    const [first] = mapSpells([raw()], glossary, { 'magic-missile': effect });
+    expect(first?.effect).toBe(effect);
   });
 
   it('refuses a material that the data and the text do not agree on', () => {
@@ -159,6 +172,7 @@ describe('mapSpells', () => {
         raw({ index: 'fire-bolt', level: 0 }),
       ],
       glossary,
+      {},
     );
     expect(spells.map(({ id, level }) => [id, level])).toEqual([
       ['fire-bolt', 0],
@@ -186,6 +200,17 @@ describe('assertSpellTextsUsed', () => {
   it('refuses a text of a spell the data lacks', () => {
     expect(() => assertSpellTextsUsed(data, texts('guidance', 'ghost'))).toThrow(
       'The Spanish text of spell "ghost" matches no spell',
+    );
+  });
+});
+
+describe('assertSpellEffectsUsed', () => {
+  const effect = { kind: 'heal', rangeFeet: 5, dice: { count: 1, die: 8 } } as const;
+
+  it('refuses the effect of a spell the data lacks', () => {
+    expect(() => assertSpellEffectsUsed([raw()], { 'magic-missile': effect })).not.toThrow();
+    expect(() => assertSpellEffectsUsed([raw()], { ghost: effect })).toThrow(
+      'The effect of spell "ghost" matches no spell',
     );
   });
 });

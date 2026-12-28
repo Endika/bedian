@@ -48,6 +48,22 @@
       "concentration": false,
       "description": "Creas una burbuja ácida en un punto dentro del alcance, donde explotará en una esfera de 1,5 m de radio. Todas las criaturas situadas en la esfera deberán superar una tirada de salvación de Destreza o sufrirán 1d6 de daño de ácido.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "area": {
+          "feet": 5,
+          "shape": "sphere"
+        },
+        "damageTypeId": "acid",
+        "dice": {
+          "count": 1,
+          "die": 6,
+          "more": 1
+        },
+        "halfOnSuccess": false,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d6 cuando alcanzas los niveles 5 (2d6), 11 (3d6) y 17 (4d6).",
       "id": "acid-splash",
       "level": 0,
@@ -71,6 +87,17 @@
       "concentration": false,
       "description": "Canalizas un frío sepulcral y haces un ataque de conjuro cuerpo a cuerpo contra un objetivo dentro del alcance. Si acierta, el objetivo recibirá 1d10 de daño necrótico y no podrá recuperar puntos de golpe hasta el final de tu siguiente turno.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "necrotic",
+        "dice": {
+          "count": 1,
+          "die": 10,
+          "more": 1
+        },
+        "kind": "attack",
+        "melee": true,
+        "rangeFeet": 5
+      },
       "higherLevel": "El daño aumenta en 1d10 cuando alcanzas los niveles 5 (2d10), 11 (3d10) y 17 (4d10).",
       "id": "chill-touch",
       "level": 0,
@@ -136,6 +163,19 @@
       "concentration": false,
       "description": "Lanzas un rayo de energía chisporroteante. Haz un ataque de conjuro a distancia contra una criatura u objeto dentro del alcance. Si acierta, el objetivo recibe 1d10 de daño de fuerza.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "force",
+        "dice": {
+          "count": 1,
+          "die": 10
+        },
+        "kind": "attack",
+        "rangeFeet": 120,
+        "targets": {
+          "count": 1,
+          "more": 1
+        }
+      },
       "higherLevel": "El conjuro crea dos rayos a nivel 5, tres rayos a nivel 11 y cuatro rayos a nivel 17. Puedes dirigir los rayos al mismo objetivo o a objetivos distintos. Realiza una tirada de ataque por separado para cada rayo.",
       "id": "eldritch-blast",
       "level": 0,
@@ -181,6 +221,16 @@
       "concentration": false,
       "description": "Arrojas una mota de fuego a una criatura u objeto dentro del alcance. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibe 1d10 de daño de fuego. Los objetos inflamables a los que acierte el conjuro empezarán a arder si nadie los lleva o viste.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 1,
+          "die": 10,
+          "more": 1
+        },
+        "kind": "attack",
+        "rangeFeet": 120
+      },
       "higherLevel": "El daño aumenta en 1d10 cuando alcanzas los niveles 5 (2d10), 11 (3d10) y 17 (4d10).",
       "id": "fire-bolt",
       "level": 0,
@@ -348,6 +398,16 @@
       "concentration": false,
       "description": "Rocías a una criatura dentro del alcance con una niebla tóxica. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibe 1d12 de daño de veneno.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "poison",
+        "dice": {
+          "count": 1,
+          "die": 12,
+          "more": 1
+        },
+        "kind": "attack",
+        "rangeFeet": 30
+      },
       "higherLevel": "El daño aumenta en 1d12 cuando alcanzas los niveles 5 (2d12), 11 (3d12) y 17 (4d12).",
       "id": "poison-spray",
       "level": 0,
@@ -415,6 +475,16 @@
       "concentration": false,
       "description": "Lanzas un rayo helado de luz blanquiazul hacia una criatura dentro del alcance. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibe 1d8 de daño de frío y su velocidad se reduce en 3 m hasta el principio de tu siguiente turno.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "cold",
+        "dice": {
+          "count": 1,
+          "die": 8,
+          "more": 1
+        },
+        "kind": "attack",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d8 cuando alcanzas los niveles 5 (2d8), 11 (3d8) y 17 (4d8).",
       "id": "ray-of-frost",
       "level": 0,
@@ -458,6 +528,18 @@
       "concentration": false,
       "description": "Un fulgor de llamas desciende sobre una criatura que puedas ver dentro del alcance. El objetivo deberá superar una tirada de salvación de Destreza o sufrirá 1d8 de daño radiante. No podrá beneficiarse de la cobertura media o tres cuartos en esta tirada.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "damageTypeId": "radiant",
+        "dice": {
+          "count": 1,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": false,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d8 cuando alcanzas los niveles 5 (2d8), 11 (3d8) y 17 (4d8).",
       "id": "sacred-flame",
       "level": 0,
@@ -501,6 +583,17 @@
       "concentration": false,
       "description": "Una descarga eléctrica surge de tu mano hacia una criatura que intentas tocar. Haz un ataque de conjuro cuerpo a cuerpo contra el objetivo. Si acierta, el objetivo recibirá 1d8 de daño de relámpago y no podrá realizar ataques de oportunidad hasta el principio de su siguiente turno.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "lightning",
+        "dice": {
+          "count": 1,
+          "die": 8,
+          "more": 1
+        },
+        "kind": "attack",
+        "melee": true,
+        "rangeFeet": 5
+      },
       "higherLevel": "El daño aumenta en 1d8 cuando alcanzas los niveles 5 (2d8), 11 (3d8) y 17 (4d8).",
       "id": "shocking-grasp",
       "level": 0,
@@ -566,6 +659,16 @@
       "concentration": false,
       "description": "Lanzas una mota de luz contra una criatura u objeto dentro del alcance. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibirá 1d8 de daño radiante y, hasta el final de tu siguiente turno, emitirá luz tenue en un radio de 3 m y no podrá beneficiarse del estado de invisible.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "radiant",
+        "dice": {
+          "count": 1,
+          "die": 8,
+          "more": 1
+        },
+        "kind": "attack",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d8 cuando alcanzas los niveles 5 (2d8), 11 (3d8) y 17 (4d8).",
       "id": "starry-wisp",
       "level": 0,
@@ -632,6 +735,18 @@
       "concentration": false,
       "description": "Profieres una sarta de improperios mezclados con encantamientos sutiles hacia una criatura que puedas ver u oír dentro del alcance. El objetivo deberá superar una tirada de salvación de Sabiduría o recibirá 1d6 de daño psíquico y tendrá desventaja en la próxima tirada de ataque que realice antes de que acabe su siguiente turno.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "wis",
+        "damageTypeId": "psychic",
+        "dice": {
+          "count": 1,
+          "die": 6,
+          "more": 1
+        },
+        "halfOnSuccess": false,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d6 cuando alcanzas los niveles 5 (2d6), 11 (3d6) y 17 (4d6).",
       "id": "vicious-mockery",
       "level": 0,
@@ -744,6 +859,22 @@
       "concentration": false,
       "description": "Una fina capa de llamas se proyecta desde ti. Todas las criaturas situadas en un cono de 4,5 m hacen una tirada de salvación de Destreza; sufrirán 3d6 de daño de fuego si la fallan o la mitad del daño si la superan.\nLos objetos inflamables dentro del cono que no lleve o vista nadie empezarán a arder.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "area": {
+          "feet": 15,
+          "shape": "cone"
+        },
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 3,
+          "die": 6,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 0
+      },
       "higherLevel": "El daño aumenta en 1d6 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "burning-hands",
       "level": 1,
@@ -908,6 +1039,15 @@
       "concentration": false,
       "description": "Una criatura a la que toques recupera una cantidad de puntos de golpe igual a 2d8 más tu modificador por aptitud mágica.",
       "duration": "Instantáneo",
+      "effect": {
+        "dice": {
+          "count": 2,
+          "die": 8,
+          "more": 2
+        },
+        "kind": "heal",
+        "rangeFeet": 5
+      },
       "higherLevel": "La curación aumenta en 2d8 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "cure-wounds",
       "level": 1,
@@ -1026,6 +1166,18 @@
       "concentration": false,
       "description": "Una criatura de tu elección que puedas ver dentro del alcance oye una melodía discordante en su mente. El objetivo hace una tirada de salvación de Sabiduría. Si la falla, recibirá 3d6 de daño psíquico y deberá utilizar su reacción inmediatamente, si es posible, para alejarse de ti tanto como pueda por la ruta más segura. Si supera la tirada, solo sufrirá la mitad de ese daño.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "wis",
+        "damageTypeId": "psychic",
+        "dice": {
+          "count": 3,
+          "die": 6,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d6 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "dissonant-whispers",
       "level": 1,
@@ -1332,6 +1484,16 @@
       "concentration": false,
       "description": "Lanzas un rayo de luz hacia una criatura dentro del alcance. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo recibirá 4d6 de daño radiante y la siguiente tirada de ataque contra él antes del final de tu siguiente turno tendrá ventaja.",
       "duration": "1 asalto",
+      "effect": {
+        "damageTypeId": "radiant",
+        "dice": {
+          "count": 4,
+          "die": 6,
+          "more": 1
+        },
+        "kind": "attack",
+        "rangeFeet": 120
+      },
       "higherLevel": "El daño aumenta en 1d6 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "guiding-bolt",
       "level": 1,
@@ -1355,6 +1517,15 @@
       "concentration": false,
       "description": "Una criatura de tu elección que puedas ver dentro del alcance recupera una cantidad de puntos de golpe igual a 2d4 más tu modificador por aptitud mágica.",
       "duration": "Instantáneo",
+      "effect": {
+        "dice": {
+          "count": 2,
+          "die": 4,
+          "more": 2
+        },
+        "kind": "heal",
+        "rangeFeet": 60
+      },
       "higherLevel": "La curación aumenta en 2d4 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "healing-word",
       "level": 1,
@@ -1552,6 +1723,18 @@
       "concentration": false,
       "description": "Una criatura a la que toques hace una tirada de salvación de Constitución; sufrirá 2d10 de daño necrótico si la falla o la mitad del daño si la supera.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "damageTypeId": "necrotic",
+        "dice": {
+          "count": 2,
+          "die": 10,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 5
+      },
       "higherLevel": "El daño aumenta en 1d10 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "inflict-wounds",
       "level": 1,
@@ -1644,6 +1827,20 @@
       "concentration": false,
       "description": "Creas tres dardos brillantes de fuerza mágica y cada uno de ellos golpea a una criatura de tu elección a la que puedas ver dentro del alcance. Cada dardo inflige 1d4 + 1 de daño de fuerza al objetivo. Todos los dardos aciertan a la vez y puedes dirigirlos para que acierten a una sola criatura o a varias.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "force",
+        "dice": {
+          "count": 1,
+          "die": 4,
+          "plus": 1
+        },
+        "kind": "sure",
+        "rangeFeet": 120,
+        "targets": {
+          "count": 3,
+          "more": 1
+        }
+      },
       "higherLevel": "El conjuro crea un dardo adicional por cada nivel por encima de 1 que tenga el espacio.",
       "id": "magic-missile",
       "level": 1,
@@ -1714,6 +1911,16 @@
       "concentration": false,
       "description": "Disparas un rayo verduzco hacia una criatura dentro del alcance. Haz un ataque de conjuro a distancia contra el objetivo. Si acierta, el objetivo sufrirá 2d8 de daño de veneno y tendrá el estado de envenenado hasta el final de tu siguiente turno.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "poison",
+        "dice": {
+          "count": 2,
+          "die": 8,
+          "more": 1
+        },
+        "kind": "attack",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "ray-of-sickness",
       "level": 1,
@@ -1894,6 +2101,22 @@
       "concentration": false,
       "description": "Desatas una ola de energía atronadora. Todas las criaturas situadas en un cubo de 4,5 m de lado adyacente a ti harán una tirada de salvación de Constitución. Si la fallan, recibirán 2d8 de daño de trueno y serán empujadas 3 m respecto a ti. Si la superan, solo sufrirán la mitad de ese daño.\nAdemás, a los objetos sueltos que estén completamente dentro del cubo se les empujará 3 m respecto a ti y la explosión atronadora podrá oírse a 90 m de distancia.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 15,
+          "shape": "cube"
+        },
+        "damageTypeId": "thunder",
+        "dice": {
+          "count": 2,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 0
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 1 que tenga el espacio.",
       "id": "thunderwave",
       "level": 1,
@@ -2970,6 +3193,19 @@
       "concentration": false,
       "description": "Lanzas tres rayos ardientes y los arrojas contra uno o varios objetivos dentro del alcance. Haz un ataque de conjuro a distancia por cada rayo. Si acierta, el objetivo recibe 2d6 de daño de fuego.",
       "duration": "Instantáneo",
+      "effect": {
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 2,
+          "die": 6
+        },
+        "kind": "attack",
+        "rangeFeet": 120,
+        "targets": {
+          "count": 3,
+          "more": 1
+        }
+      },
       "higherLevel": "Creas un rayo adicional por cada nivel por encima de 2 que tenga el espacio.",
       "id": "scorching-ray",
       "level": 2,
@@ -3016,6 +3252,22 @@
       "concentration": false,
       "description": "Un fuerte ruido surge de un punto de tu elección dentro del alcance. Todas las criaturas situadas en una esfera de 3 m de radio centrada en ese punto hacen una tirada de salvación de Constitución; sufrirán 3d8 de daño de trueno si la fallan o la mitad del daño si la superan. Los autómatas tienen desventaja en esta tirada.\nLos objetos no mágicos que se encuentren dentro del área del conjuro también recibirán el daño, salvo si los lleva o viste una criatura.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 10,
+          "shape": "sphere"
+        },
+        "damageTypeId": "thunder",
+        "dice": {
+          "count": 3,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 60
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 2 que tenga el espacio.",
       "id": "shatter",
       "level": 2,
@@ -3516,6 +3768,22 @@
       "concentration": false,
       "description": "Una ráfaga brillante surge de ti hacia un punto de tu elección dentro del alcance y luego estalla con un rugido sordo en una explosión ardiente. Todas las criaturas situadas en una esfera de 6 m de radio centrada en ese punto harán una tirada de salvación de Destreza; sufrirán 8d6 de daño de fuego si la fallan o la mitad del daño si la superan.\nLos objetos inflamables dentro del área que no lleve o vista nadie empezarán a arder.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "area": {
+          "feet": 20,
+          "shape": "sphere"
+        },
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 8,
+          "die": 6,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 150
+      },
       "higherLevel": "El daño aumenta en 1d6 por cada nivel por encima de 3 que tenga el espacio.",
       "id": "fireball",
       "level": 3,
@@ -3653,6 +3921,22 @@
       "concentration": false,
       "description": "Un relámpago que forma una línea de 30 m de largo y 1,5 m de ancho surge de ti en la dirección que elijas. Todas las criaturas situadas en esa línea deberán hacer una tirada de salvación de Destreza; sufrirán 8d6 de daño de relámpago si la fallan o la mitad del daño si la superan.",
       "duration": "Instantáneo",
+      "effect": {
+        "abilityId": "dex",
+        "area": {
+          "feet": 100,
+          "shape": "line"
+        },
+        "damageTypeId": "lightning",
+        "dice": {
+          "count": 8,
+          "die": 6,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 0
+      },
       "higherLevel": "El daño aumenta en 1d6 por cada nivel por encima de 3 que tenga el espacio.",
       "id": "lightning-bolt",
       "level": 3,
@@ -3723,6 +4007,18 @@
       "concentration": false,
       "description": "Hasta seis criaturas de tu elección que puedas ver dentro del alcance recuperan una cantidad de puntos de golpe igual a 2d4 más tu modificador por aptitud mágica.",
       "duration": "Instantáneo",
+      "effect": {
+        "dice": {
+          "count": 2,
+          "die": 4,
+          "more": 1
+        },
+        "kind": "heal",
+        "rangeFeet": 60,
+        "targets": {
+          "count": 6
+        }
+      },
       "higherLevel": "La curación aumenta en 1d4 por cada nivel por encima de 3 que tenga el espacio.",
       "id": "mass-healing-word",
       "level": 3,

@@ -122,7 +122,7 @@ export function buildCoreContent(
     feats,
     effects: mapEffects(fixes.effects),
     spells: {
-      spells: mapSpells(source.spells, glossary),
+      spells: mapSpells(source.spells, glossary, fixes.spellEffects),
       spellSchools: mapSpellSchools(source.magicSchools, glossary),
     },
     'magic-items': {

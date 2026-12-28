@@ -24,6 +24,7 @@ import replacementRules from '../../../../src/content/srd-5.2/fixes/replacement-
 import ruleAliases from '../../../../src/content/srd-5.2/fixes/rule-aliases.json';
 import ruleSections from '../../../../src/content/srd-5.2/fixes/rule-sections.json';
 import speciesSpells from '../../../../src/content/srd-5.2/fixes/species-spells.json';
+import spellEffects from '../../../../src/content/srd-5.2/fixes/spell-effects.json';
 import startingAtHigherLevels from '../../../../src/content/srd-5.2/fixes/starting-at-higher-levels.json';
 import subclassSpells from '../../../../src/content/srd-5.2/fixes/subclass-spells.json';
 import toolCategories from '../../../../src/content/srd-5.2/fixes/tool-categories.json';
@@ -49,6 +50,7 @@ export const realFixes: ClassFixes = parseClassFixes({
   subclassSpells,
   lineageSpells,
   speciesSpells,
+  spellEffects,
   progressionColumns,
   magicItemRestrictions,
   magicItemVariants,
@@ -84,6 +86,7 @@ export const noFixes: ClassFixes = {
   subclassSpells: {},
   lineageSpells: {},
   speciesSpells: {},
+  spellEffects: {},
   progressionColumns: {},
   magicItemRestrictions: {},
   magicItemVariants: {},
