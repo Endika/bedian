@@ -40,6 +40,7 @@ function setup() {
     activator,
     creator,
     handle,
+    library,
     go: (user: string, mapId = MAP) => handle(user, { campaignId: CAMPAIGN, mapId }),
   };
 }
@@ -65,6 +66,13 @@ describe('going to the map of a place', () => {
       created: false,
     });
     expect(activator.activations).toHaveLength(2);
+  });
+
+  test('goes back even when the map can no longer be made into a board', async () => {
+    const { go, library } = setup();
+    const first = await go('gm');
+    library.load = async () => null;
+    expect(await go('gm')).toMatchObject({ ok: true, boardId: first.ok && first.boardId });
   });
 
   test('two people going at once for the first time end on the same board, made once', async () => {
