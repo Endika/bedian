@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com');
 insert into public.campaigns (id, owner_id, title, profile_id, kind) values
@@ -40,10 +40,17 @@ select is((select body ->> 'what' from public.game_events where kind = 'award'),
 select throws_ok($$select pg_temp.cast(2, '{"current":1,"slot":{"key":"3","was":0}}')$$, 'BD003', 'the slots have changed',
   'a slot spent meanwhile is not spent again');
 select is((select data #>> '{hitPoints,current}' from public.characters), '5', 'and nothing else of that act is written');
-select throws_ok($$select pg_temp.cast(3, '{"slot":{"key":"sorcery-points","was":0}}')$$, '22023', 'a slot is {key, was}',
+select throws_ok($$select pg_temp.cast(3, '{"slot":{"key":"arcane-recovery","was":0}}')$$, '22023', 'a slot is {key, was}',
   'only what may be a slot');
 select pg_temp.cast(4, '{"slot":{"key":"free-divine-smite","was":0}}');
 select is(pg_temp.slots() -> 'free-divine-smite', '1'::jsonb, 'or a spell that is cast some times without one');
+
+update public.characters set data = data #- '{spentSlots}' where id = 'c9c00000-0000-0000-0000-000000000001';
+select public.combat_write_sheets('b0000000-0000-0000-0000-000000000001', '[
+  {"character_id":"c9c00000-0000-0000-0000-000000000001","slot":{"key":"3","was":0}},
+  {"character_id":"c9c00000-0000-0000-0000-000000000001","slot":{"key":"sorcery-points","was":0}},
+  {"character_id":"c9c00000-0000-0000-0000-000000000001","slot":{"key":"sorcery-points","was":1}}]');
+select is(pg_temp.slots(), '{"3":1,"sorcery-points":2}'::jsonb, 'its metamagic is paid point by point with the slot');
 
 select * from finish();
 rollback;
