@@ -138,6 +138,7 @@ const eachStanding = <Harm extends { damage?: unknown; fell?: unknown }>(
   harms: readonly Harm[] | undefined,
 ) => harms?.map((harm) => ({ ...harm, ...standing(harm) }));
 
+// Stryker disable next-line ArrayDeclaration: equivalent, what is no harm hurts nobody
 const castNote = ({ attacks = [], saves = [] }: NonNullable<Cast>): string =>
   [...attacks, ...saves].some((harm) => 'targetFell' in standing(harm))
     ? `${CAST_NOTE}${STILL_UP}`
