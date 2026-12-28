@@ -164,12 +164,11 @@ export function createMoveTool({ move, movementFor, changeMap, combats }: MoveTo
     if (!arrives(opening) && arrives(throughDoors(true))) {
       return fail(call, 'door_locked', {}, LOCKED_DOOR);
     }
-    const planned = arrives(opening) || !plain.ok ? opening : plain;
-    if (!planned.ok) {
-      const why = planned.error === 'no_route_near' ? NO_ROOM_NEAR : undefined;
-      return fail(call, planned.error, {}, why);
+    if (!opening.ok) {
+      const why = opening.error === 'no_route_near' ? NO_ROOM_NEAR : undefined;
+      return fail(call, opening.error, {}, why);
     }
-    const { path } = planned.route;
+    const { path } = opening.route;
     const mover = toMapToken(token);
     let cells: readonly Cell[] = path;
     if ((await combats.current(context.campaignId)) !== null) {
