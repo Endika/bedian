@@ -9,6 +9,7 @@ import { freeSpells, magicRecoveries, sorceryOf } from './classMagic';
 import { featProficiencies, featSpells } from './featChoices';
 import { multiclassEntry } from './multiclass';
 import { featuresOf, type ResolvedCharacter, resolveCharacter } from './resolveCharacter';
+import { spellBoosts } from './spellBoosts';
 import { alwaysPreparedSpellIds } from './subclassSpells';
 import { weaponTraining } from './weaponAttacks';
 
@@ -202,6 +203,7 @@ export function srdSheetFacts(
     ],
     freeSpells: freeSpells(resolved),
     alteredSpellIds: alteredSpellIds(resolved),
+    spellBoosts: spellBoosts(resolved, stats),
     recoveries: magicRecoveries(resolved),
     sorcery: sorceryOf(resolved),
     stealthDisadvantage: resolved.bodyArmor?.stealthDisadvantage === true,

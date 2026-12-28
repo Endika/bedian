@@ -2,9 +2,10 @@ import type { Character } from '../../domain/character/Character';
 import type { AbilityStats } from '../../domain/character/DerivedStats';
 import type { DirectSpell } from '../../domain/character/DirectSpell';
 import { deriveStats } from '../../domain/character/deriveStats';
-import type { SheetSpellSource } from '../../domain/mechanics/SheetLayout';
+import { mostOf, plusDamage } from '../../domain/dice/plainDamage';
+import type { SheetSpellSource, SpellBoost } from '../../domain/mechanics/SheetLayout';
 import type { RuleProfile, Spell, SpellEffect } from '../../domain/rules/RuleProfile';
-import { spellPower } from '../../domain/rules/spellPower';
+import { type SpellPower, spellPower } from '../../domain/rules/spellPower';
 import { type CastRefusal, castSpell, factsOf, readySpells } from './castSpell';
 
 /** `not_direct`: the server does not roll it, or not as this character casts it. */
@@ -21,15 +22,47 @@ const castingOf = (sources: readonly SheetSpellSource[], spellId: string) =>
     .flatMap((source) => source.casting ?? [])
     .sort((a, b) => b.attackBonus - a.attackBonus)[0];
 
+const boosted = (effect: SpellEffect, { rangeFeet = 0, halfOnMiss }: SpellBoost): SpellEffect => {
+  const further = { ...effect, rangeFeet: effect.rangeFeet + rangeFeet };
+  return further.kind === 'save' && halfOnMiss ? { ...further, halfOnSuccess: true } : further;
+};
+
+const HEALS_MORE = 2;
+
+/** What the features add once it is known what the spell rolls, and with which slot. */
+function boostedPower(power: SpellPower, { kind }: SpellEffect, boost: SpellBoost, level: number) {
+  const { each = 0, once = 0 } = boost;
+  const more = HEALS_MORE + level;
+  if (kind === 'heal') {
+    const dice = boost.healsWhole ? mostOf(power.dice) : power.dice;
+    return {
+      ...power,
+      dice: boost.healsMore ? plusDamage(dice, more) : dice,
+      ...(boost.healsCaster && { healsCaster: more }),
+    };
+  }
+  // A save is for one roll that all take; rays and darts have their own.
+  const rolledOnce = kind === 'save';
+  return {
+    ...power,
+    dice: plusDamage(power.dice, each + (rolledOnce ? once : 0)),
+    ...(!rolledOnce && once > 0 && { once }),
+    ...(kind === 'attack' && boost.halfOnMiss && { halfOnMiss: true }),
+    ...(boost.sculpts && { spares: 1 + level }),
+  };
+}
+
 /** The spells it has ready that the server rolls whole, as this character casts them. */
 export function directSpells(character: Character, profile: RuleProfile): Direct[] {
-  const { alteredSpellIds, spellSources } = factsOf(character, profile);
-  return readySpells(character, profile).filter(
-    (spell): spell is Direct =>
-      spell.effect !== undefined &&
-      !alteredSpellIds.includes(spell.id) &&
-      castingOf(spellSources, spell.id) !== undefined,
-  );
+  const { alteredSpellIds, spellBoosts, spellSources } = factsOf(character, profile);
+  return readySpells(character, profile).flatMap((spell) => {
+    const { id, effect } = spell;
+    return effect === undefined ||
+      alteredSpellIds.includes(id) ||
+      castingOf(spellSources, id) === undefined
+      ? []
+      : [{ ...spell, effect: boosted(effect, spellBoosts[id] ?? {}) }];
+  });
 }
 
 export function directSpell(
@@ -50,10 +83,11 @@ export function directSpell(
   if (stats.spellcastingBlocked) return refused('armor_blocks');
   const cast = spell.level === 0 ? null : castSpell(character, profile, { spellId, level });
   if (cast?.ok === false) return refused(cast.code);
-  const { abilityId, attackBonus, saveDc } = castingOf(
-    factsOf(character, profile).spellSources,
-    spellId,
-  ) as NonNullable<SheetSpellSource['casting']>;
+  const { spellBoosts, spellSources } = factsOf(character, profile);
+  const { abilityId, attackBonus, saveDc } = castingOf(spellSources, spellId) as NonNullable<
+    SheetSpellSource['casting']
+  >;
+  const slotLevel = cast?.line.amount ?? 0;
   const { modifier } = stats.abilities.find(({ id }) => id === abilityId) as AbilityStats;
   return {
     ok: true,
@@ -62,10 +96,12 @@ export function directSpell(
       name,
       economy: castingTime === 'Acción adicional' ? 'bonus' : 'action',
       effect,
-      ...spellPower(spell, effect, {
-        characterLevel: stats.totalLevel,
-        slotLevel: cast?.line.amount ?? 0,
-      }),
+      ...boostedPower(
+        spellPower(spell, effect, { characterLevel: stats.totalLevel, slotLevel }),
+        effect,
+        spellBoosts[spellId] ?? {},
+        slotLevel,
+      ),
       attackBonus,
       saveDc,
       modifier,

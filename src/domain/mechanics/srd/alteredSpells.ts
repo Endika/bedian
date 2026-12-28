@@ -1,43 +1,19 @@
-import type { Spell, SpellEffect } from '../../rules/RuleProfile';
-import { featuresOf, type ResolvedCharacter } from './resolveCharacter';
+import { ownFeatureIds, type ResolvedCharacter } from './resolveCharacter';
 
-type Alters = (spell: Spell, effect: SpellEffect) => boolean;
-
-const harmfulCantripOf =
-  (classId: string): Alters =>
-  ({ level, classes }) =>
-    level === 0 && classes.includes(classId);
-
-const evocation: Alters = ({ school }) => school === 'evocation';
-
-/** By the feature or the option that changes what a spell rolls or whom it spares. */
-const ALTERS: Readonly<Record<string, Alters>> = {
-  'life-disciple-of-life': (_, { kind }) => kind === 'heal',
-  'cleric-potent-spellcasting': harmfulCantripOf('cleric'),
-  'druid-potent-spellcasting': harmfulCantripOf('druid'),
-  'agonizing-blast': harmfulCantripOf('warlock'),
-  'eldritch-spear': harmfulCantripOf('warlock'),
-  // Its difficulty, its advantage and the metamagic are not the server's yet.
-  'sorcerer-innate-sorcery': () => true,
-  'evoker-potent-cantrip': harmfulCantripOf('wizard'),
-  'evoker-sculpt-spells': evocation,
-  'evoker-empowered-evocation': evocation,
-};
+const ON_A_CANTRIP = ['agonizing-blast', 'eldritch-spear'];
 
 /** Spells the server knows how to roll, but not as this character casts them. */
-export function alteredSpellIds({ classes, featureOptions, profile }: ResolvedCharacter): string[] {
-  const own = [
-    ...classes.flatMap((one) =>
-      featuresOf(one)
-        .filter(({ level }) => level <= one.levels.level)
-        .map(({ id }) => id),
-    ),
-    ...featureOptions.map(({ option }) => option.id),
-  ].flatMap((id) => ALTERS[id] ?? []);
-  return profile.spells
-    .filter((spell) => {
-      const { effect } = spell;
-      return effect !== undefined && own.some((alters) => alters(spell, effect));
-    })
+export function alteredSpellIds(resolved: ResolvedCharacter): string[] {
+  const own = ownFeatureIds(resolved);
+  // Its difficulty, its advantage and the metamagic are not the server's yet.
+  const innate = own.includes('sorcerer-innate-sorcery');
+  const cantripIds = resolved.character.spells.byClass.warlock?.cantripIds;
+  const unsure =
+    ON_A_CANTRIP.some((id) => own.includes(id)) && !cantripIds?.includes('eldritch-blast');
+  return resolved.profile.spells
+    .filter(
+      ({ effect, level, classes }) =>
+        effect !== undefined && (innate || (unsure && level === 0 && classes.includes('warlock'))),
+    )
     .map(({ id }) => id);
 }

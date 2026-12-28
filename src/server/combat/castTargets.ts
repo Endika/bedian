@@ -73,11 +73,15 @@ const isOn = ({ width, height }: GridMap, { x, y }: Cell): boolean => x < width 
 
 type Caught = { ok: true; cells: number[]; targets: BoardToken[] };
 
+export type Falls = { area: SpellArea; rangeFeet: number; spares: number };
+
+const isFriendSeen = (token: BoardToken): boolean =>
+  token.side !== 'foe' && isShownToPlayers(token);
+
 /** Where the area falls and whom it catches, friends too; a wall shelters who is behind it. */
 export function caughtIn(
   { state, member }: ActContext,
-  area: SpellArea,
-  rangeFeet: number,
+  { area, rangeFeet, spares }: Falls,
   aim: { point: Cell } | { target: BoardToken },
 ): Caught | Refused {
   const { map, tokens } = state.board;
@@ -104,18 +108,21 @@ export function caughtIn(
   if ('target' in aim && !caught.includes(aim.target)) {
     return refused(inside.includes(aim.target) ? 'no_line_of_sight' : 'out_of_range');
   }
-  const targets = caught.filter((token) => token.copyOf === null && canFight(token));
+  const spared = caught.filter(isFriendSeen).slice(0, spares);
+  const targets = caught.filter(
+    (token) => token.copyOf === null && canFight(token) && !spared.includes(token),
+  );
   return targets.length === 0 ? refused('nobody_there') : { ok: true, cells, targets };
 }
 
 /** The fewest friends, and then the most foes, of those the group sees; never where there is no foe. */
-export function bestCaught(ctx: ActContext, area: SpellArea, rangeFeet: number): Caught | Refused {
+export function bestCaught(ctx: ActContext, falls: Falls): Caught | Refused {
   const { map } = ctx.state.board;
   let best: { caught: Caught; friends: number; foes: number } | null = null;
   const cells = Array.from({ length: map.width * map.height }, (_, cell) => cell);
   for (const cell of cells) {
     const point = { x: cell % map.width, y: Math.floor(cell / map.width) };
-    const caught = caughtIn(ctx, area, rangeFeet, { point });
+    const caught = caughtIn(ctx, falls, { point });
     if (!caught.ok) continue;
     const seen = caught.targets.filter(isShownToPlayers);
     const foes = seen.filter(({ side }) => side === 'foe').length;
