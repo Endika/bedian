@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.338.0](https://github.com/Endika/bedian/compare/v0.337.1...v0.338.0) (2026-12-28)
+
+
+### Features
+
+* know what each direct spell rolls ([1c68dce](https://github.com/Endika/bedian/commit/1c68dce6c66347b22207cfd23849347ed1cf4ca6))
+
 ## [0.337.1](https://github.com/Endika/bedian/compare/v0.337.0...v0.337.1) (2026-12-28)
 
 
