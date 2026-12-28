@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.348.0](https://github.com/Endika/bedian/compare/v0.347.1...v0.348.0) (2026-12-28)
+
+
+### Features
+
+* keep up the direct spells that last ([83529f8](https://github.com/Endika/bedian/commit/83529f88ff0a551ec353b26d8f933ccbdfdc1858))
+
 ## [0.347.1](https://github.com/Endika/bedian/compare/v0.347.0...v0.347.1) (2026-12-28)
 
 
