@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.347.0](https://github.com/Endika/bedian/compare/v0.346.0...v0.347.0) (2026-12-28)
+
+
+### Features
+
+* apply the features that change a spell ([ff25da8](https://github.com/Endika/bedian/commit/ff25da89a1d88f06a5af232b49623097c209381e))
+
 ## [0.346.0](https://github.com/Endika/bedian/compare/v0.345.0...v0.346.0) (2026-12-28)
 
 
