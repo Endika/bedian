@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.341.0](https://github.com/Endika/bedian/compare/v0.340.0...v0.341.0) (2026-12-28)
+
+
+### Features
+
+* keep what a spell does each turn in the step that casts it ([ec76773](https://github.com/Endika/bedian/commit/ec76773c4367548ed70fe471135983ce7fcbf486))
+* let the server cast a direct spell whole in a combat ([dcf9707](https://github.com/Endika/bedian/commit/dcf97071687677e8c300da293fcc8ce4bc0078c0))
+* let the server choose where an area falls ([119d41e](https://github.com/Endika/bedian/commit/119d41e781be405b8d90897e2799d34881cf0b7f))
+
+
+### Bug Fixes
+
+* give a status to what a cast is refused for ([c790b24](https://github.com/Endika/bedian/commit/c790b243263e052de5f8c65588778b1920895f60))
+
 ## [0.340.0](https://github.com/Endika/bedian/compare/v0.339.1...v0.340.0) (2026-12-28)
 
 
