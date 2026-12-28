@@ -1454,6 +1454,15 @@ describe('a spell that the server casts whole', () => {
     expect(awards).toStrictEqual([]);
   });
 
+  test('sends a cell that is half said, for the act to refuse it', async () => {
+    const { cast, combat } = casting(true);
+    await cast({ spellId: 'fireball', x: 3 });
+    await cast({ spellId: 'fireball', y: 2 });
+    await cast({ spellId: 'fireball' });
+    const points = combat.calls.map(({ args }) => (args.at(-1) as { point?: object }).point);
+    expect(points).toEqual([{ x: 3 }, { y: 2 }, undefined]);
+  });
+
   test('is told as already done when it was, though its slot is spent', async () => {
     const { cast, combat } = casting(true);
     combat.answers.act = { ok: true, round: 1, position: 2, replayed: true };

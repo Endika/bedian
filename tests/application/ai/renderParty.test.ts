@@ -220,6 +220,21 @@ describe('the sheets of the party', () => {
     expect(sheet).toContain('burning-hands (1, whole, an area from itself)');
   });
 
+  test('calls no spell whole that a feature of its caster changes', () => {
+    const warlock = makeCharacter({
+      classes: [classLevels('warlock', 5)],
+      classFeatureChoices: {
+        'warlock-eldritch-invocations': { invocations: ['agonizing-blast'] },
+      },
+      spells: {
+        byClass: { warlock: { cantripIds: ['poison-spray'], preparedIds: [], spellbookIds: [] } },
+        bonusCantripIds: {},
+      },
+    });
+    const sheet = renderParty([{ character: warlock, tokenId: null }], full, 'm');
+    expect(sheet).toContain('poison-spray (attack, 2d12)');
+  });
+
   test('says that a character carries nothing', () => {
     const bare = makeCharacter({ equipment: [], coins: { gp: 0 } });
     expect(renderParty([{ character: bare, tokenId: null }], full, 'm')).toMatch(

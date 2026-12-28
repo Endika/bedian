@@ -79,6 +79,7 @@ describe('the turns of a combat', () => {
         'error maybe_a_spell {} (if this is a spell that its sheet lists',
       );
       expect((await played([bolt('b1'), bolt('b2')])).acts).toBe(1);
+      expect((await played([attack('a1'), bolt('b1')])).acts).toBe(1);
     });
 
     test('do not doubt a creature with no sheet, an attack of the list nor what follows a casting', async () => {
