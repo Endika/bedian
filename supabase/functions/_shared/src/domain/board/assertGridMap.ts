@@ -1,5 +1,6 @@
 // Generated from src/domain/board/assertGridMap.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { isPlainDamage } from '../dice/plainDamage.ts';
+import { MAX_AREA_FEET } from './areaCells.ts';
 import { isCleanText } from './cleanText.ts';
 import { horizontalCount, verticalCount } from './edges.ts';
 import { footprintCells } from './footprint.ts';
@@ -70,7 +71,7 @@ function assertClue({ kind, clue }: Zone, id: string): void {
 }
 
 function assertTrap({ kind, trap }: Zone, id: string): void {
-  const { abilityId, dc, damage, damageTypeId, conditionId } = trap as Trap;
+  const { abilityId, dc, damage, damageTypeId, conditionId, burstFeet } = trap as Trap;
   ensure(TRAP_ZONE_KINDS.includes(kind), 'zone-trap-invalid', id);
   ensure(TRAP_ABILITIES.includes(abilityId), 'zone-trap-invalid', id);
   ensure(inRange(dc, MIN_DC, MAX_DC), 'zone-trap-invalid', id);
@@ -82,6 +83,7 @@ function assertTrap({ kind, trap }: Zone, id: string): void {
     id,
   );
   ensure(conditionId === null || isId(conditionId), 'zone-trap-invalid', id);
+  ensure(burstFeet === undefined || inRange(burstFeet, 1, MAX_AREA_FEET), 'zone-trap-invalid', id);
 }
 
 function assertZone(zone: Zone, cellCount: number): void {

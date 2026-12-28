@@ -295,6 +295,14 @@ describe('the zones', () => {
       rejects(trapped({ dc: 12.5 }), 'zone-trap-invalid', 'z1');
     });
 
+    test('accept a burst of 1 to 60 feet and refuse the rest or a fraction', () => {
+      accepts(trapped({ burstFeet: 1 }));
+      accepts(trapped({ burstFeet: 60 }));
+      for (const burstFeet of [0, 61, 7.5]) {
+        rejects(trapped({ burstFeet }), 'zone-trap-invalid', 'z1');
+      }
+    });
+
     test('refuse an ability that is not one of the six', () => {
       rejects(trapped({ abilityId: 'luck' as Trap['abilityId'] }), 'zone-trap-invalid', 'z1');
     });

@@ -25,6 +25,7 @@ import {
   type Terrain,
   TOKEN_SIDES,
   TRAP_ABILITIES,
+  type Trap,
   type Zone,
 } from '../../domain/board/GridMap.ts';
 import { GridMapError } from '../../domain/board/GridMapError.ts';
@@ -184,7 +185,7 @@ const parseZoneBase = shape({
 
 const parseClue = shape({ text: string, sense: literal(...CLUE_SENSES), feet: integer });
 
-const parseTrap = shape({
+const parseTrapBase = shape({
   abilityId: literal(...TRAP_ABILITIES),
   dc: integer,
   damage: nullable(string),
@@ -193,6 +194,8 @@ const parseTrap = shape({
   conditionId: nullable(string),
   rearms: boolean,
 });
+
+const parseTrap: Parser<Trap> = withOptional(parseTrapBase, { burstFeet: integer });
 
 /** Zones without them do not write them, and an older reader keeps them as they are. */
 const parseZone: Parser<Zone> = withOptional(parseZoneBase, {

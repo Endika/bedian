@@ -1,4 +1,6 @@
+import { areaCells, cellCode } from '../../domain/board/areaCells';
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { footprintCells } from '../../domain/board/footprint';
 import { canFight, statusOf } from '../../domain/board/vitalStatus';
 import { isPlainDamage } from '../../domain/dice/plainDamage';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
@@ -8,12 +10,13 @@ import type { EventActor } from '../gamelog/ports';
 import { isSlug } from './actBody';
 import type { Plan } from './actContext';
 import { canHeal } from './castTargets';
-import { checkLines, effectLines, fallLines, groupSees } from './combatLog';
+import { areaLines, checkLines, effectLines, fallLines, groupSees } from './combatLog';
 import type { CombatRollFailure, RollDice } from './combatRoller';
 import { hurt } from './damage';
 import { healed } from './healing';
 import { castLines, mend, slotSpent } from './mending';
 import type { CastError, Casters, Fighter, Fighters } from './ports';
+import { clearLine } from './reach';
 import { resolveSaves, type SaveResult } from './saveResolution';
 import { isDying, isUp } from './standing';
 
@@ -43,7 +46,11 @@ export type SaveEffect = {
   damageTypeId: string | null;
   halfOnSuccess: boolean;
   conditionId: string | null;
+  /** A sphere from that cell: it catches everybody that no wall shelters, and the token wherever it is. */
+  burst?: Burst;
 };
+
+export type Burst = { x: number; y: number; feet: number };
 
 export type EffectError =
   | 'token_not_found'
@@ -77,6 +84,8 @@ export type EffectContext = {
   /** In the order they are kept; null for a profile with none. */
   conditions: readonly string[] | null;
   roll: RollDice;
+  /** By `cellCode` number. */
+  seenNow(): ReadonlySet<number>;
   nextId(): Promise<string>;
 };
 
@@ -202,20 +211,43 @@ async function check(
   });
 }
 
+function reachedBy({ map, tokens }: LoadedBoard, cells: readonly number[], burst: Burst) {
+  const inside = new Set(cells);
+  return tokens.filter(
+    (token) =>
+      footprintCells(token).some((cell) => inside.has(cellCode(cell))) &&
+      clearLine(map, { ...burst, size: 1 }, token),
+  );
+}
+
 async function save(
   ctx: EffectContext,
   token: BoardToken,
   request: SaveEffect,
 ): Promise<EffectPlanReply> {
-  const { label, abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId } = request;
-  if (token.copyOf !== null || !canFight(token)) return refuse('invalid_target');
+  const { label, abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId, burst } = request;
+  const cells = burst ? areaCells({ shape: 'sphere', ...burst }, ctx.board.map) : [];
+  const caught = burst ? reachedBy(ctx.board, cells, burst) : [];
+  const targets = [token, ...caught.filter(({ id }) => id !== token.id)].filter(
+    (one) => one.copyOf === null && canFight(one),
+  );
+  if (targets.length === 0) return refuse('invalid_target');
   if (damage !== null && (!isPlainDamage(damage) || !isSlug(damageTypeId))) {
     return refuse('invalid_save');
   }
   if (conditionId !== null && !ctx.conditions?.includes(conditionId)) {
     return refuse('unknown_condition');
   }
-  const fighters = await ctx.fighters.of(ctx.board, [token]);
+  const fighters = await ctx.fighters.of(ctx.board, targets);
+  // Written before the saves: its ids must not tell how many targets there are.
+  const drawn = burst
+    ? await areaLines(
+        ctx.actor,
+        { shape: 'sphere', damageTypeId, cells, seen: ctx.seenNow() },
+        null,
+        ctx.nextId,
+      )
+    : [];
   const resolved = await resolveSaves(ctx, fighters, {
     save: {
       name: label,
@@ -226,7 +258,7 @@ async function save(
       conditionId,
     },
     source: null,
-    targets: [token],
+    targets,
   });
   if (!resolved.ok) return refuse(resolved.error);
   if (resolved.events.length === 0) return refuse('no_change');
@@ -234,8 +266,9 @@ async function save(
   return done({
     tokens: resolved.tokens,
     sheets: resolved.sheets,
-    events: resolved.events,
+    events: [...drawn, ...resolved.events],
     result: {
+      ...(burst && { saves: JSON.stringify(resolved.saves) }),
       outcome: saved.outcome,
       total: saved.total,
       natural: saved.natural,

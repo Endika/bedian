@@ -1,4 +1,5 @@
 import { isPlainDamage } from '../dice/plainDamage';
+import { MAX_AREA_FEET } from './areaCells';
 import { isCleanText } from './cleanText';
 import { horizontalCount, verticalCount } from './edges';
 import { footprintCells } from './footprint';
@@ -69,7 +70,7 @@ function assertClue({ kind, clue }: Zone, id: string): void {
 }
 
 function assertTrap({ kind, trap }: Zone, id: string): void {
-  const { abilityId, dc, damage, damageTypeId, conditionId } = trap as Trap;
+  const { abilityId, dc, damage, damageTypeId, conditionId, burstFeet } = trap as Trap;
   ensure(TRAP_ZONE_KINDS.includes(kind), 'zone-trap-invalid', id);
   ensure(TRAP_ABILITIES.includes(abilityId), 'zone-trap-invalid', id);
   ensure(inRange(dc, MIN_DC, MAX_DC), 'zone-trap-invalid', id);
@@ -81,6 +82,7 @@ function assertTrap({ kind, trap }: Zone, id: string): void {
     id,
   );
   ensure(conditionId === null || isId(conditionId), 'zone-trap-invalid', id);
+  ensure(burstFeet === undefined || inRange(burstFeet, 1, MAX_AREA_FEET), 'zone-trap-invalid', id);
 }
 
 function assertZone(zone: Zone, cellCount: number): void {

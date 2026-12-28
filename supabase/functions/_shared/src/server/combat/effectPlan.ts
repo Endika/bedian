@@ -1,5 +1,7 @@
 // Generated from src/server/combat/effectPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { areaCells, cellCode } from '../../domain/board/areaCells.ts';
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { footprintCells } from '../../domain/board/footprint.ts';
 import { canFight, statusOf } from '../../domain/board/vitalStatus.ts';
 import { isPlainDamage } from '../../domain/dice/plainDamage.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
@@ -9,12 +11,13 @@ import type { EventActor } from '../gamelog/ports.ts';
 import { isSlug } from './actBody.ts';
 import type { Plan } from './actContext.ts';
 import { canHeal } from './castTargets.ts';
-import { checkLines, effectLines, fallLines, groupSees } from './combatLog.ts';
+import { areaLines, checkLines, effectLines, fallLines, groupSees } from './combatLog.ts';
 import type { CombatRollFailure, RollDice } from './combatRoller.ts';
 import { hurt } from './damage.ts';
 import { healed } from './healing.ts';
 import { castLines, mend, slotSpent } from './mending.ts';
 import type { CastError, Casters, Fighter, Fighters } from './ports.ts';
+import { clearLine } from './reach.ts';
 import { resolveSaves, type SaveResult } from './saveResolution.ts';
 import { isDying, isUp } from './standing.ts';
 
@@ -44,7 +47,11 @@ export type SaveEffect = {
   damageTypeId: string | null;
   halfOnSuccess: boolean;
   conditionId: string | null;
+  /** A sphere from that cell: it catches everybody that no wall shelters, and the token wherever it is. */
+  burst?: Burst;
 };
+
+export type Burst = { x: number; y: number; feet: number };
 
 export type EffectError =
   | 'token_not_found'
@@ -78,6 +85,8 @@ export type EffectContext = {
   /** In the order they are kept; null for a profile with none. */
   conditions: readonly string[] | null;
   roll: RollDice;
+  /** By `cellCode` number. */
+  seenNow(): ReadonlySet<number>;
   nextId(): Promise<string>;
 };
 
@@ -203,20 +212,43 @@ async function check(
   });
 }
 
+function reachedBy({ map, tokens }: LoadedBoard, cells: readonly number[], burst: Burst) {
+  const inside = new Set(cells);
+  return tokens.filter(
+    (token) =>
+      footprintCells(token).some((cell) => inside.has(cellCode(cell))) &&
+      clearLine(map, { ...burst, size: 1 }, token),
+  );
+}
+
 async function save(
   ctx: EffectContext,
   token: BoardToken,
   request: SaveEffect,
 ): Promise<EffectPlanReply> {
-  const { label, abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId } = request;
-  if (token.copyOf !== null || !canFight(token)) return refuse('invalid_target');
+  const { label, abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId, burst } = request;
+  const cells = burst ? areaCells({ shape: 'sphere', ...burst }, ctx.board.map) : [];
+  const caught = burst ? reachedBy(ctx.board, cells, burst) : [];
+  const targets = [token, ...caught.filter(({ id }) => id !== token.id)].filter(
+    (one) => one.copyOf === null && canFight(one),
+  );
+  if (targets.length === 0) return refuse('invalid_target');
   if (damage !== null && (!isPlainDamage(damage) || !isSlug(damageTypeId))) {
     return refuse('invalid_save');
   }
   if (conditionId !== null && !ctx.conditions?.includes(conditionId)) {
     return refuse('unknown_condition');
   }
-  const fighters = await ctx.fighters.of(ctx.board, [token]);
+  const fighters = await ctx.fighters.of(ctx.board, targets);
+  // Written before the saves: its ids must not tell how many targets there are.
+  const drawn = burst
+    ? await areaLines(
+        ctx.actor,
+        { shape: 'sphere', damageTypeId, cells, seen: ctx.seenNow() },
+        null,
+        ctx.nextId,
+      )
+    : [];
   const resolved = await resolveSaves(ctx, fighters, {
     save: {
       name: label,
@@ -227,7 +259,7 @@ async function save(
       conditionId,
     },
     source: null,
-    targets: [token],
+    targets,
   });
   if (!resolved.ok) return refuse(resolved.error);
   if (resolved.events.length === 0) return refuse('no_change');
@@ -235,8 +267,9 @@ async function save(
   return done({
     tokens: resolved.tokens,
     sheets: resolved.sheets,
-    events: resolved.events,
+    events: [...drawn, ...resolved.events],
     result: {
+      ...(burst && { saves: JSON.stringify(resolved.saves) }),
       outcome: saved.outcome,
       total: saved.total,
       natural: saved.natural,
