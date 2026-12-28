@@ -100,6 +100,18 @@ const valid = {
       targets: { count: 2 },
       also: { dice: { count: 4, die: 6 }, damageTypeId: 'cold' },
       leapFeet: 30,
+      conditionId: 'restrained',
+      lasts: 'end',
+    },
+    spirits: {
+      kind: 'aura',
+      rangeFeet: 0,
+      dice: { count: 3, die: 8 },
+      aroundFeet: 15,
+      abilityId: 'wis',
+      damageTypeId: 'radiant',
+      halfOnSuccess: true,
+      lasts: 'end',
     },
   },
   progressionColumns: { sorcerer: [{ id: 'metamagic', unit: 'count', values: [0, 2] }] },
@@ -187,6 +199,8 @@ describe('parseClassFixes', () => {
       'spellEffects: burst.targets?',
       'spellEffects: burst.also?',
       'spellEffects: burst.leapFeet?',
+      'spellEffects: burst.conditionId?',
+      'spellEffects: burst.lasts?',
       'ruleSections: 1.sidebar?',
     ]);
   });

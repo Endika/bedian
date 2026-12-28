@@ -72,17 +72,23 @@ const fromIt = (
 
 const isOn = ({ width, height }: GridMap, { x, y }: Cell): boolean => x < width && y < height;
 
-type Caught = { ok: true; cells: number[]; targets: BoardToken[] };
+type Caught = { ok: true; at: Cell; cells: number[]; targets: BoardToken[] };
 
-export type Falls = { area: SpellArea; rangeFeet: number; spares: number };
+export type Falls = {
+  area: SpellArea;
+  rangeFeet: number;
+  spares: number;
+  /** It stays there, so it may be sent where there is nobody yet. */
+  stays: boolean;
+};
 
-const isFriendSeen = (token: BoardToken): boolean =>
+export const isFriendSeen = (token: BoardToken): boolean =>
   token.side !== 'foe' && isShownToPlayers(token);
 
 /** Where the area falls and whom it catches, friends too; a wall shelters who is behind it. */
 export function caughtIn(
   { state, member }: ActContext,
-  { area, rangeFeet, spares }: Falls,
+  { area, rangeFeet, spares, stays }: Falls,
   aim: { point: Cell } | { target: BoardToken },
 ): Caught | Refused {
   const { map, tokens } = state.board;
@@ -113,7 +119,9 @@ export function caughtIn(
   const targets = caught.filter(
     (token) => token.copyOf === null && canFight(token) && !spared.includes(token),
   );
-  return targets.length === 0 ? refused('nobody_there') : { ok: true, cells, targets };
+  return targets.length === 0 && !stays
+    ? refused('nobody_there')
+    : { ok: true, at: point, cells, targets };
 }
 
 /** The fewest friends, and then the most foes, of those the group sees; never where there is no foe. */

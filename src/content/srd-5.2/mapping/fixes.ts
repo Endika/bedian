@@ -282,8 +282,18 @@ const spellEffect = tagged<unknown>('kind', {
       area: shape({ shape: literal('sphere', 'cone', 'line', 'cube'), feet: finite }),
       also: shape({ dice: spellDice, damageTypeId: string }),
       leapFeet: finite,
+      conditionId: string,
+      lasts: literal('start', 'end'),
     },
   ),
+  aura: shape({
+    ...spellBase,
+    aroundFeet: finite,
+    abilityId: string,
+    damageTypeId: string,
+    halfOnSuccess: boolean,
+    lasts: literal('start', 'end'),
+  }),
 });
 
 /** Returns the file untouched, so what the importer writes keeps its order. */

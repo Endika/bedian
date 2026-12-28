@@ -28,13 +28,17 @@ describe('what the server rolls for a spell is what its text says', () => {
       expect(rangeOf(effect), spell.id).toBe(spell.range);
       const area = effect.kind === 'save' ? effect.area : undefined;
       const said =
-        /(esfera|cilindro|propaga|cono|(?<!forma de )cubo|línea)[^.;]*? de ([\d,]+ m)/.exec(
+        /(esfera|cilindro|cuadrado|emanación|propaga|cono|(?<!forma de )cubo|línea)[^.;]*? de ([\d,]+ m)/.exec(
           spell.description,
         );
-      const shapes = { cono: 'cone', cubo: 'cube', línea: 'line' };
+      const shapes = { cono: 'cone', cubo: 'cube', cuadrado: 'cube', línea: 'line' };
       const shape = shapes[said?.[1] as keyof typeof shapes] ?? 'sphere';
       // The six that a healing wave reaches are chosen, not caught.
       if (effect.kind === 'heal') return;
+      if (effect.kind === 'aura') {
+        expect(['emanación', metres(effect.aroundFeet)], spell.id).toEqual(said?.slice(1));
+        return;
+      }
       expect(area && [area.shape, metres(area.feet)], spell.id).toEqual(
         said ? [shape, said[2]] : undefined,
       );
@@ -56,7 +60,7 @@ describe('what the server rolls for a spell is what its text says', () => {
           : `${harm(effect.dice, effect.damageTypeId)}${also ? ` y ${harm(also.dice, also.damageTypeId)}` : ''}`;
       expect(spell.description, spell.id).toMatch(new RegExp(said, 'i'));
       if (effect.kind !== 'heal') {
-        const kinds = spell.description.match(/\d+d\d+ (\+ \d+ )?(de )?daño/g);
+        const kinds = spell.description.match(/(?<!\bo )\d+d\d+ (\+ \d+ )?(de )?daño/g);
         expect(kinds, spell.id).toHaveLength(also ? 2 : 1);
       }
     }),
@@ -75,10 +79,14 @@ describe('what the server rolls for a spell is what its text says', () => {
       );
       const save = /tirada de salvación de (\p{L}+)/u.exec(description)?.[1];
       const ability = profile.abilities.find(
-        (one) => effect.kind === 'save' && one.id === effect.abilityId,
+        (one) => 'abilityId' in effect && one.id === effect.abilityId,
       );
       expect(ability?.name, id).toBe(save);
-      expect(/mitad d/.test(description), id).toBe(effect.kind === 'save' && effect.halfOnSuccess);
+      expect(/mitad d/.test(description), id).toBe(
+        'halfOnSuccess' in effect && effect.halfOnSuccess,
+      );
+      expect(/termin[ae]n? su turno|acabe su turno/.test(description), id).toBe('lasts' in effect);
+      expect('conditionId' in effect, id).toBe(id === 'black-tentacles');
     }),
   );
 

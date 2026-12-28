@@ -108,6 +108,7 @@ export function directSpell(
       modifier,
       ...(cast && { line: cast.line }),
       ...(cast?.slot && { slot: cast.slot }),
+      ...(cast?.concentrates && { concentrates: cast.concentrates }),
     },
   };
 }
