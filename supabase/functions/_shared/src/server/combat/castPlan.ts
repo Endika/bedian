@@ -220,6 +220,7 @@ export async function planCast(
   const { economy, effect, line, slot } = spell;
 
   const allowance = policy.allowance(
+    // Stryker disable next-line ObjectLiteral: equivalent, only whether it can act is read
     { speedFeet: token.speedFeet, attacksPerAction: 1 },
     { conditions: token.conditions, exhaustion: token.exhaustion, dodging: row.dodging },
   );
@@ -228,7 +229,7 @@ export async function planCast(
   // The action a surge gives back may not be for magic.
   if (economy === 'action' && row.surged) return refused('nothing_left');
   if (act.targetIds.length > spell.targets) return refused('invalid_request');
-  if (act.point && !(effect.kind === 'save' && effect.area)) return refused('invalid_request');
+  if (act.point && !('area' in effect)) return refused('invalid_request');
 
   const said: CombatEvent[] = line
     ? [{ actor, kind: 'award', visibility: 'all', body: { who: [token.label], ...line } }]

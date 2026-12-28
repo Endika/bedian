@@ -590,3 +590,59 @@ test('the defences of a creature count against a spell', async () => {
   ok(await w.cast('sacred-flame', [GOB1]));
   expect(w.hp(GOB1)).toBe(26);
 });
+
+describe('what a spell writes', () => {
+  /** The kinds of its lines, and what it changes of the sheets. */
+  async function written(
+    spellId: string,
+    at: string[] | { x: number; y: number },
+    naturals: number[],
+    hurt: string[] = [],
+  ) {
+    const w = await casting();
+    for (const id of hurt) w.token(id).hpCurrent = 3;
+    const inputs: Parameters<typeof w.combats.apply>[0][] = [];
+    const { apply } = w.combats;
+    w.combats.apply = async (input) => {
+      inputs.push(input);
+      return apply(input);
+    };
+    w.roll(...naturals);
+    ok(await w.cast(spellId, at));
+    const [{ sheets, events }] = inputs as [(typeof inputs)[number]];
+    return { sheets, kinds: events.map(({ kind }) => kind) };
+  }
+  const slot = (key: string) => ({ characterId: 'ch-aria', slot: { key, was: 1 } });
+
+  test('is, for a cantrip, only what it did', async () => {
+    expect(await written('fire-bolt', [ORC], [15, 9])).toStrictEqual({
+      sheets: [],
+      kinds: ['combat_roll', 'combat_roll'],
+    });
+    expect(await written('sacred-flame', [ORC], [9, 1])).toStrictEqual({
+      sheets: [],
+      kinds: ['combat_roll', 'combat_effect'],
+    });
+  });
+
+  test('is, for darts, what each creature lost', async () => {
+    expect(await written('magic-missile', [BRAN, GOB1], [4, 4])).toStrictEqual({
+      sheets: [{ characterId: 'ch-bran', current: 6, temporary: 0 }, slot('1')],
+      kinds: ['award', 'combat_effect', 'combat_effect'],
+    });
+  });
+
+  test('is, for a cure, only the sheets there are', async () => {
+    expect(await written('mass-healing-word', [BRAN, GOB1], [5], [BRAN, GOB1])).toStrictEqual({
+      sheets: [{ characterId: 'ch-bran', current: 11 }, slot('3')],
+      kinds: ['award', 'combat_effect', 'combat_effect'],
+    });
+  });
+});
+
+test('the game master may aim a spell at a creature the group does not see', async () => {
+  const w = await casting();
+  w.roll(4);
+  ok(await w.cast('magic-missile', [SHADE], {}, GM));
+  expect(w.hp(SHADE)).toBeLessThan(30);
+});
