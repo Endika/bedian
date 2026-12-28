@@ -1534,6 +1534,7 @@ describe('a spell that the server casts whole', () => {
   test.each([
     ['invalid_request', 'aim it with "targetIds"'],
     ['nobody_there', 'aim it at another cell'],
+    ['no_room', 'every cell around there is taken'],
     ['no_slots_left', 'no slot that serves'],
     ['no_metamagic', 'cast it without'],
     ['one_slot_a_turn', 'a turn allows one'],

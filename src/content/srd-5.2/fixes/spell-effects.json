@@ -784,5 +784,17 @@
     "dice": { "count": 2, "die": 10, "more": 1 },
     "damageTypeId": "fire",
     "halfOnSuccess": true
+  },
+  "flaming-sphere": {
+    "kind": "save",
+    "rangeFeet": 60,
+    "abilityId": "dex",
+    "dice": { "count": 2, "die": 6, "more": 1 },
+    "damageTypeId": "fire",
+    "halfOnSuccess": true,
+    "area": { "shape": "cube", "feet": 5 },
+    "nearFeet": 5,
+    "lasts": "end",
+    "again": "bonus"
   }
 }

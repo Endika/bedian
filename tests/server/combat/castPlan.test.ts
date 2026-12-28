@@ -124,6 +124,13 @@ const SPELLS = [
     } as SpellEffect,
     { ...slotted('moonbeam', 2), concentrates: { spellId: 'moonbeam', level: 2 } },
   ),
+  ...[false, true].map((repeats) =>
+    spell(
+      repeats ? 'sphere-again' : 'sphere',
+      { ...burst('cube', 5, 60), nearFeet: 5, lasts: 'end', again: 'bonus' } as SpellEffect,
+      { ...slotted('sphere', 2), concentrates: { spellId: 'sphere', level: 2 }, repeats },
+    ),
+  ),
   spell(
     'spirits',
     {
@@ -1114,6 +1121,76 @@ describe('a spell that lasts', () => {
     const { reply, own } = await lasting('moonbeam', { x: 6, y: 6 });
     expect(reply).toMatchObject({ ok: true, cast: { saves: [], lasts: true } });
     expect(own).toHaveLength(1);
+  });
+
+  describe('and takes up a cell', () => {
+    const restsAt = (own: SheetChange[]) => own[0]?.concentration?.lasting?.reach;
+    const at = (x: number, y: number) => ({
+      area: { shape: 'cube', feet: 5, x, y },
+      beyondFeet: 5,
+    });
+
+    test('rests on it when it is free, and hurts nobody yet', async () => {
+      const { w, reply, own } = await lasting('sphere', { x: 6, y: 6 });
+      expect(reply).toMatchObject({ ok: true, cast: { saves: [], lasts: true, again: 'bonus' } });
+      expect(w.requests()).toStrictEqual([]);
+      expect(restsAt(own)).toStrictEqual(at(6, 6));
+      expect(w.lines().map(({ kind }) => kind)).toStrictEqual(['award', 'combat_area']);
+    });
+
+    test('rests beside whom it is sent to, on the side of its caster', async () => {
+      const { w, reply, own } = await lasting('sphere', [ORC]);
+      expect(reply).toMatchObject({ ok: true, cast: { saves: [] } });
+      const { x, y } = w.token(ORC);
+      const { area } = restsAt(own) as { area: { x: number; y: number } };
+      expect(area).toMatchObject({ x: x - 1 });
+      expect(Math.abs(area.y - y)).toBeLessThanOrEqual(1);
+      const [, drawn] = w.lines();
+      expect(bodyOf(drawn as never).cells).toHaveLength(1);
+    });
+
+    test('goes over whoever it is moved onto', async () => {
+      const { w, reply, own } = await lasting('sphere-again', [ORC]);
+      expect(reply).toMatchObject({ cast: { saves: [{ tokenId: ORC }] } });
+      const { x, y } = w.token(ORC);
+      expect(restsAt(own)).toStrictEqual(at(x, y));
+    });
+
+    test('is not cast where every cell around is taken', async () => {
+      const w = await casting();
+      const { x, y } = w.token(ORC);
+      const crowd = [-1, 0, 1].flatMap((dx) =>
+        [-1, 0, 1].map((dy, index) => ({
+          ...w.token(GOB2),
+          id: `a0000000-0000-4000-8000-0000000009${dx + 1}${index}`,
+          x: x + dx,
+          y: y + dy,
+        })),
+      );
+      w.boards.board.tokens = [...w.boards.board.tokens, ...crowd];
+      expect(await w.cast('sphere', [ORC])).toStrictEqual(refused('no_room'));
+      expect(w.combats.slots).toStrictEqual([]);
+    });
+
+    test('never goes through a wall to rest', async () => {
+      const w = await casting();
+      const { x, y } = w.token(ORC);
+      const crowd = [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -1],
+        [0, 1],
+      ].map(([dx = 0, dy = 0], index) => ({
+        ...w.token(GOB2),
+        id: `a0000000-0000-4000-8000-00000000090${index}`,
+        x: x + dx,
+        y: y + dy,
+      }));
+      w.boards.board.tokens = [...w.boards.board.tokens, ...crowd];
+      for (const dy of [-1, 0, 1]) w.wall({ x, y: y + dy }, { x: x + 1, y: y + dy });
+      expect(await w.cast('sphere', [ORC])).toStrictEqual(refused('no_room'));
+    });
   });
 
   test('around its caster hurts nobody yet, and leaves out the friends it sees', async () => {
