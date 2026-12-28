@@ -190,7 +190,7 @@ describe('the scene of a companion', () => {
     expect(scene).toMatchObject({ tokenId: 't-b', characterId: BRUNILDA, cantrips: [] });
   });
 
-  test('names the cantrips of its sheet and none of its other spells', async () => {
+  test('names the cantrips of its sheet that are not cast whole and none of its other spells', async () => {
     const cleric = clericCharacter({ id: BRUNILDA, personality: PERSONALITY });
     const scene = await setup(
       worldWith({ characters: ok([characterRow(cleric), characterRow(aldara)]) }),
@@ -198,7 +198,11 @@ describe('the scene of a companion', () => {
     const { cantripIds, preparedIds } = cleric.spells.byClass
       .cleric as Character['spells']['byClass'][string];
     expect(preparedIds.length).toBeGreaterThan(0);
-    expect(scene?.cantrips).toStrictEqual(expect.arrayContaining([...cantripIds]));
+    expect(cantripIds).toContain('sacred-flame');
+    expect(scene?.cantrips).toStrictEqual(
+      expect.arrayContaining(cantripIds.filter((id) => id !== 'sacred-flame')),
+    );
+    expect(scene?.cantrips).not.toContain('sacred-flame');
     for (const id of preparedIds) expect(scene?.cantrips).not.toContain(id);
   });
 

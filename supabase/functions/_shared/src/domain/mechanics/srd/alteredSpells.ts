@@ -11,11 +11,6 @@ const harmfulCantripOf =
 
 const evocation: Alters = ({ school }) => school === 'evocation';
 
-const DRAGON_DAMAGE = ['acid', 'cold', 'fire', 'lightning', 'poison'];
-
-const dragonDamage = (_: Spell, { damageTypeId }: { kind: string; damageTypeId?: string }) =>
-  DRAGON_DAMAGE.some((id) => id === damageTypeId);
-
 /** By the feature or the option that changes what a spell rolls or whom it spares. */
 const ALTERS: Readonly<Record<string, Alters>> = {
   'life-disciple-of-life': (_, { kind }) => kind === 'heal',
@@ -23,7 +18,8 @@ const ALTERS: Readonly<Record<string, Alters>> = {
   'druid-potent-spellcasting': harmfulCantripOf('druid'),
   'agonizing-blast': harmfulCantripOf('warlock'),
   'eldritch-spear': harmfulCantripOf('warlock'),
-  'draconic-sorcery-elemental-affinity': dragonDamage,
+  // Its difficulty, its advantage and the metamagic are not the server's yet.
+  'sorcerer-innate-sorcery': () => true,
   'evoker-potent-cantrip': harmfulCantripOf('wizard'),
   'evoker-sculpt-spells': evocation,
   'evoker-empowered-evocation': evocation,

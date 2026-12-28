@@ -5,14 +5,16 @@ import type { BoardReader, LoadedBoard } from '../board/ports';
 import type { SearchReply } from '../board/searchHandler';
 import type { AiCombat } from '../combat/aiCombat';
 import { isFoeInSight } from '../combat/foesInSight';
+import type { Casters } from '../combat/ports';
 import type { ApplyReply } from '../rest/restApply';
 import type { GiveAward } from './award';
-import { createCombatTools } from './combatToolRunner';
+import { castAct, castResult, createCombatTools } from './combatToolRunner';
 import type { EndConcentration } from './endConcentration';
 import type { ToolCall } from './gmPorts';
 import type { GiveHomebrew } from './homebrewGift';
 import type { KeepEffect } from './lastingEffectTool';
 import type { MoveToolDeps } from './moveTool';
+import { oncePerSpell } from './oncePerSpell';
 import type { TravelReply } from './placeTravel';
 import { bringsDice, createRollTools, type RollToolDeps } from './rollTools';
 import { createSpawnTool, type SpawnToolDeps } from './spawnTool';
@@ -39,6 +41,7 @@ export type ToolRunnerDeps = MoveToolDeps &
     rest(userId: string, body: unknown): Promise<ApplyReply>;
     giveHomebrew: GiveHomebrew;
     award: GiveAward;
+    casters: Casters;
     endConcentration: EndConcentration;
     keepEffect: KeepEffect;
     /** Spells whose concentration broke since last asked. */
@@ -155,6 +158,43 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       boardOf(context),
       deps.combats.current(context.campaignId),
     ]);
+    const {
+      characterId,
+      spellId,
+      level,
+      targetIds = [],
+    } = call.args as {
+      characterId: string;
+      spellId: string;
+      level?: number;
+      targetIds?: string[];
+    };
+    const caster = board?.tokens.find(
+      (token) => token.characterId === characterId && token.copyOf === null,
+    );
+    if (caster) {
+      const { campaignId } = context;
+      const key = context.callKey ?? deps.newId();
+      const read = await deps.casters.ready(campaignId, characterId, { spellId, level });
+      // Whatever else it is refused for, the act says: a cast tried again finds its slot spent.
+      if (combat !== null && (read.ok || read.error !== 'not_direct')) {
+        return castResult(
+          call,
+          await deps.combat.act(campaignId, key, caster.id, castAct(call.args)),
+        );
+      }
+      if (combat === null && read.ok && read.spell.effect.kind === 'heal') {
+        const cast = { kind: 'cast', tokenId: caster.id, spellId, targetIds } as const;
+        return castResult(
+          call,
+          await deps.combat.effect(
+            campaignId,
+            key,
+            level === undefined ? cast : { ...cast, level },
+          ),
+        );
+      }
+    }
     const beforeCombat = combat === null && board?.tokens.some(isFoeInSight) === true;
     return deps.award(context, call, await keyOf(context), beforeCombat);
   }
@@ -185,12 +225,12 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return bringsDice(call) ? rollEffect(context, call) : fight(context, call);
   };
 
-  return async (context, call) => {
+  return oncePerSpell(async (context, call) => {
     const result = await run(context, call);
     if (!result.ok) return result;
     const lost = deps.lostSpells(context.campaignId);
     return lost.length === 0
       ? result
       : { ...result, data: { ...result.data, concentrationLost: lost.join(', ') } };
-  };
+  });
 }

@@ -77,6 +77,14 @@ function saveAct(args: Args): unknown {
   };
 }
 
+export const castAct = (args: Args): unknown => ({
+  kind: 'cast',
+  spellId: args.spellId,
+  ...(args.level === undefined ? {} : { slotLevel: args.level }),
+  ...given(args, 'targetIds'),
+  ...('x' in args || 'y' in args ? { point: { x: args.x, y: args.y } } : {}),
+});
+
 const actionAct = (args: Args): unknown => ({
   kind: 'action',
   action: args.action,
@@ -92,6 +100,13 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
     'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again',
   no_line_of_sight:
     'a wall or a closed door is between them: send together move_token next to the target and the attack again, or strike at somebody it sees',
+  nobody_there:
+    'nobody who can be hurt is where the area falls: aim it at another cell or creature',
+  at_full_health: 'whom it heals lacks no hit points: narrate that there is no need',
+  spell_not_ready:
+    'that is not among the spells its sheet lists as ready: narrate that the character cannot cast it',
+  no_slots_left: 'no slot that serves is left until a rest: narrate that',
+  armor_blocks: 'the character cannot cast in armor it is not trained with: narrate that',
   unknown_condition:
     'send the id of the condition, in English and lowercase, such as "prone". Who drops to 0 hit points is unconscious already: put nothing on it',
 };
@@ -99,9 +114,23 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
 const CRITICAL_NOTE =
   'a critical hit: if its player asked for something more on this hit, such as a Divine Smite, cast it now, with twice its dice';
 
+const CAST_NOTE =
+  'the slot, the action and the hit points are written already: narrate it, and send no other call for them';
+const HOW_TO_AIM =
+  'aim it with "targetIds" at no more creatures than the spell reaches, or an area at one creature or at the cell of "x" and "y", never both';
+
 /** Harm that felled nobody says so, for a model tells a great blow as a fall. */
 const standing = (harm: { damage?: unknown; fell?: unknown } | undefined) =>
   typeof harm?.damage === 'number' && harm.fell === undefined ? { targetFell: false } : {};
+
+/** What a whole spell came to, in a combat or out of it. */
+export function castResult(call: ToolCall, reply: ActReply | EffectReply): ToolResult {
+  const result =
+    !reply.ok || 'round' in reply ? actResult(call, reply as ActReply) : effectResult(call, reply);
+  return !result.ok && result.code === 'invalid_request'
+    ? { ...result, detail: HOW_TO_AIM }
+    : result;
+}
 
 function actResult(call: ToolCall, reply: ActReply): ToolResult {
   if (!reply.ok) {
@@ -117,7 +146,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
       ...standing(attack),
       saves: JSON.stringify(saves?.map((save) => ({ ...save, ...standing(save) }))),
       cast: JSON.stringify(cast),
-      note: turn.replayed ? REPLAYED_NOTE : critical ? CRITICAL_NOTE : undefined,
+      note: turn.replayed ? REPLAYED_NOTE : critical ? CRITICAL_NOTE : cast && CAST_NOTE,
     }),
   );
 }
@@ -130,7 +159,7 @@ function effectResult(call: ToolCall, reply: EffectReply): ToolResult {
       ...reply.result,
       ...standing(reply.result),
       replayed: reply.replayed,
-      note: reply.replayed ? REPLAYED_NOTE : undefined,
+      note: reply.replayed ? REPLAYED_NOTE : reply.result.cast ? CAST_NOTE : undefined,
     }),
   );
 }

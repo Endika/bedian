@@ -83,7 +83,12 @@ const BURNS = {
   spares: [],
 };
 
-function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
+function fakeAdmin(
+  profileId: string,
+  hiddenFoe = false,
+  inCombat = false,
+  characterId: string | null = null,
+) {
   const tables: string[] = [];
   const rolls: Record<string, unknown>[] = [];
   const hidden: { roll: Record<string, unknown>; secret: Record<string, unknown> }[] = [];
@@ -124,6 +129,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     hidden: hiddenFoe,
     hp_current: 20,
     hp_max: 20,
+    character_id: characterId,
   });
   const kept: unknown[] = [];
   const query = (maybe: unknown, inner?: () => unknown) => {
@@ -293,8 +299,15 @@ function setup(options: {
   ledgerFails?: boolean;
   hiddenFoe?: boolean;
   withRules?: boolean;
+  /** Of the token on the board. */
+  characterId?: string;
 }) {
-  const world = fakeAdmin(options.profile ?? 'srd-5.2', options.hiddenFoe, options.inCombat);
+  const world = fakeAdmin(
+    options.profile ?? 'srd-5.2',
+    options.hiddenFoe,
+    options.inCombat,
+    options.characterId,
+  );
   const requests: GameMasterRequest[] = [];
   const spent: Parameters<SpendReserver['reserve']>[0][] = [];
   const inserted: NewAiCall[] = [];
@@ -402,6 +415,23 @@ describe('a whole turn through the composition', () => {
     ]);
     expect(rolls[0]).toMatchObject({ source: 'ai' });
     expect(rolls).toHaveLength(1);
+  });
+
+  test('reads the sheet of who casts a spell in a combat before it goes on', async () => {
+    const cast = { characterId: 'ch1', spellId: 'fireball', targetIds: [TOKEN] };
+    const { play } = setup({
+      withRules: true,
+      inCombat: true,
+      characterId: 'ch1',
+      steps: [
+        answer({ toolCalls: [{ id: 'c', name: 'cast_spell', arguments: cast }] }),
+        answer({}),
+      ],
+    });
+    const { response } = await play();
+    expect((await response.json()).tools).toMatchObject([
+      { name: 'cast_spell', ok: false, code: 'spell_not_ready' },
+    ]);
   });
 
   test('makes an item for a character, dated today', async () => {

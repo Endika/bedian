@@ -1,6 +1,7 @@
 // Generated from src/server/ai/companionToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { CompanionSelf } from './companionPorts.ts';
 import type { ToolCall } from './gmPorts.ts';
+import { wasWhole } from './oncePerSpell.ts';
 import { fail, type ToolRunner } from './toolResult.ts';
 
 type Rule = {
@@ -76,9 +77,10 @@ const COMBAT_RULES: ReadonlyMap<string, readonly Rule[]> = new Map([
   ['apply_damage', []],
 ]);
 
-const NO_SPELL_CAST = 'cast the spell that heals first, with cast_spell';
+const NO_SPELL_CAST =
+  'a spell listed as "whole" has healed already with cast_spell alone; any other is cast first, with cast_spell';
 const NOT_CAST =
-  '"spellId" must be a cantrip of your sheet or a spell you have cast in this same turn, with cast_spell';
+  'a spell listed as "whole" is cast by cast_spell alone; for any other, "spellId" must be a cantrip of your sheet or a spell you have cast in this same turn, with cast_spell';
 
 const HARMS = ['attack', 'force_save', 'apply_damage'];
 
@@ -108,7 +110,7 @@ export function restrictToCompanion(
     const harms = HARMS.includes(call.name) && call.args.weaponId === undefined;
     if (harms && !ready.has(spellId as string)) return fail(call, 'no_spell_cast', {}, NOT_CAST);
     const result = await run(context, call);
-    if (result.ok && call.name === 'cast_spell') {
+    if (result.ok && call.name === 'cast_spell' && !wasWhole(result)) {
       cast = true;
       ready.add(spellId as string);
     }

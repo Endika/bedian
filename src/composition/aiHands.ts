@@ -104,7 +104,6 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     store: combatBoards,
     combats,
     fighters,
-    // Stryker disable next-line ObjectLiteral: the AI casts nothing this way yet
     casters: createCasters({ sheets: awards, profiles: deps.profiles, readSpell: directSpell }),
     seats: createServerCastSeats(admin),
     conditions: createServerConditions(deps.profiles),
@@ -197,6 +196,7 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     rest,
     giveHomebrew,
     award,
+    casters: combatDeps.casters,
     lostSpells: lostSpells.take,
     endConcentration: createEndConcentration({ awards, concentrations }),
     keepEffect: createKeepEffect(createServerLastingEffects(admin)),

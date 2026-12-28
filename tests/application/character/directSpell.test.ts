@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { directSpell } from '../../../src/application/character/directSpell';
+import { directSpell, directSpells } from '../../../src/application/character/directSpell';
 import type { Character } from '../../../src/domain/character/Character';
 import {
   abilityScores,
@@ -129,4 +129,10 @@ describe('a spell as a character casts it', () => {
     expect(codeOf(wizard(5, clad), 'fire-bolt')).toBe('armor_blocks');
     expect(codeOf(wizard(5, { spentSlots: { '3': 2 } }), 'fireball')).toBe('no_slots_left');
   });
+});
+
+test('the spells cast whole are those ready with an effect that no feature changes', () => {
+  const ids = (character: Character) => directSpells(character, profile).map(({ id }) => id);
+  expect(ids(wizard(5))).toStrictEqual(['fire-bolt', 'fireball']);
+  expect(ids(caster('sorcerer', 5, { cantrips: ['fire-bolt'] }))).toStrictEqual([]);
 });

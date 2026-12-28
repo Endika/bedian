@@ -6,6 +6,7 @@ import { isGameMasterOfBoard } from './gmAccess';
 import { parseGmBody } from './gmBody';
 import type { GmScene, GmTurnDeps, ToolCall, TurnLimits } from './gmPorts';
 import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner';
+import { madeUp, wasWhole } from './oncePerSpell';
 import { namedObjects, namesOf } from './proposalNames';
 import type { ProposalStore } from './proposalPorts';
 import { fail, succeed, type ToolResult, type ToolRunner } from './toolResult';
@@ -106,6 +107,9 @@ const MAYBE_TAKEN =
 
 const MAYBE_UNCAST =
   'no spell has been cast in this turn. If a spell of a character heals this, call cast_spell first, which spends its slot, and then heal with its modifier in the dice, such as "2d8+4"; if it is a potion or anything else, send this same call again';
+
+const MAYBE_A_SPELL =
+  'if this is a spell that its sheet lists as "whole", call cast_spell alone, which does all of it with the numbers of the sheet; for any other spell of level 1 or more call cast_spell first. If it is no spell, or a cantrip that is not whole, send this same call again';
 
 const SPARED =
   'at this table no foe strikes a character who lies at 0 hit points: it turns to someone still standing, or robs, captures or leaves the fallen';
@@ -216,6 +220,13 @@ export function playGmTurn<Tool extends { name: string }>(
     return up.length === 0 ? undefined : `${up.join(', ')}${UP_AND_FIGHTING}`;
   };
   let healingDoubted = false;
+  let spellDoubted = false;
+  const improvises = async (call: ToolCall): Promise<boolean> => {
+    if (spellDoubted || !madeUp(call)) return false;
+    spellDoubted = true;
+    const tokens = await deps.combat.tokens(context.campaignId);
+    return tokens.some(({ id, characterId }) => id === call.args.tokenId && characterId !== null);
+  };
   let began = false;
   let rolled = false;
   const doubted = new Set<string>();
@@ -231,6 +242,7 @@ export function playGmTurn<Tool extends { name: string }>(
     const sent = JSON.stringify([call.name, call.args]);
     if (handed.has(sent)) return fail(call, 'already_done', {}, ALREADY_DONE);
     if (await strikesFallen(call)) return fail(call, 'target_fell', {}, SPARED);
+    if (await improvises(call)) return fail(call, 'maybe_a_spell', {}, MAYBE_A_SPELL);
     const tokenId = call.args.tokenId as string;
     const unrolled = call.name === 'apply_damage' && call.args.dice === undefined && !rolled;
     if (context.combat && unrolled && !doubted.has(tokenId)) {
@@ -244,8 +256,9 @@ export function playGmTurn<Tool extends { name: string }>(
     const result = await play(table, call);
     if (ACTS.has(call.name)) refused = !result.ok;
     if (result.ok && HANDS_OVER.has(call.name)) handed.add(sent);
+    if (call.name === 'cast_spell') spellDoubted = true;
     if (result.ok && call.name === 'cast_spell') {
-      cast = true;
+      cast = !wasWhole(result);
       healingDoubted = true;
     }
     if (result.ok && RESOLVES.has(call.name)) cast = false;

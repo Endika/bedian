@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { DoorState, GridMap } from '../../../src/domain/board/GridMap';
+import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
@@ -19,6 +20,7 @@ import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import type { ApplyReply } from '../../../src/server/rest/restApply';
 import { openMap, withEdge, withTerrain, withWall } from '../../domain/board/moveFixtures';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
+import { createFakeCasters } from '../../fakes/fakeCombats';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noConcentration, noLastingEffect } from '../../fakes/noConcentration';
@@ -88,12 +90,14 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   const searching = createFakeSearch();
   const rested: { userId: string; body: unknown }[] = [];
   const combat = createFakeAiCombat();
+  const spells = createFakeCasters();
   const gifts: unknown[][] = [];
   const awards: unknown[][] = [];
   const sheets: unknown[][] = [];
   const run = createToolRunner({
     boards,
     combat,
+    casters: spells,
     award: async (...asked) => {
       awards.push(asked);
       return succeed(asked[1], { what: 'po' });
@@ -151,6 +155,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     },
   });
   return {
+    spells,
     boards,
     rolls,
     bodies,
@@ -1396,4 +1401,112 @@ test('casts before the combat only while a foe stands in sight and no combat run
   expect(await beforeCombat([hero, { ...foe, visibleToParty: false }])).toBe(false);
   const elsewhere = { campaignId: 'c0000000-0000-4000-8000-0000000000ff' };
   expect(await beforeCombat([hero, foe], false, elsewhere)).toBe(false);
+});
+
+describe('a spell that the server casts whole', () => {
+  const HERO = 'c1';
+  const hero = boardToken({ id: T1, characterId: HERO, x: 0, y: 0 });
+  const copy = boardToken({ id: T2, characterId: HERO, copyOf: T1, x: 1, y: 0 });
+  const spell = (id: string, kind: 'heal' | 'save') => ({ id, effect: { kind } }) as DirectSpell;
+  const casting = (fighting: boolean) => {
+    const made = setup({ tokens: [copy, hero] });
+    made.stub.fighting = fighting;
+    made.spells.known.set('fireball', spell('fireball', 'save'));
+    made.spells.known.set('cure-wounds', spell('cure-wounds', 'heal'));
+    const cast = (args: object, over: Partial<ToolContext> = { callKey: 'step' }) =>
+      made.run(context(over), call('cast_spell', { characterId: HERO, ...args }));
+    return { ...made, cast };
+  };
+
+  test('is an act of the combat, with nothing else to send', async () => {
+    const { cast, combat, awards, spells } = casting(true);
+    const told = { spellId: 'fireball', level: 4, saves: [] };
+    combat.answers.act = { ok: true, round: 1, position: 2, cast: told };
+    expect(await cast({ spellId: 'fireball', level: 4, x: 3, y: 0 })).toStrictEqual({
+      ok: true,
+      id: 'call-1',
+      name: 'cast_spell',
+      data: {
+        round: 1,
+        position: 2,
+        cast: JSON.stringify(told),
+        note: 'the slot, the action and the hit points are written already: narrate it, and send no other call for them',
+      },
+    });
+    await cast({ spellId: 'fireball', targetIds: [FOE] }, {});
+    const at = [BOARD_CAMPAIGN, 'step', T1];
+    expect(combat.calls).toStrictEqual([
+      {
+        method: 'act',
+        args: [...at, { kind: 'cast', spellId: 'fireball', slotLevel: 4, point: { x: 3, y: 0 } }],
+      },
+      {
+        method: 'act',
+        args: [BOARD_CAMPAIGN, KEY, T1, { kind: 'cast', spellId: 'fireball', targetIds: [FOE] }],
+      },
+    ]);
+    expect(spells.asked[0]).toStrictEqual({
+      campaignId: BOARD_CAMPAIGN,
+      characterId: HERO,
+      spellId: 'fireball',
+      level: 4,
+    });
+    expect(awards).toStrictEqual([]);
+  });
+
+  test('is told as already done when it was, though its slot is spent', async () => {
+    const { cast, combat } = casting(true);
+    combat.answers.act = { ok: true, round: 1, position: 2, replayed: true };
+    expect(await cast({ spellId: 'spent' })).toMatchObject({ ok: true, data: { replayed: true } });
+  });
+
+  test.each([
+    ['invalid_request', 'aim it with "targetIds"'],
+    ['nobody_there', 'aim it at another cell'],
+    ['no_slots_left', 'no slot that serves'],
+    ['spell_not_ready', 'its sheet lists as ready'],
+    ['armor_blocks', 'armor it is not trained with'],
+    ['at_full_health', 'lacks no hit points'],
+  ] as const)('says what to do when it is refused with %s', async (error, detail) => {
+    const { cast, combat } = casting(true);
+    combat.answers.act = { ok: false, error };
+    expect(await cast({ spellId: 'fireball' })).toMatchObject({
+      ok: false,
+      code: error,
+      detail: expect.stringContaining(detail),
+    });
+  });
+
+  test('heals out of a combat too, and is an effect then', async () => {
+    const { cast, combat, awards } = casting(false);
+    const told = JSON.stringify({ spellId: 'cure-wounds', heals: [] });
+    combat.answers.effect = { ok: true, result: { cast: told } };
+    const reply = await cast({ spellId: 'cure-wounds', level: 2, targetIds: [T1] });
+    expect(reply).toMatchObject({
+      data: { cast: told, note: expect.stringContaining('written already') },
+    });
+    await cast({ spellId: 'cure-wounds' });
+    const asked = { kind: 'cast', tokenId: T1, spellId: 'cure-wounds' };
+    expect(combat.calls.map(({ args }) => args)).toStrictEqual([
+      [BOARD_CAMPAIGN, 'step', { ...asked, targetIds: [T1], level: 2 }],
+      [BOARD_CAMPAIGN, 'step', { ...asked, targetIds: [] }],
+    ]);
+    combat.answers.effect = { ok: false, error: 'invalid_request' };
+    expect(await cast({ spellId: 'cure-wounds' })).toMatchObject({
+      detail: expect.stringContaining('aim it with "targetIds"'),
+    });
+    expect(awards).toStrictEqual([]);
+  });
+
+  test('is only paid for when it harms and no combat runs, or when the server does not roll it', async () => {
+    const calm = casting(false);
+    await calm.cast({ spellId: 'fireball' });
+    await calm.cast({ spellId: 'spent' });
+    expect(calm.awards).toHaveLength(2);
+    const fight = casting(true);
+    fight.spells.ready = async () => ({ ok: false, error: 'not_direct' });
+    await fight.cast({ spellId: 'shield' });
+    expect(fight.awards).toHaveLength(1);
+    expect([...calm.combat.calls, ...fight.combat.calls]).toStrictEqual([]);
+  });
 });

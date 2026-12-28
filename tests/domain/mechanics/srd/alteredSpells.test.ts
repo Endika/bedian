@@ -63,19 +63,9 @@ describe('the spells a feature changes', () => {
     ]);
   });
 
-  test('are those of the damage of a dragon, for a draconic sorcerer', () => {
-    expect(of('sorcerer', 6, 'draconic-sorcery')).toStrictEqual([
-      'acid-splash',
-      'fire-bolt',
-      'poison-spray',
-      'ray-of-frost',
-      'shocking-grasp',
-      'burning-hands',
-      'ray-of-sickness',
-      'scorching-ray',
-      'fireball',
-      'lightning-bolt',
-    ]);
+  test('are all of them for a sorcerer, whose magic goes beyond the sheet', () => {
+    const direct = profile.spells.filter(({ effect }) => effect !== undefined);
+    expect(of('sorcerer', 1)).toStrictEqual(direct.map(({ id }) => id));
   });
 
   test.each([
