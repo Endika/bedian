@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.360.0](https://github.com/Endika/bedian/compare/v0.359.0...v0.360.0) (2026-12-28)
+
+
+### Features
+
+* hold a creature with ensnaring strike ([8560967](https://github.com/Endika/bedian/commit/85609675eb3c900a37a0da0aa6481ca87906be5e))
+
 ## [0.359.0](https://github.com/Endika/bedian/compare/v0.358.0...v0.359.0) (2026-12-28)
 
 
