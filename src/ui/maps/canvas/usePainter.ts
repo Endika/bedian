@@ -29,6 +29,7 @@ const snapped = (view: View, ratio: number): View => ({
 });
 
 type Drawn = Pick<MapCanvasProps, 'map' | 'background' | 'portraits' | 'view'> & {
+  whole: boolean;
   fog: FogShade | null | undefined;
   tool: ToolId;
   held: HeldProp | null;
@@ -41,7 +42,20 @@ type Drawn = Pick<MapCanvasProps, 'map' | 'background' | 'portraits' | 'view'> &
 export function usePainter(
   canvas: RefObject<HTMLCanvasElement | null>,
   { screen, pixelRatio, resized }: ReturnType<typeof useScreen>,
-  { map, background, portraits, view, fog, tool, held, run, cursor, selection, hover }: Drawn,
+  {
+    map,
+    background,
+    portraits,
+    view,
+    whole,
+    fog,
+    tool,
+    held,
+    run,
+    cursor,
+    selection,
+    hover,
+  }: Drawn,
 ): void {
   const paints = useRef<{ theme: number; palette: Palette; textures: Textures } | null>(null);
   const renderer = useMemo(() => createRenderer(browserSurface), []);
@@ -90,6 +104,7 @@ export function usePainter(
         overlay: { selection, cursor, tool, hover: hover.edge, run, zone: hover.zone, ghost },
         background,
         portraits,
+        whole,
         fog,
       });
       if (animate || moving) request = requestAnimationFrame(next);
@@ -105,6 +120,7 @@ export function usePainter(
     map,
     background,
     portraits,
+    whole,
     fog,
     view,
     cursor,

@@ -203,16 +203,19 @@ const parseZone: Parser<Zone> = withOptional(parseZoneBase, {
 const parseZones = list(parseZone);
 
 const parseLights = list(
-  shape({
-    id: string,
-    x: integer,
-    y: integer,
-    brightFeet: integer,
-    dimFeet: integer,
-    color: string,
-    flicker: literal('none', 'torch', 'magic'),
-    tokenId: nullable(string),
-  }),
+  withOptional(
+    shape({
+      id: string,
+      x: integer,
+      y: integer,
+      brightFeet: integer,
+      dimFeet: integer,
+      color: string,
+      flicker: literal('none', 'torch', 'magic'),
+      tokenId: nullable(string),
+    }),
+    { hidden: boolean },
+  ),
 );
 
 const parseTokens = list(

@@ -8,7 +8,7 @@ import {
 import { type FlickerKind, MAX_LIGHT_FEET } from '../../../domain/board/GridMap';
 import { lightCell } from '../../../domain/board/lights';
 import { distanceStep, distanceUnitName } from '../../../domain/campaign/distanceUnit';
-import { distances, Notice, NumberField, placeText, SelectField } from './fields';
+import { CheckField, distances, Notice, NumberField, placeText, SelectField } from './fields';
 import { differs, type FormProps, type Refusal, useEdits } from './useEdits';
 
 export function LightForm(props: FormProps) {
@@ -76,6 +76,14 @@ export function LightForm(props: FormProps) {
         }))}
         onCommit={(flicker) => apply({ flicker })}
       />
+      <CheckField
+        label="Ocultar el dibujo de la luz"
+        checked={light.hidden === true}
+        onCommit={(hidden) => apply({ hidden })}
+      />
+      <p class="tool-hint">
+        Oculto, el grupo ve la claridad y no la vela o la antorcha. Tú la ves translúcida.
+      </p>
       <Notice text={notice} />
       <p class="tool-hint">
         {placeText(at.x, at.y)}

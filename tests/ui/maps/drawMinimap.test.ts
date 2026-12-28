@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { placeLight } from '../../../src/application/board/editor/commands/lights';
+import { placeLight, updateLight } from '../../../src/application/board/editor/commands/lights';
 import { paintEdge, paintTerrain } from '../../../src/application/board/editor/commands/paint';
 import { placeToken } from '../../../src/application/board/editor/commands/tokens';
 import { createZone } from '../../../src/application/board/editor/commands/zones';
@@ -307,6 +307,14 @@ describe('drawMinimap with a fog', () => {
     const ctx = recordingContext();
     drawMinimap(ctx, map, frame, shown, PALETTE, 2, fogged);
     expect(named(ctx.calls, 'arc').map((c) => c.args.slice(0, 2))).toEqual([[10, 6]]);
+  });
+
+  test('shows no dot of a hidden light', () => {
+    const lamp = { x: 2, y: 1, brightFeet: 5, dimFeet: 5, color: '#ffcc66' };
+    const lit = placeLight(blankMap(10, 8), { ...lamp, id: 'l', flicker: 'none' });
+    const ctx = recordingContext();
+    drawMinimap(ctx, updateLight(lit, 'l', { hidden: true }), frame, shown, PALETTE, 2);
+    expect(named(ctx.calls, 'arc')).toHaveLength(0);
   });
 
   test('without it nothing is covered', () => {

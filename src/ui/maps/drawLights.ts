@@ -184,6 +184,8 @@ function glyphPath(ctx: DrawContext, glyph: LightGlyph, cx: number, cy: number, 
   }
 }
 
+const HIDDEN_ALPHA = 0.35;
+
 /** With `dim`, while walls are drawn, they step back. */
 export function drawLightGlyphs(
   ctx: DrawContext,
@@ -195,9 +197,9 @@ export function drawLightGlyphs(
   const { cellPx, range } = frame;
   const r = Math.max(7, Math.min(cellPx * 0.3, 14));
   ctx.save();
-  ctx.globalAlpha = dim ? DIM_ALPHA : 1;
   ctx.lineJoin = 'round';
   for (const light of map.lights) {
+    ctx.globalAlpha = (dim ? DIM_ALPHA : 1) * (light.hidden ? HIDDEN_ALPHA : 1);
     const at = lightCell(map, light);
     if (at.x < range.column0 || at.x >= range.column1) continue;
     if (at.y < range.row0 || at.y >= range.row1) continue;

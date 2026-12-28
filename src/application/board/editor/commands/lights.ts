@@ -39,7 +39,9 @@ export function moveLight(map: GridMap, id: string, to: { x: number; y: number }
   return withLight(map, id, (light) => ({ ...light, x: to.x, y: to.y }));
 }
 
-export type LightPatch = Partial<Pick<Light, 'brightFeet' | 'dimFeet' | 'color' | 'flicker'>>;
+export type LightPatch = Partial<
+  Pick<Light, 'brightFeet' | 'dimFeet' | 'color' | 'flicker' | 'hidden'>
+>;
 
 export function updateLight(map: GridMap, id: string, patch: LightPatch): GridMap {
   const current = map.lights.find((light) => light.id === id);

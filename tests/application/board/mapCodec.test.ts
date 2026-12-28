@@ -13,7 +13,7 @@ import {
   toValidColumns,
 } from '../../../src/application/board/mapCodec';
 import { emptyEdges, horizontalCount, verticalCount } from '../../../src/domain/board/edges';
-import type { Edge, GridMap, Zone } from '../../../src/domain/board/GridMap';
+import type { Edge, GridMap, Light, Zone } from '../../../src/domain/board/GridMap';
 import { simpleMap as paintedMap, randomMap } from '../../domain/board/mapFixtures';
 
 /** The fixture map with no material anywhere, which is what versions before 4 could store. */
@@ -158,6 +158,12 @@ describe('a record written before tokens had a side and lights an id', () => {
     ]);
     expect(map?.lights.map((l) => l.id)).toEqual(['l0', 'l1']);
   });
+});
+
+test('a light keeps whether its mark is hidden, and says nothing when nobody chose', () => {
+  const [light] = simpleMap().lights as [Light];
+  const lights = [light, { ...light, id: 'dark', x: 3, hidden: true }];
+  expect(fromRecord(record(simpleMap({ lights })))?.map.lights).toStrictEqual(lights);
 });
 
 describe('a zone with a clue or a trap', () => {

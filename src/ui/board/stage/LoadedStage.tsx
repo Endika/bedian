@@ -252,6 +252,7 @@ export function LoadedStage({
           >
             <MapCanvas
               viewOnly
+              whole={whole}
               map={map}
               background={picture.status === 'ready' ? picture.image : null}
               portraits={portraits}

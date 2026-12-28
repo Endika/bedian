@@ -131,7 +131,7 @@ export function drawMinimap(
 
   for (const light of map.lights) {
     const at = lightCell(map, light);
-    if (fog && !isClearCell(fog, at)) continue;
+    if (light.hidden || (fog && !isClearCell(fog, at))) continue;
     ctx.beginPath();
     ctx.arc((at.x + 0.5) * scale, (at.y + 0.5) * scale, Math.max(1.5, scale * 0.3), 0, Math.PI * 2);
     ctx.fillStyle = light.color;
