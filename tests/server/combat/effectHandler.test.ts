@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
+import { createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
 import type { EffectRequest } from '../../../src/server/combat/effectPlan';
 import type { CombatEvent } from '../../../src/server/combat/ports';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
@@ -838,6 +839,11 @@ describe('what happens in a combat', () => {
     expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 1))).toStrictEqual({
       ok: false,
       error: 'board_not_found',
+    });
+    const blind = createAiCombat({ ...world().aiDeps, visionFor: () => null }, GM_SEAT);
+    expect(await blind.effect(CAMPAIGN, EFFECT, damage(GOB1, 1))).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
     });
     w.combats.campaign.profileId = 'house';
     expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 1))).toStrictEqual({
