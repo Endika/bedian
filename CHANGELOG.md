@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.350.0](https://github.com/Endika/bedian/compare/v0.349.0...v0.350.0) (2026-12-28)
+
+
+### Features
+
+* leave a map by the side the story says ([cbabe8d](https://github.com/Endika/bedian/commit/cbabe8de239ed9fd45047d0d5a1447a5be129626))
+
 ## [0.349.0](https://github.com/Endika/bedian/compare/v0.348.0...v0.349.0) (2026-12-28)
 
 
