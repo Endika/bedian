@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.339.1](https://github.com/Endika/bedian/compare/v0.339.0...v0.339.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* give the game master the dice of a cantrip at the level of who casts it ([200ce54](https://github.com/Endika/bedian/commit/200ce54d01327357741f1fbdef29ba74ac2cd566))
+
 ## [0.339.0](https://github.com/Endika/bedian/compare/v0.338.0...v0.339.0) (2026-12-28)
 
 
