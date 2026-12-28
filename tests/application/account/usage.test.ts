@@ -3,9 +3,9 @@ import { allowanceText, storageUse } from '../../../src/application/account/usag
 
 test('the pictures are told in megabytes and in number', () => {
   expect(storageUse([])).toStrictEqual({ bytes: 0, text: '0 MB de 100 MB · 0 de 300 imágenes' });
-  expect(storageUse([{ bytes: 600_000 }, { bytes: 11_800_000 }])).toStrictEqual({
-    bytes: 12_400_000,
-    text: '12,4 MB de 100 MB · 2 de 300 imágenes',
+  expect(storageUse([{ bytes: 600_000 }, { bytes: 11_745_678 }])).toStrictEqual({
+    bytes: 12_345_678,
+    text: '12,3 MB de 100 MB · 2 de 300 imágenes',
   });
 });
 
