@@ -30,6 +30,9 @@ export type MoveToolDeps = {
   combats: { current(campaignId: string): Promise<unknown> };
 };
 
+const TRAP_DONE =
+  'its saving throw and its damage are rolled and written already: tell how it goes off, and send no roll, force_save or apply_damage for it';
+
 /** `why` only when everybody saw it. */
 const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
   !stopped
@@ -39,6 +42,7 @@ const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
         stoppedAtX: stopped.x,
         stoppedAtY: stopped.y,
         ...(stopped.why === null ? {} : { stoppedBecause: stopped.why }),
+        ...(stopped.why === 'trap' ? { trap: TRAP_DONE } : {}),
       };
 
 const outOfMovement = (end: Cell, short: boolean): ResultData =>

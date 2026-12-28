@@ -342,6 +342,7 @@ describe('move_token that ends short', () => {
         stoppedAtX: 3,
         stoppedAtY: 1,
         stoppedBecause: 'trap',
+        trap: 'its saving throw and its damage are rolled and written already: tell how it goes off, and send no roll, force_save or apply_damage for it',
       },
     });
   });
@@ -1535,10 +1536,10 @@ describe('a spell that the server casts whole', () => {
     ['invalid_request', 'aim it with "targetIds"'],
     ['nobody_there', 'aim it at another cell'],
     ['no_room', 'every cell around there is taken'],
-    ['no_slots_left', 'no slot that serves'],
+    ['no_slots_left', 'cast no other spell for them'],
     ['no_metamagic', 'cast it without'],
     ['one_slot_a_turn', 'a turn allows one'],
-    ['spell_not_ready', 'its sheet lists as ready'],
+    ['spell_not_ready', 'cast no other spell for them'],
     ['armor_blocks', 'armor it is not trained with'],
     ['at_full_health', 'lacks no hit points'],
   ] as const)('says what to do when it is refused with %s', async (error, detail) => {
