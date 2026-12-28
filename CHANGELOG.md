@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.357.0](https://github.com/Endika/bedian/compare/v0.356.0...v0.357.0) (2026-12-28)
+
+
+### Features
+
+* roll a flaming sphere from turn to turn ([d1ea8b1](https://github.com/Endika/bedian/commit/d1ea8b1f02f861a28a3a25d951bc04d119592b91))
+
 ## [0.356.0](https://github.com/Endika/bedian/compare/v0.355.0...v0.356.0) (2026-12-28)
 
 
