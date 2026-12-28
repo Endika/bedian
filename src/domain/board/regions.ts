@@ -3,42 +3,46 @@ import type { Edge, GridMap } from './GridMap';
 import { blocks } from './moveStep';
 import type { OpenGround } from './openGround';
 
-const NO_REGION = -1;
+/** The cells next to one, by an orthogonal step with no wall, window, secret door or shut door. */
+function stepsOn(map: GridMap, ground: OpenGround): (cell: number) => number[] {
+  const { width } = map;
+  const open = (edge: Edge | undefined): boolean => edge !== undefined && !blocks(edge);
+  return (cell) => {
+    const x = cell % width;
+    const y = Math.floor(cell / width);
+    // Above or below the map there is no cell to step on; at the sides the row would wrap to the
+    // next or the last one.
+    const around: [number, number, Edge | undefined][] = [
+      [x, y - 1, map.edges.horizontal[horizontalIndex(width, x, y)]],
+      [x - 1, y, x > 0 ? map.edges.vertical[verticalIndex(width, x, y)] : undefined],
+      [x + 1, y, x + 1 < width ? map.edges.vertical[verticalIndex(width, x + 1, y)] : undefined],
+      [x, y + 1, map.edges.horizontal[horizontalIndex(width, x, y + 1)]],
+    ];
+    return around
+      .filter(([nx, ny, edge]) => open(edge) && ground(1, nx, ny))
+      .map(([nx, ny]) => ny * width + nx);
+  };
+}
+
+/** What can be reached from a cell, itself first and then from the fewest steps to the most. */
+export function reachedFrom(map: GridMap, ground: OpenGround, start: number): number[] {
+  const steps = stepsOn(map, ground);
+  const reached = new Set([start]);
+  for (const cell of reached) for (const next of steps(cell)) reached.add(next);
+  return [...reached];
+}
 
 /**
  * Cells (indices `y * width + x`) that reach each other by orthogonal steps with no wall, window,
  * secret door or shut door. Regions are ordered by their first cell, row by row.
  */
 export function regionsOf(map: GridMap, ground: OpenGround): number[][] {
-  const { width } = map;
-  const labels = new Int32Array(width * map.height).fill(NO_REGION);
+  const seen = new Set<number>();
   const regions: number[][] = [];
-  const open = (edge: Edge | undefined): boolean => !blocks(edge as Edge);
-  for (const start of labels.keys()) {
-    if (labels[start] !== NO_REGION || !ground(1, start % width, Math.floor(start / width))) {
-      continue;
-    }
-    const cells = [start];
-    labels[start] = regions.length;
-    for (const cell of cells) {
-      const x = cell % width;
-      const y = Math.floor(cell / width);
-      // Above or below the map there is no cell to label; at the sides the row would wrap to the
-      // next or the last one.
-      const around: [number, number, Edge | undefined][] = [
-        [x + 1, y, x + 1 < width ? map.edges.vertical[verticalIndex(width, x + 1, y)] : undefined],
-        [x - 1, y, x > 0 ? map.edges.vertical[verticalIndex(width, x, y)] : undefined],
-        [x, y + 1, map.edges.horizontal[horizontalIndex(width, x, y + 1)]],
-        [x, y - 1, map.edges.horizontal[horizontalIndex(width, x, y)]],
-      ];
-      for (const [nx, ny, edge] of around) {
-        const index = ny * width + nx;
-        if (edge !== undefined && open(edge) && labels[index] === NO_REGION && ground(1, nx, ny)) {
-          labels[index] = regions.length;
-          cells.push(index);
-        }
-      }
-    }
+  for (let start = 0; start < map.width * map.height; start += 1) {
+    if (seen.has(start) || !ground(1, start % map.width, Math.floor(start / map.width))) continue;
+    const cells = reachedFrom(map, ground, start);
+    for (const cell of cells) seen.add(cell);
     regions.push(cells);
   }
   return regions;

@@ -47,7 +47,7 @@ const answer = (toolCalls: unknown[]): GameMasterResult =>
 const goTo = (placeId: string, companionIds?: string[]) => ({
   id: 'g',
   name: 'go_to_place',
-  arguments: { placeId, ...(companionIds && { companionIds }) },
+  arguments: { placeId, leaveBy: 'inside', ...(companionIds && { companionIds }) },
 });
 
 const tokenRow = (over: Parameters<typeof storedToken>[0]) =>

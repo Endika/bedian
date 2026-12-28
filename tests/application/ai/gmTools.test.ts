@@ -215,6 +215,13 @@ describe('the catalogue of a companion', () => {
     expect(error('change_coins', { ...coins, amount: 10_001 })).toContain('"amount"');
   });
 
+  test('has the side a place is left by, or that there is none', () => {
+    const placeId = 'c0000000-0000-4000-8000-000000000001';
+    expect(error('go_to_place', { placeId })).toBe('go_to_place: missing argument "leaveBy"');
+    expect(args('go_to_place', { placeId, leaveBy: 'south' }).leaveBy).toBe('south');
+    expect(args('go_to_place', { placeId, leaveBy: 'inside' }).leaveBy).toBe('inside');
+  });
+
   test('a rest is a kind, the day it is seen on, the days it lasts and whether it was interrupted, and no other number', () => {
     expect(args('rest', { kind: 'short', day: 4 })).toStrictEqual({ kind: 'short', day: 4 });
     expect(args('rest', { kind: 'long', day: 4, interrupted: true })).toStrictEqual({

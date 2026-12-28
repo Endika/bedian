@@ -2,7 +2,7 @@ import type { Cell } from './edges';
 import { entranceOf } from './entrance';
 import type { GridMap } from './GridMap';
 import { openGroundOf } from './openGround';
-import { regionsOf } from './regions';
+import { reachedFrom } from './regions';
 
 export type Side = 'left' | 'right' | 'top' | 'bottom';
 
@@ -50,34 +50,38 @@ const cellAt = ({ width }: GridMap, index: number): Cell => ({
   y: Math.floor(index / width),
 });
 
-/** Of the farthest cells towards that side, the nearest to `near`. */
-function farthest(cells: readonly Cell[], side: Side, near: Cell): Cell {
-  const away = (at: Cell): number => (at.x - near.x) ** 2 + (at.y - near.y) ** 2;
-  return cells.reduce((best, at) => {
-    const farther = towards(side, at) - towards(side, best);
-    return farther > 0 || (farther === 0 && away(at) < away(best)) ? at : best;
-  }, near);
-}
+/** The first of the farthest cells towards that side; `near` when there is none beyond it. */
+const farthest = (cells: readonly Cell[], side: Side, near: Cell): Cell =>
+  cells.reduce((best, at) => (towards(side, at) > towards(side, best) ? at : best), near);
 
-/** The ground that can be walked from there without opening a door. */
-const groundFrom = (map: GridMap, { x, y }: Cell): Cell[] =>
-  regionsOf(map, openGroundOf(map))
-    .filter((cells) => cells.includes(y * map.width + x))
-    .flat()
-    .map((index) => cellAt(map, index));
-
-/** Where to walk from `at` to leave by that side. Null when it is there already or no way goes there. */
-export function wayOutBy(map: GridMap, at: Cell, side: Side, taken: readonly Cell[]): Cell | null {
-  if (sideOf(map, at) === side) return null;
-  const free = groundFrom(map, at).filter(
-    ({ x, y }) => !taken.some((other) => other.x === x && other.y === y),
-  );
-  const out = farthest(free, side, at);
-  return sideOf(map, out) === side ? out : null;
+/** The ground that can be walked from there without opening a door, the nearest on foot first. */
+function groundFrom(map: GridMap, { x, y }: Cell): Cell[] {
+  const ground = openGroundOf(map);
+  if (!ground(1, x, y)) return [];
+  return reachedFrom(map, ground, y * map.width + x).map((index) => cellAt(map, index));
 }
 
 /**
- * The farthest cell towards the arrival side, then nearest to the entrance, reachable from the
+ * Where to walk from `at` to leave by that side: the border the nearest on foot to the middle of the
+ * place, so that its gate is the same wherever they stand. Null when they are there or no way goes.
+ */
+export function wayOutBy(map: GridMap, at: Cell, side: Side, taken: readonly Cell[]): Cell | null {
+  const away = ({ x, y }: Cell): number =>
+    Math.hypot(x - (map.width - 1) / 2, y - (map.height - 1) / 2);
+  const middle = groundFrom(map, at).reduce(
+    (best, cell) => (away(cell) < away(best) ? cell : best),
+    at,
+  );
+  const same = (one: Cell, other: Cell): boolean => one.x === other.x && one.y === other.y;
+  const free = groundFrom(map, middle).filter(
+    (cell) => same(cell, at) || !taken.some((other) => same(cell, other)),
+  );
+  const out = farthest(free, side, middle);
+  return sideOf(map, out) === side && !same(out, at) ? out : null;
+}
+
+/**
+ * The farthest cell towards the arrival side, then nearest on foot to the entrance, reachable from the
  * entrance without opening a door, so nobody comes out somewhere shut or secret. Null when `cell`
  * is by no side or there is no entrance.
  */

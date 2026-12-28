@@ -696,12 +696,12 @@ describe('who sees what', () => {
     expect(scene?.hiddenSpeakerIds).toStrictEqual(['t-woman']);
     expect(scene?.unseenSpeakerIds).toStrictEqual(['t-behind']);
     expect(Object.keys(scene?.names ?? {})).toStrictEqual([
-      't-seen',
-      't-woman',
+      't-behind',
       't-bones',
       't-far',
-      't-behind',
+      't-seen',
       't-tomb',
+      't-woman',
     ]);
   });
 

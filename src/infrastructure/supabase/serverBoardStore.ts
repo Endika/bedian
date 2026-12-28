@@ -36,8 +36,8 @@ import {
   type StoredTokenRow,
   TOKEN_COLUMNS,
   type TokenWrite,
-  toToken,
   toTokenRow,
+  toTokens,
 } from './tokenRow';
 import { toTrapJson } from './trapRows';
 
@@ -300,7 +300,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
         version: row.version,
         active: row.campaigns.active_board_id === row.id,
         map: toMap(row),
-        tokens: tokens.map(toToken),
+        tokens: toTokens(tokens),
       };
     },
 

@@ -171,3 +171,7 @@ export const toTokenRow = (token: BoardToken): TokenWrite => ({
   stable: token.deathSaves.stable,
   copy_of: token.copyOf,
 });
+
+/** Always in the same order, as the database gives them back in another one after each write. */
+export const toTokens = (rows: readonly StoredTokenRow[]): BoardToken[] =>
+  rows.map(toToken).sort((one, other) => (one.id < other.id ? -1 : 1));

@@ -18,7 +18,7 @@ import type { LastingReadApi } from './serverLastingEffects';
 import type { SessionMemoryApi } from './serverSessionMemory';
 import type { ServerTownsfolkApi } from './serverTownsfolk';
 import type { TableSettingsColumns } from './tableSettingsRow';
-import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow';
+import { type StoredTokenRow, TOKEN_COLUMNS, toTokens } from './tokenRow';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -211,7 +211,7 @@ export async function publicRollsOf(
 }
 
 export const tokensOf = async (api: ServerSceneApi, boardId: string): Promise<BoardToken[]> =>
-  (await rowsOf(api.from('tokens').select(TOKEN_COLUMNS).eq('board_id', boardId))).map(toToken);
+  toTokens(await rowsOf(api.from('tokens').select(TOKEN_COLUMNS).eq('board_id', boardId)));
 
 export async function aiCastOf(api: ServerSceneApi, campaignId: string): Promise<Set<string>> {
   const rows = await rowsOf(
