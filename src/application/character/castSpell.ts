@@ -40,6 +40,19 @@ export const diceOf = ({ description }: Pick<Spell, 'description'>): string[] =>
   ...new Set(description.match(/\d+d\d+/g) ?? []),
 ];
 
+/** The dice of a cantrip grow with the level of whoever casts it, as its text lists: "5 (2d8), 11 (3d8)". */
+export function diceAt(
+  spell: Pick<Spell, 'level' | 'description' | 'higherLevel'>,
+  characterLevel: number,
+): string[] {
+  const dice = diceOf(spell);
+  if (spell.level > 0 || dice.length === 0) return dice;
+  const grown = [...(spell.higherLevel ?? '').matchAll(/(\d+) \((\d+d\d+)\)/g)]
+    .filter(([, level]) => Number(level) <= characterLevel)
+    .map(([, , more]) => more as string);
+  return grown.length > 0 ? grown.slice(-1) : dice;
+}
+
 export const rollsOf = ({ description }: Pick<Spell, 'description'>): ('attack' | 'save')[] => [
   ...(/ataques? de conjuro/.test(description) ? (['attack'] as const) : []),
   ...(/tiradas? de salvación/.test(description) ? (['save'] as const) : []),

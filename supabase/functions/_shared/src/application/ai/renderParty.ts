@@ -9,6 +9,7 @@ import type { MagicRecovery } from '../../domain/mechanics/SheetLayout.ts';
 import type { CharacterClass, RuleProfile, Species, Spell } from '../../domain/rules/RuleProfile.ts';
 import { metersToFeet } from '../../domain/shared/units.ts';
 import {
+  diceAt,
   diceOf,
   type FreeSpellLeft,
   freeSpellsLeft,
@@ -79,11 +80,11 @@ function rollText(spell: Spell): string[] {
 }
 
 /** Dice go with it, as a model may remember those of another edition. */
-const spellText = (spell: Spell): string => {
+const spellText = (spell: Spell, characterLevel: number): string => {
   const facts = [
     ...(spell.level > 0 ? [`${spell.level}`] : []),
     ...rollText(spell),
-    ...diceOf(spell),
+    ...diceAt(spell, characterLevel),
   ];
   return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;
 };
@@ -99,8 +100,9 @@ const freeText = ({ spellId, uses, left, self }: FreeSpellLeft): string =>
 
 function renderSpells(character: Character, stats: DerivedStats, profile: RuleProfile): string[] {
   const ready = readySpells(character, profile);
-  const cantrips = ready.filter(({ level }) => level === 0).map(spellText);
-  const leveled = ready.filter(({ level }) => level > 0).map(spellText);
+  const textOf = (spell: Spell) => spellText(spell, stats.totalLevel);
+  const cantrips = ready.filter(({ level }) => level === 0).map(textOf);
+  const leveled = ready.filter(({ level }) => level > 0).map(textOf);
   const slots = slotsOf(stats, character.spentSlots);
   const sorcery = sorceryLeft(character, profile);
   const recoveries = recoveriesLeft(character, profile);

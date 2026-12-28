@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   castChoices,
   castSpell,
+  diceAt,
   freeSpellsLeft,
   isHarmful,
   readySpells,
@@ -69,6 +70,35 @@ describe('a spell that harms', () => {
     expect(isHarmful(spell('Haz una tirada de salvación o sufre 1d6 de daño.', '1 hora'))).toBe(
       false,
     );
+  });
+});
+
+describe('the dice of a spell', () => {
+  const at = (id: string, level: number) =>
+    diceAt(profile.spells.find((one) => one.id === id) as Spell, level);
+
+  test.each([
+    [1, '1d8'],
+    [4, '1d8'],
+    [5, '2d8'],
+    [10, '2d8'],
+    [11, '3d8'],
+    [17, '4d8'],
+    [20, '4d8'],
+  ])('of a cantrip at level %i are %s', (level, dice) => {
+    expect(at('sacred-flame', level)).toStrictEqual([dice]);
+  });
+
+  test('do not grow for a cantrip whose text does not say it, nor for a spell of a slot', () => {
+    expect(at('guidance', 20)).toStrictEqual(['1d4']);
+    expect(at('eldritch-blast', 20)).toStrictEqual(['1d10']);
+    expect(at('fireball', 20)).toStrictEqual(['8d6']);
+    const slotted = { level: 1, description: 'Sufre 1d6.', higherLevel: 'Nivel 5 (2d6).' } as const;
+    expect(diceAt(slotted, 20)).toStrictEqual(['1d6']);
+  });
+
+  test('are not those that a cantrip only adds to the blow of a weapon', () => {
+    expect(at('true-strike', 5)).toStrictEqual([]);
   });
 });
 
