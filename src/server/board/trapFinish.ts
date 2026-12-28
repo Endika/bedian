@@ -41,8 +41,9 @@ export type TrapFinisher = (
 /** A failed write waits for the next party move or the game master. */
 export function createTrapFinisher({ states, authorOf, effect }: TrapDeps): TrapFinisher {
   return async (board, pending) => {
-    const actor = await authorOf(board.campaignId);
     const did = new Map<string, EffectResult>();
+    if (pending.length === 0) return did;
+    const actor = await authorOf(board.campaignId);
     for (const { zoneId, tokenId, key } of pending) {
       const zone = board.map.zones.find(({ id }) => id === zoneId);
       if (zone?.trap && tokenId !== null) {

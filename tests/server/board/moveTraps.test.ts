@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { GridMap, Trap, Zone } from '../../../src/domain/board/GridMap';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { createMoveCore, createMoveHandler } from '../../../src/server/board/moveHandler';
+import { createWalkTraps } from '../../../src/server/board/moveTraps';
 import type { TrapRead, TrapState } from '../../../src/server/board/ports';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
@@ -138,6 +139,19 @@ describe('a walk into an armed trap', () => {
     expect(await core('u1', body(T1, EAST))).toMatchObject({ ok: true, trap: null });
     expect(store.secretWrites).toStrictEqual([undefined]);
     expect(store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 5 });
+  });
+
+  test('tells of no trap when the walk ended before it, and asks for nothing', async () => {
+    const { store, traps } = setup();
+    const [walker] = store.board.tokens;
+    if (!walker) throw new Error('no token');
+    const path = EAST.map(([x, y]) => ({ x, y }));
+    const authorOf = async () => {
+      throw new Error('asked');
+    };
+    const walk = await createWalkTraps({ ...traps.deps, authorOf })(store.board, walker, path);
+    expect(walk?.cut).not.toBeNull();
+    expect(await walk?.finish(null)).toStrictEqual({ wrote: false, trap: null });
   });
 
   test('is counted by the times it went off, and rearms as the trap says', async () => {
