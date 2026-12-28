@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.360.3](https://github.com/Endika/bedian/compare/v0.360.2...v0.360.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* spare friends when an area is aimed at a foe ([dfb5a29](https://github.com/Endika/bedian/commit/dfb5a298e925cd0138bc8bc230908a94ef97537a))
+
 ## [0.360.2](https://github.com/Endika/bedian/compare/v0.360.1...v0.360.2) (2026-12-28)
 
 
