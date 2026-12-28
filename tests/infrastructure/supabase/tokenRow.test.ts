@@ -3,11 +3,19 @@ import {
   type StoredTokenRow,
   toToken,
   toTokenRow,
+  toTokens,
 } from '../../../src/infrastructure/supabase/tokenRow';
 import { storedToken } from '../../fakes/storedToken';
 
 const row = (over: Partial<StoredTokenRow> = {}) =>
   storedToken({ side: 'foe', label: 'Araña', visible_to_party: false, ...over });
+
+test('the tokens of a board are read in one order, whichever the database gives', () => {
+  const rows = ['b', 'c', 'a'].map((id) => row({ id }));
+  const idsOf = (some: StoredTokenRow[]) => toTokens(some).map(({ id }) => id);
+  expect(idsOf(rows)).toStrictEqual(['a', 'b', 'c']);
+  expect(idsOf([...rows].reverse())).toStrictEqual(['a', 'b', 'c']);
+});
 
 describe('the creature of a token', () => {
   test('is read from its row', () => {

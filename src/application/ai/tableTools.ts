@@ -55,8 +55,9 @@ export const TABLE_TOOLS: readonly GmTool[] = [
         false,
       ),
       leaveBy: oneOf(
-        ['north', 'south', 'east', 'west'],
-        'The side of this map they leave by, north being the top, whenever the story or the players say one: the party walks there first, and comes back by it. Leave it out for a stair, a hatch or a door in the middle',
+        ['north', 'south', 'east', 'west', 'inside'],
+        'The side of this map they leave by, north being the top, as the players, the dossier or the story say, or the likeliest one: the party walks there first, and comes back by it. "inside" only for a stair, a hatch or a door in the middle',
+        true,
       ),
     },
   },

@@ -869,7 +869,7 @@ describe('go_to_place', () => {
     test('goes on when it stands there already, nobody leads or they flee a combat', async () => {
       const [foe, hero] = tokens() as [BoardToken, BoardToken];
       for (const [present, fighting] of [
-        [[foe, { ...hero, y: 1 }], false],
+        [[foe, { ...hero, x: 3, y: 0 }], false],
         [[foe], false],
         [[foe, hero], true],
       ] as const) {
