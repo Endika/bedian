@@ -12,6 +12,7 @@ export type ReadSpell = (
     readonly spellId: string;
     readonly level?: number | undefined;
     readonly keptAt?: number | undefined;
+    readonly metamagic?: string | undefined;
   },
 ) =>
   | { readonly ok: true; readonly spell: DirectSpell }

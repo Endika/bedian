@@ -20,6 +20,10 @@ export interface DirectSpell extends SpellPower {
   readonly halfOnMiss?: boolean;
   /** How many friends its area leaves out. */
   readonly spares?: number;
+  /** The first it is aimed at resists it with disadvantage. */
+  readonly heightened?: boolean;
+  /** Paid for the metamagic called `name`; `was` counts those spent before. */
+  readonly sorceryPoints?: { readonly name: string; readonly cost: number; readonly was: number };
   /** What its caster recovers when it heals another. */
   readonly healsCaster?: number;
   /** It was kept up already: it takes no slot and is not cast anew. */

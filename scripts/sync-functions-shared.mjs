@@ -96,6 +96,7 @@ export const SHARED_SOURCES = [
   'src/application/character/award.ts',
   'src/application/character/castSpell.ts',
   'src/application/character/directSpell.ts',
+  'src/application/character/metamagic.ts',
   'src/application/character/spellOrder.ts',
   'src/application/character/spentMagic.ts',
   'src/application/character/characterDto.ts',

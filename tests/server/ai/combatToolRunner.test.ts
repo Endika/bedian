@@ -89,7 +89,7 @@ describe('attack', () => {
     };
     expect(await strike({ outcome: 'crit' })).toHaveProperty(
       'data.note',
-      expect.stringContaining('twice its dice'),
+      expect.stringContaining('cast it now with cast_spell'),
     );
     expect(await strike({ outcome: 'crit', fell: 'down' })).not.toHaveProperty('data.note');
     expect(await strike({ outcome: 'hit' })).not.toHaveProperty('data.note');

@@ -211,6 +211,12 @@ describe('srdCombat saving throws', () => {
     expect(srdCombat.saveMode({ ...lucky, conditions: ['restrained'] }, 'dex').mode).toBe('normal');
   });
 
+  it('is worse for who is hindered, whatever the ability', () => {
+    const hindered = { ...clear, saveDisadvantage: true };
+    expect(srdCombat.saveMode(hindered, 'wis').mode).toBe('disadvantage');
+    expect(srdCombat.saveMode({ ...hindered, saveAdvantages: ['wis'] }, 'wis').mode).toBe('normal');
+  });
+
   it('is better against a condition it resists, whatever the ability, and against no other', () => {
     const brave = { ...clear, conditionSaveAdvantages: ['paralyzed', 'frightened'] };
     expect(srdCombat.saveMode(brave, 'wis', 'frightened').mode).toBe('advantage');

@@ -27,7 +27,11 @@ export type SaveResult = {
 };
 
 /** With no `dc` nobody rolls and all take it whole. */
-export type Save = Omit<FighterSave, 'id' | 'dc'> & { dc: number | null };
+export type Save = Omit<FighterSave, 'id' | 'dc'> & {
+  dc: number | null;
+  /** The token that rolls it with disadvantage. */
+  hinders?: string | undefined;
+};
 
 export type SaveContext = {
   actor: EventActor;
@@ -90,6 +94,7 @@ async function rollSave(
       dodging,
       saveAdvantages: fighter.saveAdvantages,
       conditionSaveAdvantages: fighter.conditionSaveAdvantages,
+      saveDisadvantage: save.hinders === token.id,
     },
     save.abilityId,
     save.conditionId,

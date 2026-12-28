@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { directSpell, directSpells } from '../../../src/application/character/directSpell';
+import { withMetamagic } from '../../../src/application/character/metamagic';
 import type { Character } from '../../../src/domain/character/Character';
+import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import {
   abilityScores,
   classLevels,
@@ -187,12 +189,85 @@ describe('a spell as a character casts it', () => {
   test('is refused when it is not ready, not known to roll, changed, blocked or out of slots', () => {
     expect(codeOf(wizard(5), 'lightning-bolt')).toBe('spell_not_ready');
     expect(codeOf(wizard(5), 'shield')).toBe('not_direct');
-    const sorcerer = caster('sorcerer', 5, { prepared: ['fireball'] });
-    expect(codeOf(sorcerer, 'fireball')).toBe('not_direct');
     const clad = { equipment: [worn('plate-armor')] };
     expect(codeOf(wizard(5, clad), 'fireball')).toBe('armor_blocks');
     expect(codeOf(wizard(5, clad), 'fire-bolt')).toBe('armor_blocks');
     expect(codeOf(wizard(5, { spentSlots: { '3': 2 } }), 'fireball')).toBe('no_slots_left');
+  });
+});
+
+describe('a spell cast with a metamagic', () => {
+  /** Of level 5, with 5 points and a modifier of 0 or 3. */
+  const sorcerer = (options: string[], over: Partial<Character> = {}) =>
+    caster(
+      'sorcerer',
+      5,
+      { cantrips: ['fire-bolt', 'shocking-grasp'], prepared: ['fireball', 'burning-hands'] },
+      { classFeatureChoices: { 'sorcerer-metamagic': { metamagic: options } }, ...over },
+    );
+  const all = ['careful', 'distant', 'heightened', 'quickened', 'subtle', 'empowered'].map(
+    (name) => `${name}-spell`,
+  );
+  const cast = (metamagic: string, spellId = 'fireball', character = sorcerer(all)) =>
+    directSpell(character, profile, { spellId, metamagic });
+
+  test('is what it was, changed as the metamagic says, and takes its points', () => {
+    const wise = { baseAbilityScores: abilityScores(10, 10, 10, 10, 10, 16) };
+    expect(cast('careful-spell')).toMatchObject({
+      spell: { spares: 1, sorceryPoints: { name: 'Conjuro cuidadoso', cost: 1, was: 0 } },
+    });
+    expect(cast('careful-spell', 'fireball', sorcerer(all, wise))).toMatchObject({
+      spell: { spares: 3 },
+    });
+    expect(cast('distant-spell')).toMatchObject({ spell: { effect: { rangeFeet: 300 } } });
+    expect(cast('distant-spell', 'shocking-grasp')).toMatchObject({
+      spell: { effect: { rangeFeet: 30 } },
+    });
+    expect(cast('heightened-spell')).toMatchObject({
+      spell: { heightened: true, sorceryPoints: { cost: 2 } },
+    });
+    expect(cast('quickened-spell', 'fire-bolt')).toMatchObject({ spell: { economy: 'bonus' } });
+    const spent = sorcerer(all, { spentSlots: { 'sorcery-points': 4 } });
+    expect(cast('subtle-spell', 'fireball', spent)).toMatchObject({
+      spell: { economy: 'action', sorceryPoints: { cost: 1, was: 4 } },
+    });
+  });
+
+  test('is refused when it changes nothing, or is not the sorcerer who may pay for it', () => {
+    const codes = (...of: Parameters<typeof cast>) => {
+      const read = cast(...of);
+      return read.ok ? null : read.code;
+    };
+    expect(codes('careful-spell', 'fire-bolt')).toBe('no_metamagic');
+    expect(codes('heightened-spell', 'fire-bolt')).toBe('no_metamagic');
+    expect(codes('distant-spell', 'burning-hands')).toBe('no_metamagic');
+    expect(codes('quickened-spell', 'fireball', sorcerer(['subtle-spell']))).toBe('no_metamagic');
+    const poor = sorcerer(all, { spentSlots: { 'sorcery-points': 4 } });
+    expect(codes('quickened-spell', 'fireball', poor)).toBe('no_metamagic');
+    expect(codes('subtle-spell', 'fireball', wizard(5))).toBe('no_metamagic');
+    // The game master plays this one.
+    expect(codes('empowered-spell')).toBe('not_direct');
+  });
+
+  test('is quickened only when it takes the action', () => {
+    const read = cast('subtle-spell', 'fire-bolt');
+    const plain = (read as { spell: DirectSpell }).spell;
+    const quickened = (economy: DirectSpell['economy']) =>
+      withMetamagic(sorcerer(all), profile, { ...plain, economy }, 'quickened-spell');
+    expect(quickened('action')).toMatchObject({ ok: true, spell: { economy: 'bonus' } });
+    expect(quickened('bonus')).toStrictEqual({ ok: false, code: 'no_metamagic' });
+  });
+
+  test('is not for the spells of another class', () => {
+    const none = { cantripIds: [], preparedIds: [], spellbookIds: [] };
+    const both = sorcerer(['subtle-spell'], {
+      classes: [classLevels('sorcerer', 5), classLevels('wizard', 1)],
+      spells: {
+        byClass: { sorcerer: none, wizard: { ...none, cantripIds: ['fire-bolt'] } },
+        bonusCantripIds: {},
+      },
+    });
+    expect(cast('subtle-spell', 'fire-bolt', both)).toMatchObject({ code: 'no_metamagic' });
   });
 });
 
@@ -273,5 +348,5 @@ describe('what the features of its caster add', () => {
 test('the spells cast whole are those ready with an effect that no feature changes', () => {
   const ids = (character: Character) => directSpells(character, profile).map(({ id }) => id);
   expect(ids(wizard(5))).toStrictEqual(['fire-bolt', 'fireball']);
-  expect(ids(caster('sorcerer', 5, { cantrips: ['fire-bolt'] }))).toStrictEqual([]);
+  expect(ids(caster('sorcerer', 5, { cantrips: ['fire-bolt'] }))).toStrictEqual(['fire-bolt']);
 });

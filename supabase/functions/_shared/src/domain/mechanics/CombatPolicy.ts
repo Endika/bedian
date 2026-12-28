@@ -25,6 +25,7 @@ export interface CombatState {
   readonly reckless?: boolean;
   /** By what it is or wears. */
   readonly saveAdvantages?: readonly string[] | undefined;
+  readonly saveDisadvantage?: boolean | undefined;
   /** Whatever the ability. */
   readonly conditionSaveAdvantages?: readonly string[] | undefined;
 }
