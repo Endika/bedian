@@ -106,12 +106,13 @@ const AGAIN: Readonly<Record<NonNullable<SpellEffect['again']>, string>> = {
 
 const MOVED = 'cast again on another creature once that one falls';
 
-/** Dice go with those the model resolves, as it may remember the ones of another edition. */
+/** The name is what players write. Dice go with those the model resolves, as it may remember the ones of another edition. */
 const spellText =
   (whole: ReadonlySet<string>, characterLevel: number, unit: DistanceUnit) =>
   (spell: Spell): string => {
     const { effect } = spell;
     const facts = [
+      spell.name,
       ...(spell.level > 0 ? [`${spell.level}`] : []),
       ...(effect && whole.has(spell.id)
         ? [
@@ -133,7 +134,7 @@ const spellText =
           ]
         : [...rollText(spell), ...diceAt(spell, characterLevel)]),
     ];
-    return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;
+    return `${spell.id} (${facts.join(', ')})`;
   };
 
 const RECOVERED: Readonly<Record<MagicRecovery['gives']['kind'], string>> = {
@@ -166,12 +167,12 @@ function renderSpells(
         `Spellcasting (${abilityId}): spell attack ${signed(attackBonus)}, save DC ${saveDc}, and ${signed(attackBonus - stats.proficiencyBonus)} to the dice of a spell that heals`,
     ),
     ...(cantrips.length > 0
-      ? [list('Cantrips ("whole" and its reach, or attack or save and dice)', cantrips)]
+      ? [list('Cantrips (name, and "whole" and its reach, or attack or save and dice)', cantrips)]
       : []),
     ...(leveled.length > 0
       ? [
           list(
-            'Spells ready (level, and "whole" and its reach, or attack or save and dice)',
+            'Spells ready (name, level, and "whole" and its reach, or attack or save and dice)',
             leveled,
           ),
         ]
