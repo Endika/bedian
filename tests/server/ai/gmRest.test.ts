@@ -5,7 +5,7 @@ import { createToolRunner } from '../../../src/server/ai/gmToolRunner';
 import type { ToolContext } from '../../../src/server/ai/toolResult';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeSearch } from '../../fakes/fakeSearch';
-import { noTravel } from '../../fakes/fakeTravel';
+import { noBoardYet, noTravel } from '../../fakes/fakeTravel';
 import { noConcentration, noLastingEffect } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
@@ -27,6 +27,7 @@ function setup() {
     patch: async () => ({ ok: false, error: 'unavailable' }),
     roll: async () => ({ ok: false, error: 'unavailable' }),
     travel: noTravel,
+    boardOfPlace: noBoardYet,
     search: createFakeSearch(),
     rest: rest.apply,
     giveHomebrew: noGift,
