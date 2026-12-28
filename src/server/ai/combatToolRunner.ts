@@ -123,8 +123,12 @@ const CRITICAL_NOTE =
 
 const CAST_NOTE =
   'the slot, the action and the hit points are written already: narrate it, and send no other call for them';
+const STILL_UP =
+  '. Who has "targetFell" false is still up and fighting: tell no fall, no death and no end of the fight for them';
 const HOW_TO_AIM =
   'aim it with "targetIds" at no more creatures than the spell reaches, or an area at one creature or at the cell of "x" and "y", never both; and give a "damageType" only to a spell that lets its caster choose, one of those it lists';
+
+type Cast = Extract<ActReply, { ok: true }>['cast'];
 
 /** Harm that felled nobody says so, for a model tells a great blow as a fall. */
 const standing = (harm: { damage?: unknown; fell?: unknown } | undefined) =>
@@ -133,6 +137,11 @@ const standing = (harm: { damage?: unknown; fell?: unknown } | undefined) =>
 const eachStanding = <Harm extends { damage?: unknown; fell?: unknown }>(
   harms: readonly Harm[] | undefined,
 ) => harms?.map((harm) => ({ ...harm, ...standing(harm) }));
+
+const castNote = ({ attacks = [], saves = [] }: NonNullable<Cast>): string =>
+  [...attacks, ...saves].some((harm) => 'targetFell' in standing(harm))
+    ? `${CAST_NOTE}${STILL_UP}`
+    : CAST_NOTE;
 
 /** What a whole spell came to, in a combat or out of it. */
 export function castResult(call: ToolCall, reply: ActReply | EffectReply): ToolResult {
@@ -160,7 +169,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
       cast: JSON.stringify(
         cast && { ...cast, attacks: eachStanding(cast.attacks), saves: eachStanding(cast.saves) },
       ),
-      note: turn.replayed ? REPLAYED_NOTE : critical ? CRITICAL_NOTE : cast && CAST_NOTE,
+      note: turn.replayed ? REPLAYED_NOTE : critical ? CRITICAL_NOTE : cast && castNote(cast),
     }),
   );
 }
