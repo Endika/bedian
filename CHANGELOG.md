@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.361.0](https://github.com/Endika/bedian/compare/v0.360.9...v0.361.0) (2026-12-28)
+
+
+### Features
+
+* hide where a light comes from ([c1be424](https://github.com/Endika/bedian/commit/c1be4244c5945cb68f8c131ef7afb10b23fba190))
+
 ## [0.360.9](https://github.com/Endika/bedian/compare/v0.360.8...v0.360.9) (2026-12-28)
 
 
