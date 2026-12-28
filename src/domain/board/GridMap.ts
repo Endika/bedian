@@ -116,6 +116,11 @@ export type Trap = {
   halfOnSuccess: boolean;
   conditionId: string | null;
   rearms: boolean;
+  /**
+   * How far it bursts from the middle of its zone, in feet, onto whoever no wall shelters. Omitted
+   * when only whoever goes onto it is caught.
+   */
+  burstFeet?: number;
 };
 
 /** Indices `y * width + x`, without repeats. */

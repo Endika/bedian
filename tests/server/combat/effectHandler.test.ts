@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import type { GridMap } from '../../../src/domain/board/GridMap';
 import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import type { EffectRequest } from '../../../src/server/combat/effectPlan';
 import type { CombatEvent } from '../../../src/server/combat/ports';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
+import { openMap, withWall } from '../../domain/board/moveFixtures';
 import { ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, KEY, ORC, SHADE, world } from './world';
 
 const EFFECT = 'f0000000-0000-4000-8000-0000000000e1';
@@ -554,6 +556,90 @@ describe('a saving throw nobody causes', () => {
       result: { outcome: 'failure', total: null, natural: null, damage: 5 },
     });
     expect(w.dice.requests).toStrictEqual([]);
+  });
+
+  describe('that bursts', () => {
+    const bursting = (naturals: number[], walls: readonly number[] = []) => {
+      const w = world({ naturals });
+      const open = { ...openMap(12, 8), fog: false, ambientLight: 'bright' as const };
+      w.boards.board.map = walls.reduce(
+        (map, y) => withWall(map, { x: 5, y }, { x: 6, y }),
+        open as GridMap,
+      );
+      for (const [id, x] of [
+        [ARIA, 4],
+        [GOB1, 5],
+        [GOB2, 6],
+        [BRAN, 9],
+        [ORC, 10],
+        [SHADE, 11],
+      ] as const) {
+        Object.assign(w.token(id), { x, y: 3, size: 1 });
+      }
+      return w;
+    };
+    const burst = { x: 5, y: 3, feet: 10 };
+    const saved = (w: ReturnType<typeof world>) =>
+      bodies(w.combats.events).flatMap(({ what, who }) =>
+        what === 'save' ? [(who as { token_id: string }).token_id] : [],
+      );
+
+    test('is made by everybody within its reach against the same damage, whoever set it off first', async () => {
+      const w = bursting([4, 3, 18, 3]);
+      const reply = await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { damage: '1d6', burst }));
+      expect(saved(w)).toStrictEqual([GOB1, ARIA, GOB2]);
+      expect(w.dice.requests.filter(({ spec }) => spec === '1d6')).toHaveLength(1);
+      expect(reply).toMatchObject({ ok: true, result: { outcome: 'failure', damage: 4 } });
+      const { saves } = (reply as unknown as { result: { saves: string } }).result;
+      expect(JSON.parse(saves)).toMatchObject([
+        { tokenId: GOB1, damage: 4 },
+        { tokenId: ARIA, damage: 2 },
+        { tokenId: GOB2, damage: 4 },
+      ]);
+    });
+
+    test('is drawn before the saves, as caused by nobody', async () => {
+      const w = bursting([3, 3, 3]);
+      await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { burst }));
+      const [drawn, first] = w.combats.events;
+      expect(drawn).toMatchObject({
+        kind: 'combat_area',
+        visibility: 'all',
+        body: { who: null, shape: 'sphere', damage_type_id: 'piercing' },
+      });
+      expect(drawn?.body.cells).toHaveLength(13);
+      expect(first?.kind).toBe('combat_roll');
+    });
+
+    test('spares whoever a wall shelters', async () => {
+      const w = bursting([3, 3], [0, 1, 2, 3, 4, 5, 6, 7]);
+      await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { burst }));
+      expect(saved(w)).toStrictEqual([GOB1, ARIA]);
+      expect(w.token(GOB2).hpCurrent).toBe(7);
+    });
+
+    test('catches whoever set it off wherever they are, and any cell of a large one', async () => {
+      const w = bursting([3, 3, 3, 3, 3]);
+      Object.assign(w.token(ORC), { x: 7, size: 2 });
+      await w.ai.effect(CAMPAIGN, EFFECT, save(BRAN, { burst }));
+      expect(saved(w)[0]).toBe(BRAN);
+      expect(saved(w)).toContain(ORC);
+    });
+
+    test('goes on for the rest when whoever set it off cannot be hurt, and is refused with nobody', async () => {
+      const w = bursting([3, 3]);
+      Object.assign(w.token(GOB1), { hpCurrent: 0 });
+      expect(await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { burst }))).toMatchObject({
+        ok: true,
+      });
+      expect(saved(w)).toStrictEqual([ARIA, GOB2]);
+      const alone = bursting([]);
+      Object.assign(alone.token(GOB1), { x: 0, y: 7, hpCurrent: 0 });
+      const nowhere = { x: 0, y: 7, feet: 5 };
+      expect(await alone.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { burst: nowhere }))).toStrictEqual(
+        { ok: false, error: 'invalid_target' },
+      );
+    });
   });
 
   test('refuses what has nothing to say, a creature that is down, and a request that is not well made', async () => {

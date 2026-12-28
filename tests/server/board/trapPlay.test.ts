@@ -14,9 +14,11 @@ const TRAP: Trap = {
   rearms: false,
 };
 
+const MAP = { width: 10 };
+
 describe('what a trap does to the one that goes off in it', () => {
   test('is a saving throw that nobody causes, as the trap says it, named as the zone is', () => {
-    expect(trapEffect('t1', { name: ' Losa suelta ' }, TRAP)).toStrictEqual({
+    expect(trapEffect(MAP, 't1', { name: ' Losa suelta ', cells: [13] }, TRAP)).toStrictEqual({
       kind: 'save',
       tokenId: 't1',
       label: 'Losa suelta',
@@ -27,7 +29,16 @@ describe('what a trap does to the one that goes off in it', () => {
       halfOnSuccess: true,
       conditionId: null,
     });
-    expect(trapEffect('t1', { name: '  ' }, TRAP)).toMatchObject({ label: 'Trampa' });
+    expect(trapEffect(MAP, 't1', { name: '  ', cells: [13] }, TRAP)).toMatchObject({
+      label: 'Trampa',
+    });
+  });
+
+  test('bursts from the middle of its zone when it is one that bursts', () => {
+    const chest = { name: 'Cofre', cells: [12, 13, 14] };
+    expect(trapEffect(MAP, 't1', chest, { ...TRAP, burstFeet: 10 })).toMatchObject({
+      burst: { x: 3, y: 1, feet: 10 },
+    });
   });
 
   test('is anything only when it does damage or gives a condition', () => {

@@ -289,15 +289,15 @@ export type AreaFacts = {
   seen: ReadonlySet<number>;
 };
 
-/** The group is told only the cells it sees now. */
+/** The group is told only the cells it sees now. A null caster is a trap. */
 export async function areaLines(
   actor: EventActor,
   facts: AreaFacts,
-  caster: BoardToken,
+  caster: BoardToken | null,
   nextId: () => Promise<string>,
 ): Promise<CombatEvent[]> {
   const make = (view: View, cells: readonly number[]): Body => ({
-    who: whoIn(view, [caster]),
+    who: caster && whoIn(view, [caster]),
     ...(facts.damageTypeId === null ? {} : { damage_type_id: facts.damageTypeId }),
     shape: facts.shape,
     cells,

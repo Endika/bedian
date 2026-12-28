@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
-import type { Trap, Zone } from '../../domain/board/GridMap';
+import type { GridMap, Trap, Zone } from '../../domain/board/GridMap';
+import { burstStart } from '../../domain/board/traps';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { EffectRequest } from '../combat/effectPlan';
 import { uuidFromKey } from '../combat/uuidFromKey';
@@ -12,8 +13,9 @@ export const hasEffect = ({ damage, conditionId }: Trap): boolean =>
 
 /** Nobody causes it. */
 export const trapEffect = (
+  map: Pick<GridMap, 'width'>,
   tokenId: string,
-  zone: Pick<Zone, 'name'>,
+  zone: Pick<Zone, 'name' | 'cells'>,
   trap: Trap,
 ): EffectRequest => ({
   kind: 'save',
@@ -25,6 +27,9 @@ export const trapEffect = (
   damageTypeId: trap.damageTypeId,
   halfOnSuccess: trap.halfOnSuccess,
   conditionId: trap.conditionId,
+  ...(trap.burstFeet !== undefined && {
+    burst: { ...burstStart(map, zone), feet: trap.burstFeet },
+  }),
 });
 
 export const trapText = (who: BoardToken, zone: Pick<Zone, 'name'>): string => {

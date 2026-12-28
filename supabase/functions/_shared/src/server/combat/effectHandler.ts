@@ -1,8 +1,10 @@
 // Generated from src/server/combat/effectHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import type { ByProfile } from '../ByProfile.ts';
 import type { BoardReader, ConditionCatalog } from '../board/ports.ts';
+import { cellsSeenNow } from '../board/sight.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import { type EffectError, type EffectRequest, type EffectResult, planEffect } from './effectPlan.ts';
@@ -24,6 +26,7 @@ export type EffectDeps = {
   conditions: ConditionCatalog;
   roller: CombatRoller;
   combatFor: ByProfile<CombatPolicy>;
+  visionFor: ByProfile<VisionPolicy>;
   sha256: Sha256;
 };
 
@@ -32,7 +35,8 @@ const ATTEMPTS = 2;
 
 /** The same `key` writes nothing; a moved board is redone with the same dice. */
 export function createEffectCore(deps: EffectDeps) {
-  const { store, combats, fighters, casters, conditions, roller, combatFor, sha256 } = deps;
+  const { store, combats, fighters, casters, conditions, roller, combatFor, visionFor, sha256 } =
+    deps;
 
   return async (
     actor: EventActor,
@@ -42,7 +46,8 @@ export function createEffectCore(deps: EffectDeps) {
     request: EffectRequest,
   ): Promise<EffectReply> => {
     const policy = combatFor(campaign.profileId);
-    if (!policy) return { ok: false, error: 'unavailable' };
+    const vision = visionFor(campaign.profileId);
+    if (!policy || !vision) return { ok: false, error: 'unavailable' };
 
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const combat = await combats.current(campaignId);
@@ -62,6 +67,7 @@ export function createEffectCore(deps: EffectDeps) {
           fighters,
           casters,
           conditions: await conditions.idsOf(board.profileId),
+          seenNow: () => cellsSeenNow(board.map, board.tokens, vision),
           nextId: ids,
           roll: async ({ spec, purpose, visibility }) =>
             roller({

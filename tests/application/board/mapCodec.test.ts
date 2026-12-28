@@ -185,6 +185,7 @@ describe('a zone with a clue or a trap', () => {
       { ...(map.zones[0] as Zone), id: 'z2', trap },
       { ...(map.zones[0] as Zone), id: 'z3', clue, trap },
       { ...(map.zones[0] as Zone), id: 'z4' },
+      { ...(map.zones[0] as Zone), id: 'z5', trap: { ...trap, burstFeet: 10 } },
     ];
     const read = fromRecord(withData(map, { zones }))?.map;
     expect(read?.zones).toStrictEqual(zones);

@@ -43,7 +43,12 @@ export function createTrapFinisher({ states, authorOf, effect }: TrapDeps): Trap
       const done =
         !zone?.trap || tokenId === null
           ? true
-          : await effect(board.campaignId, actor, key, trapEffect(tokenId, zone, zone.trap))
+          : await effect(
+              board.campaignId,
+              actor,
+              key,
+              trapEffect(board.map, tokenId, zone, zone.trap),
+            )
               .then((reply) => reply.ok || FINAL_EFFECT_ERRORS.includes(reply.error))
               .catch(() => undefined);
       if (!done) continue;
