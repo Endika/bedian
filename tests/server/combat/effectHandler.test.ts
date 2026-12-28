@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import { cellOfCode } from '../../../src/domain/board/areaCells';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import { createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
@@ -617,6 +618,11 @@ describe('a saving throw nobody causes', () => {
       await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { burst }));
       expect(saved(w)).toStrictEqual([GOB1, ARIA]);
       expect(w.token(GOB2).hpCurrent).toBe(7);
+      const cells = w.combats.events[0]?.body.cells as number[];
+      expect(cells.map((code) => cellOfCode(code).x)).toStrictEqual(
+        expect.not.arrayContaining([6]),
+      );
+      expect(cells).toHaveLength(9);
     });
 
     test('catches whoever set it off wherever they are, and any cell of a large one', async () => {

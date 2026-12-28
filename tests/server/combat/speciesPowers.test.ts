@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { cellCode } from '../../../src/domain/board/areaCells';
 import type { ClassFeature } from '../../../src/domain/character/ClassFeatures';
 import { createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
 import { featuresLeft } from '../../../src/server/combat/featurePlan';
@@ -92,6 +93,8 @@ describe('the breath of a dragonborn', () => {
     walled.roll(9, 2);
     ok(await walled.use(GOB1));
     expect(walled.requests()).toHaveLength(2);
+    const drawn = walled.combats.events.find(({ kind }) => kind === 'combat_area');
+    expect(drawn?.body.cells).not.toContain(cellCode({ x: 3, y: 1 }));
   });
 
   test('needs somebody else it can aim at, up and near enough', async () => {

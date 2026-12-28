@@ -575,6 +575,9 @@ describe('a spell with an area', () => {
     const reply = await w.cast('fireball', { x: 2, y: 1 });
     expect(reply).toMatchObject({ cast: { saves: [{ tokenId: ARIA }, { tokenId: GOB1 }] } });
     expect(w.hp(GOB2)).toBe(30);
+    const drawn = w.combats.events.find(({ kind }) => kind === 'combat_area');
+    expect(drawn?.body.cells).toContain(cellCode({ x: 1, y: 1 }));
+    expect(drawn?.body.cells).not.toContain(cellCode({ x: 3, y: 1 }));
   });
 
   test('goes no further than its range, nor past a wall, nor off the map', async () => {

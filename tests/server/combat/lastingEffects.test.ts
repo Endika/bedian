@@ -6,6 +6,7 @@ import {
   reaches,
   readLastingEffect,
 } from '../../../src/server/combat/lastingEffects';
+import { withWall } from '../../domain/board/moveFixtures';
 import { ANA, ARIA, BRAN, CAMPAIGN, cast, GM, GOB1, GOB2, KEY, KEY2, ORC, world } from './world';
 
 const WALL: LastingEffect = {
@@ -75,8 +76,8 @@ describe('whom it reaches', () => {
     y,
   });
   const caster = at(ARIA, 1, 1);
-  const who = (effect: Partial<LastingEffect>, token: BoardToken) =>
-    reaches(map, { ...WALL, ...effect }, caster, token);
+  const who = (effect: Partial<LastingEffect>, token: BoardToken, ground = map) =>
+    reaches(ground, { ...WALL, ...effect }, caster, token);
 
   test('the ones it names, wherever they are', () => {
     expect(who({ reach: { targetIds: [ORC] } }, at(ORC, 5, 5))).toBe(true);
@@ -98,6 +99,21 @@ describe('whom it reaches', () => {
     expect(who({ reach: { area, beyondFeet: 5 } }, at(ORC, 4, 1))).toBe(false);
     const wide = { ...area, feet: 15 };
     expect(who({ reach: { area: wide, beyondFeet: 0 } }, caster)).toBe(true);
+  });
+
+  test('nobody behind a wall, though a line of fire burns all along it', () => {
+    let walled = map;
+    for (let y = 0; y < map.height; y += 1) walled = withWall(walled, { x: 1, y }, { x: 2, y });
+    const near = at(ORC, 2, 1);
+    expect(who({ reach: { aroundFeet: 5 } }, near, walled)).toBe(false);
+    const ball = { shape: 'cube', x: 1, y: 1, feet: 5 } as const;
+    expect(who({ reach: { area: ball, beyondFeet: 5 } }, near)).toBe(true);
+    expect(who({ reach: { area: ball, beyondFeet: 5 } }, near, walled)).toBe(false);
+    const wide = { ...ball, feet: 15 };
+    expect(who({ reach: { area: wide, beyondFeet: 0 } }, near, walled)).toBe(false);
+    const line = { shape: 'line', x: 1, y: 1, feet: 20, aim: { x: 1, y: 2 } } as const;
+    const corner = withWall(map, { x: 1, y: 1 }, { x: 2, y: 1 });
+    expect(who({ reach: { area: line, beyondFeet: 5 } }, at(ORC, 2, 4), corner)).toBe(true);
   });
 
   test('never the ones it spares', () => {

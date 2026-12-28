@@ -9,7 +9,7 @@ import { type ActContext, mayMakeUp, type PlanReply } from './actContext.ts';
 import { areaLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import type { Fighter } from './ports.ts';
-import { clearLine } from './reach.ts';
+import { clearLine, unsheltered } from './reach.ts';
 import { resolveSaves, type Save, type SaveResult } from './saveResolution.ts';
 
 export type { SaveResult } from './saveResolution.ts';
@@ -40,7 +40,8 @@ const isOn = ({ width, height }: GridMap, x: number, y: number): boolean => x < 
 function areaOn(map: GridMap, area: AreaTemplate): { shape: AreaShape; cells: number[] } | null {
   const { x, y, aim } = area;
   if (!isOn(map, x, y) || (aim !== undefined && !isOn(map, aim.x, aim.y))) return null;
-  return { shape: area.shape, cells: areaCells(area, map) };
+  const cells = unsheltered(map, { x, y, size: 1 }, areaCells(area, map));
+  return { shape: area.shape, cells };
 }
 
 /** A wall shelters who is behind it, seen from where the effect starts. Failing without a roll (paralysed, say) takes the whole failure. */

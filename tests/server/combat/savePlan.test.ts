@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { areaCells } from '../../../src/domain/board/areaCells';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
+import { unsheltered } from '../../../src/server/combat/reach';
 import { withEdge } from '../../domain/board/moveFixtures';
 import { caster, llamarada } from './caster';
 import { bodyOf, goblin, ok, refused, rollLinesOf } from './fight';
@@ -192,10 +193,10 @@ describe('the area of a saving throw', () => {
     w.lines().filter(({ kind }) => kind === 'combat_area');
 
   /** The map with a wall right of column 7 and the light of day, so the party sees the cells to its left. */
-  const walled = (w: Awaited<ReturnType<typeof caster>>) => {
+  const walled = (w: Awaited<ReturnType<typeof caster>>, gap?: number) => {
     let map: GridMap = { ...w.boards.board.map, fog: true, ambientLight: 'bright' };
     for (let y = 0; y < map.height; y += 1) {
-      map = withEdge(map, { x: 7, y }, { x: 8, y }, { kind: 'wall' });
+      if (y !== gap) map = withEdge(map, { x: 7, y }, { x: 8, y }, { kind: 'wall' });
     }
     w.boards.board.map = map;
   };
@@ -218,20 +219,24 @@ describe('the area of a saving throw', () => {
 
   test('is told to the group with only the cells it sees now, and whole to the game master, never the centre', async () => {
     const w = await caster();
-    walled(w);
+    walled(w, 4);
     w.roll(10, 5);
     ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(7, 3, 15)));
     const [gm, all] = areaLinesOf(w);
     expect(gm).toMatchObject({ visibility: 'gm' });
     expect(all).toMatchObject({ visibility: 'all' });
-    const whole = areaCells({ shape: 'sphere', x: 7, y: 3, feet: 15 }, MAP);
+    const whole = unsheltered(
+      w.boards.board.map,
+      { x: 7, y: 3, size: 1 },
+      areaCells({ shape: 'sphere', x: 7, y: 3, feet: 15 }, MAP),
+    );
     const cells = (line: unknown) => bodyOf(line as never).cells as number[];
     expect(cells(gm)).toEqual(whole);
     const told = cells(all);
     expect(told.length).toBeGreaterThan(0);
     expect(told.length).toBeLessThan(whole.length);
-    expect(told.every((cell) => cell % 60 < 8)).toBe(true);
-    expect(told).toEqual(whole.filter((cell) => cell % 60 < 8));
+    expect(whole).toEqual(expect.arrayContaining(told));
+    expect(told).toEqual(expect.arrayContaining(whole.filter((cell) => cell % 60 < 8)));
     expect(bodyOf(gm as never).twin).toBe(bodyOf(all as never).twin);
     expect(JSON.stringify(bodyOf(all as never))).not.toContain(String(7 + 3 * 60 + 1000));
     expect(Object.keys(bodyOf(all as never)).sort()).toEqual([

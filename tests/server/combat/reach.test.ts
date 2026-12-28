@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { cellCode } from '../../../src/domain/board/areaCells';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
-import { clearLine, hostileNearby } from '../../../src/server/combat/reach';
+import { clearLine, hostileNearby, unsheltered } from '../../../src/server/combat/reach';
 import { openMap, withEdge, withWall } from '../../domain/board/moveFixtures';
 import { boardToken } from '../board/boardFixtures';
 
@@ -27,6 +28,15 @@ describe('the line between two creatures', () => {
     expect(clearLine(walled, at(3, 3), at(5, 3))).toBe(false);
     expect(clearLine(walled, at(2, 2, 2), at(5, 3))).toBe(true);
     expect(clearLine(walled, at(5, 3), at(2, 2, 2))).toBe(true);
+  });
+});
+
+describe('the cells of an area', () => {
+  test('are the ones no wall shelters from where it starts, by any of its cells', () => {
+    const walled = withWall(MAP, { x: 3, y: 3 }, { x: 4, y: 3 });
+    const [here, beyond] = [cellCode(at(2, 3)), cellCode(at(5, 3))];
+    expect(unsheltered(walled, at(3, 3), [here, beyond])).toStrictEqual([here]);
+    expect(unsheltered(walled, at(2, 2, 2), [here, beyond])).toStrictEqual([here, beyond]);
   });
 });
 
