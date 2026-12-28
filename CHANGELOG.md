@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.360.9](https://github.com/Endika/bedian/compare/v0.360.8...v0.360.9) (2026-12-28)
+
+
+### Bug Fixes
+
+* stand beside somebody and not behind their wall ([2dfd6fe](https://github.com/Endika/bedian/commit/2dfd6fe4a84fbcc6180d5150ac46918e0fa7688f))
+
 ## [0.360.8](https://github.com/Endika/bedian/compare/v0.360.7...v0.360.8) (2026-12-28)
 
 
