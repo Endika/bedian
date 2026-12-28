@@ -117,8 +117,8 @@ describe('the sheets of the party', () => {
         'Skills: arcana +5, history +5, insight +4, medicine +4, stealth +3',
         `${TRAITS}Ingenioso, Diestro, Versátil`,
         'Spellcasting (int): spell attack +5, save DC 13, and +3 to the dice of a spell that heals',
-        'Cantrips ("whole" and its reach, or attack or save and dice): acid-splash (whole, an area within 18 m), fire-bolt (whole, within 36 m), light, mage-hand, prestidigitation',
-        'Spells ready (level, and "whole" and its reach, or attack or save and dice): detect-magic (1), magic-missile (1, whole, up to 3 targets within 36 m), shield (1), sleep (1, save)',
+        'Cantrips (name, and "whole" and its reach, or attack or save and dice): acid-splash (Salpicadura ácida, whole, an area within 18 m), fire-bolt (Descarga de fuego, whole, within 36 m), light (Luz), mage-hand (Mano de mago), prestidigitation (Prestidigitación)',
+        'Spells ready (name, level, and "whole" and its reach, or attack or save and dice): detect-magic (Detectar magia, 1), magic-missile (Proyectil mágico, 1, whole, up to 3 targets within 36 m), shield (Escudo, 1), sleep (Dormir, 1, save)',
         'Spell slots left: level 1: 2 of 2',
         'Can recover magic: when a short rest is over',
         'Equipment: dagger x2, quarterstaff x2, robe x2, spellbook, scholars-pack, calligraphers-supplies, book, parchment x8',
@@ -140,7 +140,7 @@ describe('the sheets of the party', () => {
       },
     });
     expect(renderParty([{ character: warlock, tokenId: null }], full, 'm')).toContain(
-      'poison-spray (attack, 2d12)',
+      'poison-spray (Rociada venenosa, attack, 2d12)',
     );
   });
 
@@ -197,7 +197,7 @@ describe('the sheets of the party', () => {
     );
     const wizard = [{ character: wizardCharacter(), tokenId: null }];
     expect(renderParty(wizard, { ...full, spells }, 'm')).toContain(
-      'shield (1, no roll to hit: apply its dice, never attack, 10d6, 2d12)',
+      'shield (Escudo, 1, no roll to hit: apply its dice, never attack, 10d6, 2d12)',
     );
   });
 
@@ -217,10 +217,10 @@ describe('the sheets of the party', () => {
       },
     };
     const sheet = renderParty([{ character: wizard, tokenId: null }], full, 'ft');
-    expect(sheet).toContain('fire-bolt (whole, within 120 ft)');
-    expect(sheet).toContain('burning-hands (1, whole, an area from itself)');
+    expect(sheet).toContain('fire-bolt (Descarga de fuego, whole, within 120 ft)');
+    expect(sheet).toContain('burning-hands (Manos ardientes, 1, whole, an area from itself)');
     expect(sheet).toContain(
-      'chromatic-orb (1, whole, within 90 ft, damage to choose: fire or acid or cold or lightning or thunder or poison)',
+      'chromatic-orb (Orbe cromático, 1, whole, within 90 ft, damage to choose: fire or acid or cold or lightning or thunder or poison)',
     );
   });
 
@@ -236,7 +236,7 @@ describe('the sheets of the party', () => {
       },
     });
     const sheet = renderParty([{ character: warlock, tokenId: null }], full, 'm');
-    expect(sheet).toContain('poison-spray (attack, 2d12)');
+    expect(sheet).toContain('poison-spray (Rociada venenosa, attack, 2d12)');
   });
 
   test('says that a curse goes with the hits, and when it passes to another', () => {
@@ -248,7 +248,7 @@ describe('the sheets of the party', () => {
       },
     });
     expect(renderParty([{ character: ranger, tokenId: null }], full, 'm')).toContain(
-      'hunters-mark (1, whole, on one creature within 27 m, and from then on the server adds its dice to each hit on it, cast again on another creature once that one falls)',
+      'hunters-mark (Marca del cazador, 1, whole, on one creature within 27 m, and from then on the server adds its dice to each hit on it, cast again on another creature once that one falls)',
     );
   });
 
@@ -274,7 +274,7 @@ describe('the sheets of the party', () => {
       },
     });
     expect(renderParty([{ character: druid, tokenId: null }], full, 'm')).toMatch(
-      /flame-blade \(2, whole, [^)]*, then again each turn with an action\)/,
+      /flame-blade \(Hoja de fuego, 2, whole, [^)]*, then again each turn with an action\)/,
     );
   });
 
@@ -287,7 +287,7 @@ describe('the sheets of the party', () => {
       },
     });
     expect(renderParty([{ character: paladin, tokenId: null }], full, 'm')).toContain(
-      'divine-smite (1, whole, right after it lands a melee attack, on whoever took it)',
+      'divine-smite (Castigo divino, 1, whole, right after it lands a melee attack, on whoever took it)',
     );
   });
 
@@ -302,7 +302,7 @@ describe('the sheets of the party', () => {
       },
     });
     expect(renderParty([{ character: ranger, tokenId: null }], full, 'm')).toContain(
-      'ensnaring-strike (1, whole, right after it hits with a weapon, on whoever took it)',
+      'ensnaring-strike (Golpe apresador, 1, whole, right after it hits with a weapon, on whoever took it)',
     );
   });
 
@@ -317,7 +317,7 @@ describe('the sheets of the party', () => {
       },
     });
     expect(renderParty([{ character: wizard, tokenId: null }], full, 'm')).toContain(
-      'acid-arrow (2, whole, within 27 m, its damage in later turns too)',
+      'acid-arrow (Flecha ácida, 2, whole, within 27 m, its damage in later turns too)',
     );
   });
 
@@ -337,9 +337,9 @@ describe('the sheets of the party', () => {
     });
     const sheet = renderParty([{ character: warlock, tokenId: null }], full, 'm');
     expect(sheet).toContain(
-      'hellish-rebuke (1, whole, within 18 m, a reaction, right after a creature hurts it, in the turn of any)',
+      'hellish-rebuke (Reprensión infernal, 1, whole, within 18 m, a reaction, right after a creature hurts it, in the turn of any)',
     );
-    expect(sheet).toContain('poison-spray (whole, within 9 m)');
+    expect(sheet).toContain('poison-spray (Rociada venenosa, whole, within 9 m)');
   });
 
   describe('the homebrew items', () => {
