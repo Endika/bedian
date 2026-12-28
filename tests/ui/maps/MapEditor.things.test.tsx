@@ -242,6 +242,17 @@ describe('zones', () => {
       expect(stored().zones[0].trap.conditionId).toBeNull();
     });
 
+    test('bursts as far as it is told, and only catches whoever steps on it when that is emptied', async () => {
+      await select();
+      fireEvent.change(field('Qué pasa'), { target: { value: 'custom' } });
+      expect(field(/^Estalla/).value).toBe('');
+      fireEvent.change(field(/^Estalla/), { target: { value: '3' } });
+      expect(stored().zones[0].trap.burstFeet).toBe(10);
+      expect(field(/^Estalla/).value).toBe('3');
+      fireEvent.change(field(/^Estalla/), { target: { value: '' } });
+      expect(stored().zones[0].trap).not.toHaveProperty('burstFeet');
+    });
+
     test('says so when the map would not take the damage, and keeps what it had', async () => {
       await select();
       fireEvent.change(field('Qué pasa'), { target: { value: 'custom' } });
