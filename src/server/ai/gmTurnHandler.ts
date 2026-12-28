@@ -92,6 +92,9 @@ const PUT_IT_RIGHT =
 const NOT_GIVEN_UP =
   'the player has not written that the turn is over: it goes on, so tell what has happened and ask what else the character does';
 
+const ONLY_TOLD =
+  'no call was sent, so nothing that the answer tells has happened: no blow, no spell, no step and no end of the turn. Send now the calls of what the player does, and end_turn if they give the turn up; if they only speak, tell it again with no deed in it';
+
 /** Words a player gives up the turn with (the table's button does it otherwise). */
 const GIVES_UP =
   /(?<!\p{L})((termin|acab)(o|amos|ad[oa]|ar)(?! con)|finali(zo|zamos|zar)|(pas(o|amos)|cedo|list[oa]|fin)(?=\s*(\p{P}|$|(el|mi) turno))|nada m[aá]s|es todo|ya est[aá]|(end|pass) my turn|done)(?!\p{L})/iu;
@@ -219,6 +222,8 @@ export function playGmTurn<Tool extends { name: string }>(
       .map(({ label, hpCurrent }) => `${label} has ${hpCurrent} hit points left`);
     return up.length === 0 ? undefined : `${up.join(', ')}${UP_AND_FIGHTING}`;
   };
+  /** A question may well be answered with nothing done. */
+  const acts = context.endTurn !== undefined && !!context.wrote && !context.wrote.includes('?');
   let healingDoubted = false;
   let spellDoubted = false;
   const improvises = async (call: ToolCall): Promise<boolean> => {
@@ -296,6 +301,7 @@ export function playGmTurn<Tool extends { name: string }>(
       stepKey: context.stepKey,
       maySayNothing: combat?.plays === true,
       ...(combat?.plays ? { ifIdle: upInTurn } : {}),
+      ...(acts ? { ifIdle: async () => ONLY_TOLD } : {}),
       closes,
     },
   );
