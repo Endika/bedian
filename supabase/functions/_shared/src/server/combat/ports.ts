@@ -73,7 +73,7 @@ export type NewCombatant = Pick<
 /** `body` is snake case, as the record keeps it, and the database checks it. */
 export type CombatEvent = {
   actor: EventActor;
-  kind: 'combat' | 'combat_roll' | 'combat_effect' | 'combat_area';
+  kind: 'combat' | 'combat_roll' | 'combat_effect' | 'combat_area' | 'award';
   visibility: 'all' | 'gm';
   body: Readonly<Record<string, unknown>>;
 };
@@ -115,6 +115,10 @@ export type SheetChange = {
   temporary?: number;
   /** One unless `uses` says more, up to `max` between rests. */
   use?: { counterId: string; max: number; uses?: number };
+  /** One more spent of that pool, `was` before; `stale` when it no longer is. */
+  slot?: { key: string; was: number };
+  /** Replaces the spell concentrated on before. */
+  concentration?: { spellId: string; level: number };
 };
 
 export type BeginResult =

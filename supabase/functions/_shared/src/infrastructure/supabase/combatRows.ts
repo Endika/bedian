@@ -41,7 +41,14 @@ export const toTokenChange = ({
   ...(stable === undefined ? {} : { stable }),
 });
 
-export const toSheetChange = ({ characterId, current, temporary, use }: SheetChange): Json => ({
+export const toSheetChange = ({
+  characterId,
+  current,
+  temporary,
+  use,
+  slot,
+  concentration,
+}: SheetChange): Json => ({
   character_id: characterId,
   ...(current === undefined ? {} : { current }),
   ...(temporary === undefined ? {} : { temporary }),
@@ -54,6 +61,10 @@ export const toSheetChange = ({ characterId, current, temporary, use }: SheetCha
           ...(use.uses === undefined ? {} : { uses: use.uses }),
         },
       }),
+  ...(slot && { slot }),
+  ...(concentration && {
+    concentration: { spell_id: concentration.spellId, level: concentration.level },
+  }),
 });
 
 export const toSpentChange = ({

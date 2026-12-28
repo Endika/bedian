@@ -281,6 +281,11 @@ describe('applying what happens in a turn', () => {
       { characterId: 'ch1', current: 1, temporary: 0 },
       { characterId: 'ch2', use: { counterId: 'second-wind', max: 3 } },
       { characterId: 'ch3', use: { counterId: 'lay-on-hands', max: 15, uses: 4 } },
+      {
+        characterId: 'ch4',
+        slot: { key: '3', was: 1 },
+        concentration: { spellId: 'web', level: 3 },
+      },
     ],
     spent: [
       {
@@ -325,6 +330,11 @@ describe('applying what happens in a turn', () => {
         { character_id: 'ch1', current: 1, temporary: 0 },
         { character_id: 'ch2', use: { feature: 'second-wind', max: 3 } },
         { character_id: 'ch3', use: { feature: 'lay-on-hands', max: 15, uses: 4 } },
+        {
+          character_id: 'ch4',
+          slot: { key: '3', was: 1 },
+          concentration: { spell_id: 'web', level: 3 },
+        },
       ],
       p_spent: [
         {
@@ -353,6 +363,13 @@ describe('applying what happens in a turn', () => {
       });
     },
   );
+
+  test('is stale when the slots of a caster have changed', async () => {
+    expect(await setup(failing('BD003')).store.apply(input)).toStrictEqual({
+      applied: false,
+      reason: 'stale',
+    });
+  });
 
   test('fails on an error, on no answer, and on a reason it does not know', async () => {
     for (const reply of [
@@ -458,6 +475,13 @@ describe('effects outside a combat', () => {
         reason,
       });
     }
+  });
+
+  test('is stale when the slots of a caster have changed', async () => {
+    expect(await setup(failing('BD003')).store.applyOutside(input)).toStrictEqual({
+      applied: false,
+      reason: 'stale',
+    });
   });
 
   test('fails on an error, on no answer and on a reason it does not know', async () => {

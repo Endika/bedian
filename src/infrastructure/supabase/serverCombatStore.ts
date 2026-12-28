@@ -25,6 +25,9 @@ import {
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
+/** The slots of a caster are no longer those the act was worked out with. */
+const SLOTS_MOVED = 'BD003';
+
 const COMBAT_COLUMNS = 'id, campaign_id, board_id, round, turn_position, version';
 const COMBATANT_COLUMNS =
   'token_id, position, initiative, initiative_bonus, surprised, controller, seat_id, moved_feet, dashes, action_used, bonus_used, attacks_made, disengaged, dodging, reaction_used, surged, marks, hold_reaction, fell_round';
@@ -291,6 +294,7 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
         p_spent: input.spent.map(toSpentChange),
         p_events: input.events.map(toEventRow),
       });
+      if (error?.code === SLOTS_MOVED) return { applied: false, reason: 'stale' };
       if (error || !data) throw new Error('combat apply failed');
       if (data.applied) return { applied: true };
       const reason = data.reason;
@@ -331,6 +335,7 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
         p_sheets: input.sheets.map(toSheetChange),
         p_events: input.events.map(toEventRow),
       });
+      if (error?.code === SLOTS_MOVED) return { applied: false, reason: 'stale' };
       if (error || !data) throw new Error('effects apply failed');
       if (data.applied) return { applied: true };
       const reason = data.reason;
