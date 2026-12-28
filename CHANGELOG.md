@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.340.0](https://github.com/Endika/bedian/compare/v0.339.1...v0.340.0) (2026-12-28)
+
+
+### Features
+
+* work out a direct spell as its caster would cast it ([514b3bc](https://github.com/Endika/bedian/commit/514b3bc3d209b0bbf8c28c9dc903a65f348f2d1e))
+
 ## [0.339.1](https://github.com/Endika/bedian/compare/v0.339.0...v0.339.1) (2026-12-28)
 
 
