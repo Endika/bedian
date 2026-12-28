@@ -189,7 +189,10 @@
 
 .table-board-tools {
   flex-wrap: wrap;
-  justify-content: flex-end;
+}
+
+/* Below the other group when both do not fit, and not stepped to the right of it. */
+.table-board-tools:first-child {
   margin-left: auto;
 }
 
@@ -1199,7 +1202,7 @@
 }
 
 .found-zone[data-kind='trap'] .found-cell {
-  fill: color-mix(in srgb, var(--color-action) 24%, transparent);
+  fill: color-mix(in srgb, var(--color-action) 14%, transparent);
   stroke: var(--color-action);
 }
 

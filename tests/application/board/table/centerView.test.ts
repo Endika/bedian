@@ -26,6 +26,10 @@ describe('the view the table starts with', () => {
     const small = { width: 10, height: 8 };
     expect(startView(small, token, screen, null)).toStrictEqual(fitView(small, screen));
     expect(startView(small, null, screen, null)).toStrictEqual(fitView(small, screen));
+    const inset = { top: 100, right: 0, bottom: 0, left: 0 };
+    expect(startView(small, null, screen, null, inset)).toStrictEqual(
+      fitView(small, screen, inset),
+    );
     expect(fitView(small, screen).cellPx).toBeGreaterThanOrEqual(BASE_CELL_PX);
   });
 

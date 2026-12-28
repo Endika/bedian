@@ -14,6 +14,9 @@ type Props = {
 const SIGN_MIN_PX = 14;
 const SIGN_MAX_PX = 30;
 
+/** In cells. A trap is often what a chest or a lever hides: its sign leaves them in sight. */
+const TRAP_SIGN = 0.4;
+
 const box = (view: View, { x, y }: Cell) => ({
   x: x * view.cellPx + view.x,
   y: y * view.cellPx + view.y,
@@ -88,6 +91,7 @@ function SenseBadge({ sense, r }: { sense: Exclude<ClueSense, 'sight'>; r: numbe
 /** The kind reads by the sign's shape alone, without colour. Takes no clicks. */
 export function SecretOverlay({ view, marks, focus }: Props) {
   const size = Math.max(SIGN_MIN_PX, Math.min(view.cellPx * 0.7, SIGN_MAX_PX));
+  const trapSize = Math.max(SIGN_MIN_PX, Math.min(view.cellPx * TRAP_SIGN, SIGN_MAX_PX));
   return (
     <svg class="piece-overlay" aria-hidden="true">
       {marks.map(({ id, kind, cells, anchor, sense }) => {
@@ -99,10 +103,14 @@ export function SecretOverlay({ view, marks, focus }: Props) {
             ))}
             <g
               class="found-sign"
-              transform={`translate(${at.x + at.width / 2} ${at.y + at.height / 2})`}
+              transform={
+                kind === 'trap'
+                  ? `translate(${at.x + at.width - trapSize / 2 - 2} ${at.y + trapSize / 2 + 2})`
+                  : `translate(${at.x + at.width / 2} ${at.y + at.height / 2})`
+              }
             >
               {kind === 'trap' ? (
-                <TrapSign r={size / 2} />
+                <TrapSign r={trapSize / 2} />
               ) : kind === 'stir' ? (
                 <StirSign r={size / 2} />
               ) : (

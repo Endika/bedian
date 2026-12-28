@@ -1,12 +1,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { faceKey, shownFaceKey } from '../../../application/assets/portraitFace';
 import type { BoardSummary, ViewAnswer } from '../../../application/board/BoardGateway';
-import {
-  keepInReach,
-  NO_INSET,
-  type Size,
-  type View,
-} from '../../../application/board/editor/viewport';
+import { keepInReach, type Size, type View } from '../../../application/board/editor/viewport';
 import { anchorOf } from '../../../application/board/secrets/zoneCells';
 import { buildScene } from '../../../application/board/table/boardScene';
 import { centerOn, startView } from '../../../application/board/table/centerView';
@@ -41,6 +36,7 @@ import { useSpeechBubbles } from '../useSpeechBubbles';
 import { type Aim, useTableControl } from '../useTableControl';
 import { useTransient } from '../useTransient';
 import { BoardToolbar } from './BoardToolbar';
+import { barInset } from './barInset';
 import { StageLayers } from './StageLayers';
 import { StageMenus } from './StageMenus';
 import { StageSide } from './StageSide';
@@ -53,7 +49,6 @@ const STATUS_MS = 5000;
 
 const NO_SCREEN: Size = { width: 0, height: 0 };
 const NO_SEATS: readonly Seat[] = [];
-const fitInset = () => NO_INSET;
 
 export type StageProps = {
   board: BoardSummary;
@@ -132,6 +127,7 @@ export function LoadedStage({
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
   const [freeMove, setFreeMove] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const fitInset = () => barInset(stage.current);
   const whole = viewer === GM_VIEWER;
   const scene = useMemo(() => buildScene(view, board.name, userId), [view, board.name, userId]);
   const { map, mine } = scene;
@@ -268,7 +264,7 @@ export function LoadedStage({
               onScreen={setScreen}
               fitInset={fitInset}
               startView={(size, before) =>
-                mine || isNarrow() ? startView(map, mine, size, before) : null
+                mine || isNarrow() ? startView(map, mine, size, before, fitInset()) : null
               }
               label={`Tablero ${board.name}, ${map.width} por ${map.height} casillas`}
               describedBy={`${summaryId} ${helpId}`}
@@ -305,6 +301,7 @@ export function LoadedStage({
               seen={seen}
               screen={screen}
               onView={lookAt}
+              fitInset={fitInset}
               search={search}
               searcher={mayLook ? looker : null}
               freeMove={freeMove}

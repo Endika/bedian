@@ -70,7 +70,7 @@ describe('the bars of a player', () => {
   test('a foe at full health is called unhurt, and one at 0 is called down but stays on the board', async () => {
     await table('player', { current: 0, max: 20 });
     await waitFor(() => expect(marks()).toHaveLength(1));
-    expect(marks()[0]?.textContent).toBe('Fuera de combate');
+    expect(marks()[0]?.textContent).toBe('0 PG');
     expect(marks()[0]?.getAttribute('data-state')).toBe('down');
   });
 });

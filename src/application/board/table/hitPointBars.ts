@@ -9,6 +9,22 @@ export const HP_STATE_LABELS = {
   down: 'Fuera de combate',
 } as const satisfies Record<HpState, string>;
 
+/** In pixels, a letter of a word under a token. */
+const LETTER_PX = 6.2;
+
+const SHORT_LABELS = {
+  unhurt: 'Bien',
+  hurt: 'Herida',
+  bloodied: 'Grave',
+  down: '0 PG',
+} as const satisfies Record<HpState, string>;
+
+/** Short where the whole would run over the next token. */
+export const wordFor = (state: HpState, room: number): string => {
+  const whole = HP_STATE_LABELS[state];
+  return whole.length * LETTER_PX <= room ? whole : SHORT_LABELS[state];
+};
+
 /** State is all that someone who may not read the numbers is told. */
 export type HpMark = {
   id: string;
