@@ -1,4 +1,5 @@
 import { applySrdTrap, setZoneTrap } from '../../../application/board/editor/commands/zones';
+import { EDITOR_DISTANCE_UNIT } from '../../../application/board/editor/entities';
 import {
   CUSTOM_TRAP_CHOICE,
   DEFAULT_TRAP,
@@ -9,6 +10,7 @@ import {
   trapChoice,
 } from '../../../application/board/editor/trapHelp';
 import { CONDITION_IDS } from '../../../application/board/table/conditionLabels';
+import { MAX_AREA_FEET } from '../../../domain/board/areaCells';
 import {
   type GridMap,
   MAX_DC,
@@ -18,16 +20,25 @@ import {
   type Zone,
 } from '../../../domain/board/GridMap';
 import { SRD_TRAPS } from '../../../domain/board/secrets/srdTraps';
-import { CheckField, NumberField, SelectField, TextField } from './fields';
+import { distanceStep, distanceUnitName } from '../../../domain/campaign/distanceUnit';
+import { CheckField, distances, NumberField, SelectField, TextField } from './fields';
 import type { Edits, Refusal } from './useEdits';
 
 const MAX_TRAP_DAMAGE_LENGTH = 24;
+const MIN_BURST_FEET = 5;
 
 /** A trap with nothing here is only noticed. */
 export function TrapFields({ map, zone, put }: { map: GridMap; zone: Zone; put: Edits['put'] }) {
   const { trap } = zone;
   const change = (patch: Partial<Trap>): Refusal =>
     put(setZoneTrap(map, zone.id, { ...(trap as Trap), ...patch }), true);
+  const burstBy = (feet: number | null): Refusal => {
+    const { burstFeet: _was, ...rest } = trap as Trap;
+    return put(
+      setZoneTrap(map, zone.id, feet === null ? rest : { ...rest, burstFeet: feet }),
+      true,
+    );
+  };
   const choose = (choice: string): Refusal => {
     if (choice === NO_TRAP_CHOICE) return put(setZoneTrap(map, zone.id, null), trap !== undefined);
     const srd = srdTrapById(choice);
@@ -104,6 +115,16 @@ export function TrapFields({ map, zone, put }: { map: GridMap; zone: Zone; put: 
             ]}
             onCommit={(id) => change({ conditionId: id === '' ? null : id })}
           />
+          <NumberField
+            label={`Estalla alrededor (${distanceUnitName(EDITOR_DISTANCE_UNIT)}, vacío si no)`}
+            value={trap.burstFeet ?? null}
+            min={MIN_BURST_FEET}
+            max={MAX_AREA_FEET}
+            step={distanceStep(EDITOR_DISTANCE_UNIT)}
+            optional
+            codec={distances(EDITOR_DISTANCE_UNIT)}
+            onCommit={burstBy}
+          />
           <CheckField
             label="Se rearma sola"
             checked={trap.rearms}
@@ -111,7 +132,8 @@ export function TrapFields({ map, zone, put }: { map: GridMap; zone: Zone; put: 
           />
           <p class="tool-hint">
             Salta una vez cuando una ficha del grupo entra en la zona, y la ficha se queda donde
-            pisó. Hasta que salta, la mesa solo sabe de ella si alguien la nota.
+            pisó. Si estalla, alcanza también a quien tenga cerca, menos a quien proteja un muro o
+            una puerta cerrada. Hasta que salta, la mesa solo sabe de ella si alguien la nota.
           </p>
         </>
       ) : null}
