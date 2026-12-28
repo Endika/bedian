@@ -29,6 +29,7 @@ function setup() {
     travel: noTravel,
     boardOfPlace: noBoardYet,
     search: createFakeSearch(),
+    touch: async () => ({ ok: true, trap: null }),
     rest: rest.apply,
     giveHomebrew: noGift,
     award: noGift,

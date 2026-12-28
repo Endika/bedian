@@ -4,6 +4,7 @@ import { passageTo, type Side, wayOutBy } from '../../domain/board/passages';
 import type { PatchReply } from '../board/patchHandler';
 import type { BoardReader, LoadedBoard } from '../board/ports';
 import type { SearchReply } from '../board/searchHandler';
+import type { Touch } from '../board/touchHandler';
 import { isRealParty } from '../board/transferHandler';
 import type { AiCombat } from '../combat/aiCombat';
 import { isFoeInSight } from '../combat/foesInSight';
@@ -15,7 +16,7 @@ import type { EndConcentration } from './endConcentration';
 import type { ToolCall } from './gmPorts';
 import type { GiveHomebrew } from './homebrewGift';
 import type { KeepEffect } from './lastingEffectTool';
-import type { MoveToolDeps } from './moveTool';
+import { type MoveToolDeps, trapData } from './moveTool';
 import { oncePerSpell } from './oncePerSpell';
 import type { TravelReply } from './placeTravel';
 import { bringsDice, createRollTools, type RollToolDeps } from './rollTools';
@@ -33,6 +34,7 @@ export type ToolRunnerDeps = MoveToolDeps &
     patch(userId: string, body: unknown): Promise<PatchReply>;
     /** The same `requestKey` is the same search. */
     search(board: LoadedBoard, tokenId: string, requestKey: string): Promise<SearchReply>;
+    touch: Touch;
     travel(
       userId: string,
       campaignId: string,
@@ -66,6 +68,9 @@ const SIDES: Readonly<Record<string, Side>> = {
 const STOPPED_ON_THE_WAY =
   'the party was stopped before it left this map: narrate what stopped it, and that it is here still';
 
+const OUT_OF_REACH =
+  'the character is not next to that cell: send together move_token with "near" and this call again';
+
 const NO_WALL =
   'nothing stands between those two cells, or they are more than 6 cells apart: give a cell at each side of the wall';
 
@@ -92,6 +97,13 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       hidden: false,
     });
     return reply.ok ? succeed(call, { version: reply.version }) : fail(call, reply.error);
+  });
+
+  const touch = onToken(async (_, call, board, token) => {
+    const { x, y } = call.args as Record<'x' | 'y', number>;
+    const reply = await deps.touch(board, token, { x, y });
+    if (!reply.ok) return fail(call, reply.error, {}, OUT_OF_REACH);
+    return succeed(call, reply.trap ? trapData(reply.trap) : { trap: false });
   });
 
   const spawnToken: ToolRunner = async (context, call) => {
@@ -249,6 +261,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     ['move_token', walk],
     ['reveal', reveal],
     ['break_wall', breakWall],
+    ['touch', touch],
     ['spawn_token', spawnToken],
     ['search', search],
     ['request_roll', requestRoll],

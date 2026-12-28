@@ -193,6 +193,7 @@ export function setup(options: Options = {}) {
     budget: { dailyPerPersonMicrousd: 1_000_000, monthlyTotalMicrousd: 5_000_000 },
     log: (code: string) => logs.push(code),
     search: createFakeSearch(),
+    touch: async () => ({ ok: true as const, trap: null }),
     move: createMoveHandler({
       store: boards,
       roles: boards,

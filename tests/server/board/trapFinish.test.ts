@@ -36,8 +36,11 @@ const finish = async (
 ) => {
   const traps = createFakeTraps();
   setup(traps);
-  await createTrapFinisher(traps.deps)(board({ id: BOARD }, { ...openMap(8, 8), zones }), pending);
-  return traps.fake;
+  const did = await createTrapFinisher(traps.deps)(
+    board({ id: BOARD }, { ...openMap(8, 8), zones }),
+    pending,
+  );
+  return { ...traps.fake, did };
 };
 
 describe('finishing the effects of the traps', () => {
@@ -54,6 +57,10 @@ describe('finishing the effects of the traps', () => {
       ],
     ]);
     expect(fake.settles.map(({ key }) => key)).toStrictEqual(['k-red', 'k-losa']);
+    expect([...fake.did]).toStrictEqual([
+      ['k-red', {}],
+      ['k-losa', {}],
+    ]);
   });
 
   test('lets go of a trap with no zone, no effect or no token, without writing anything', async () => {
@@ -71,6 +78,7 @@ describe('finishing the effects of the traps', () => {
       fake.answer = { ok: false, error: 'token_not_found' };
     });
     expect(final.settles).toHaveLength(1);
+    expect(final.did.size).toBe(0);
     const again = await finish([{ zoneId: 'losa', tokenId: T1, key: 'k' }], ({ fake }) => {
       fake.answer = { ok: false, error: 'unavailable' };
     });
