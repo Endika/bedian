@@ -40,7 +40,7 @@ export function reachedFrom(map: GridMap, ground: OpenGround, start: number): nu
 export function regionsOf(map: GridMap, ground: OpenGround): number[][] {
   const seen = new Set<number>();
   const regions: number[][] = [];
-  for (let start = 0; start < map.width * map.height; start += 1) {
+  for (const start of map.terrain.keys()) {
     if (seen.has(start) || !ground(1, start % map.width, Math.floor(start / map.width))) continue;
     const cells = reachedFrom(map, ground, start);
     for (const cell of cells) seen.add(cell);

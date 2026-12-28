@@ -57,6 +57,7 @@ const farthest = (cells: readonly Cell[], side: Side, near: Cell): Cell =>
 /** The ground that can be walked from there without opening a door, the nearest on foot first. */
 function groundFrom(map: GridMap, { x, y }: Cell): Cell[] {
   const ground = openGroundOf(map);
+  // Stryker disable next-line ArrayDeclaration: equivalent, what is no cell is never the farthest
   if (!ground(1, x, y)) return [];
   return reachedFrom(map, ground, y * map.width + x).map((index) => cellAt(map, index));
 }
