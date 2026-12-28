@@ -1,13 +1,14 @@
 import { type BoardToken, looksForParty } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
+import type { Trap } from '../../domain/board/GridMap';
 import { newTriggers, type TrapCut, trapCut } from '../../domain/board/secrets/walkSecrets';
 import type { EffectResult } from '../combat/effectPlan';
 import type { LoadedBoard, SpringTrap, TrapState, WalkSecrets } from './ports';
 import { createTrapFinisher, pendingOf, type TrapDeps } from './trapFinish';
 import { hasEffect, trapKeys, trapText } from './trapPlay';
 
-/** `harm` is missing when the game master decides what it does, or when it is still pending. */
-export type Sprung = { name: string; harm?: EffectResult };
+/** With no `harm`, either the map does not say what it does (no `trap` that hurts) or it is still pending. */
+export type Sprung = { name: string; trap?: Trap; harm?: EffectResult };
 
 export type WalkedTraps = {
   /** Null when it goes into no armed trap. */
@@ -80,7 +81,8 @@ export function createWalkTraps(deps: TrapDeps) {
         ];
         const did = pending.length === 0 ? null : await finishEffects(board, pending);
         const harm = did?.get(sprung?.effectKey ?? '');
-        const trap = sprung && cut && { name: cut.zone.name.trim(), ...(harm && { harm }) };
+        const trap = sprung &&
+          cut && { name: cut.zone.name.trim(), trap: cut.zone.trap, ...(harm && { harm }) };
         return { wrote: did !== null, trap };
       },
     };

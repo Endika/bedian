@@ -394,7 +394,7 @@ describe('move_token that ends short', () => {
   });
 
   const NOTE =
-    'its saving throws and its damage are rolled and written already: tell how it goes off and whom it hurts, and send no roll, force_save or apply_damage for it. Whoever has no "fell" is still up';
+    'its saving throws and its damage are rolled and written already: tell how it goes off, as what trapIs says and nothing else, and whom it hurts, and send no roll, force_save or apply_damage for it. Whoever has no "fell" is still up';
 
   test('says which trap went off and what it did, though it was on the last cell', async () => {
     const { run, stub } = setup();
@@ -414,6 +414,29 @@ describe('move_token that ends short', () => {
       trapWentOff: 'a trap',
       trapDid: '[1]',
     });
+    const net = {
+      abilityId: 'dex',
+      dc: 13,
+      damage: null,
+      damageTypeId: null,
+      halfOnSuccess: true,
+      conditionId: null,
+      rearms: false,
+    } as const;
+    const rune = { ...net, damage: '2d6', damageTypeId: 'fire', burstFeet: 10 };
+    expect(await went({ name: 'Runa', trap: rune, harm })).toMatchObject({
+      trapIs: 'fire, a burst of 10 feet around it',
+      trapNote: NOTE,
+    });
+    expect(await went({ name: 'Red', trap: { ...net, conditionId: 'restrained' } })).toStrictEqual({
+      version: 9,
+      cost: 5,
+      trapWentOff: 'Red',
+      trapIs: 'restrained',
+      trapNote:
+        'the server has yet to write what it does and will do it by itself: tell only that it goes off, and send no roll, force_save or apply_damage for it',
+    });
+    expect(await went({ name: 'Nada', trap: net })).not.toHaveProperty('trapIs');
     expect(await went({ name: 'Runa' })).toStrictEqual({
       version: 9,
       cost: 5,

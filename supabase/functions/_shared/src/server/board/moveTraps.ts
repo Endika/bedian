@@ -1,14 +1,15 @@
 // Generated from src/server/board/moveTraps.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, looksForParty } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
+import type { Trap } from '../../domain/board/GridMap.ts';
 import { newTriggers, type TrapCut, trapCut } from '../../domain/board/secrets/walkSecrets.ts';
 import type { EffectResult } from '../combat/effectPlan.ts';
 import type { LoadedBoard, SpringTrap, TrapState, WalkSecrets } from './ports.ts';
 import { createTrapFinisher, pendingOf, type TrapDeps } from './trapFinish.ts';
 import { hasEffect, trapKeys, trapText } from './trapPlay.ts';
 
-/** `harm` is missing when the game master decides what it does, or when it is still pending. */
-export type Sprung = { name: string; harm?: EffectResult };
+/** With no `harm`, either the map does not say what it does (no `trap` that hurts) or it is still pending. */
+export type Sprung = { name: string; trap?: Trap; harm?: EffectResult };
 
 export type WalkedTraps = {
   /** Null when it goes into no armed trap. */
@@ -81,7 +82,8 @@ export function createWalkTraps(deps: TrapDeps) {
         ];
         const did = pending.length === 0 ? null : await finishEffects(board, pending);
         const harm = did?.get(sprung?.effectKey ?? '');
-        const trap = sprung && cut && { name: cut.zone.name.trim(), ...(harm && { harm }) };
+        const trap = sprung &&
+          cut && { name: cut.zone.name.trim(), trap: cut.zone.trap, ...(harm && { harm }) };
         return { wrote: did !== null, trap };
       },
     };

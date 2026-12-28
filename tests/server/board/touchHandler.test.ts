@@ -47,7 +47,7 @@ describe('a hand on something of the map', () => {
     const { store, traps, touch } = setup();
     expect(await touch(3, 1)).toStrictEqual({
       ok: true,
-      trap: { name: 'Cofre', harm: { outcome: 'failure', damage: 7 } },
+      trap: { name: 'Cofre', trap: TRAP, harm: { outcome: 'failure', damage: 7 } },
     });
     expect(traps.effects.map(({ request }) => request)).toMatchObject([
       { kind: 'save', tokenId: T1, burst: { x: 3, y: 1, feet: 10 } },
@@ -84,7 +84,7 @@ describe('a hand on something of the map', () => {
     const mute = { ...chest, trap: { ...TRAP, damage: null, damageTypeId: null } };
     expect(await setup([], {}, mute).touch(3, 1)).toStrictEqual({
       ok: true,
-      trap: { name: 'Cofre' },
+      trap: { name: 'Cofre', trap: mute.trap },
     });
   });
 
