@@ -31,7 +31,16 @@ describe('what the server rolls for a spell is what its text says', () => {
     'its range and its area',
     everySpell((spell, effect) => {
       expect(rangeOf(effect), spell.id).toBe(spell.range);
-      const area = effect.kind === 'save' ? effect.area : undefined;
+      const { area, nearFeet } = effect as Partial<Extract<SpellEffect, { kind: 'save' }>>;
+      if (nearFeet) {
+        const [, wide, near] =
+          /esfera de fuego de ([\d,]+ m) de diámetro .* termine su turno a ([\d,]+ m) o menos/s.exec(
+            spell.description,
+          ) ?? [];
+        expect(area).toEqual({ shape: 'cube', feet: 5 });
+        expect([wide, near], spell.id).toEqual([metres(5), metres(nearFeet)]);
+        return;
+      }
       const bolt = /criaturas a ([\d,]+ m) o menos de ese punto/.exec(spell.description);
       const beam = /línea de [\d,]+ m de ancho y ([\d,]+ m) de largo/.exec(spell.description);
       const said =
@@ -126,7 +135,7 @@ describe('what the server rolls for a spell is what its text says', () => {
     'what its caster may do again while it keeps it up',
     everySpell(({ id, description, castingTime }, effect) => {
       const again =
-        /(acción adicional|acción de magia)[^.]*(maldecir a una nueva|transferir la marca|repetir el ataque|invocar otro|nueva línea|mover el (?:cilindro|rayo))|otra vez como (acción de magia)|Como (acción de magia), puedes hacer un ataque/.exec(
+        /(acción adicional|acción de magia)[^.]*(maldecir a una nueva|transferir la marca|repetir el ataque|invocar otro|nueva línea|mover (?:el (?:cilindro|rayo)|la esfera))|otra vez como (acción de magia)|Como (acción de magia), puedes hacer un ataque/.exec(
           description,
         );
       const takes = again?.[1] ?? again?.[3] ?? again?.[4];

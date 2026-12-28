@@ -101,6 +101,8 @@ export type SpellEffect =
       readonly conditionId?: string;
       /** The edge of a turn at which it does it again to whoever is in its area. */
       readonly lasts?: 'start' | 'end';
+      /** It takes up a free cell, where it harms nobody as it is cast, and what it does again reaches that far. */
+      readonly nearFeet?: number;
       /** How far from the first of its targets the others may be. */
       readonly leapFeet?: number;
     })

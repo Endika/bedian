@@ -297,6 +297,7 @@ const spellEffect = tagged<unknown>('kind', {
       area: shape({ shape: literal('sphere', 'cone', 'line', 'cube'), feet: finite }),
       also: shape({ dice: spellDice, damageTypeId: string }),
       leapFeet: finite,
+      nearFeet: finite,
       conditionId: string,
       lasts: literal('start', 'end'),
     },

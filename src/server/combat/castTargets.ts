@@ -2,6 +2,7 @@ import { type AreaTemplate, areaCells, cellOfCode } from '../../domain/board/are
 import { allegianceOf, type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
 import { distanceFeet, type Footprint, nearestCell } from '../../domain/board/distance';
 import type { Cell } from '../../domain/board/edges';
+import { refusalToPlace } from '../../domain/board/footprint';
 import type { GridMap } from '../../domain/board/GridMap';
 import { canFight, statusOf } from '../../domain/board/vitalStatus';
 import type { SpellArea } from '../../domain/rules/RuleProfile';
@@ -68,6 +69,28 @@ export function leapFrom(
         reached(map, caster, token, rangeFeet) === null,
     )
     .sort((a, b) => feetTo(a) - feetTo(b))[0];
+}
+
+/** The free cell where something sent there comes to rest: that one, or the next to it closest to its caster. */
+export function restsBy(
+  { state, member }: ActContext,
+  at: Cell,
+  rangeFeet: number,
+): Cell | undefined {
+  const { map, tokens } = state.board;
+  const { token: caster } = member;
+  const spot = ({ x, y }: Cell) => ({ x, y, size: 1 });
+  const from = (cell: Cell) => distanceFeet(map, caster, spot(cell));
+  const steps = [0, -1, 1];
+  const [own, ...around] = steps.flatMap((dy) =>
+    steps.map((dx) => ({ x: at.x + dx, y: at.y + dy })),
+  );
+  return [own as Cell, ...around.sort((a, b) => from(a) - from(b))].find(
+    (cell) =>
+      refusalToPlace(map, tokens, 1, cell) === null &&
+      reached(map, caster, spot(cell), rangeFeet) === null &&
+      clearLine(map, spot(at), spot(cell)),
+  );
 }
 
 const side = (from: number, size: number, to: number, cells: number): number => {

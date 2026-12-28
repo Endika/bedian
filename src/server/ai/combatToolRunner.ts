@@ -102,6 +102,7 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
     'a wall or a closed door is between them, and it shelters from an area too: send together move_token next to the target and the attack again, or strike at somebody it sees',
   nobody_there:
     'nobody who can be hurt is where the area falls: aim it at another cell or creature',
+  no_room: 'every cell around there is taken: aim it at another cell',
   at_full_health: 'whom it heals lacks no hit points: narrate that there is no need',
   spell_not_ready:
     'that is not among the spells its sheet lists as ready: narrate that the character cannot cast it',

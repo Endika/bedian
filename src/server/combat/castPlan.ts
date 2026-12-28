@@ -1,3 +1,4 @@
+import { cellCode } from '../../domain/board/areaCells';
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
 import { distanceFeet } from '../../domain/board/distance';
 import { INNATE_SORCERY } from '../../domain/board/tokenConditions';
@@ -20,6 +21,7 @@ import {
   isFriendSeen,
   leapFrom,
   refused,
+  restsBy,
 } from './castTargets';
 import { areaLines, effectLines, groupSees } from './combatLog';
 import { leftOf, spentWhole } from './economy';
@@ -208,7 +210,15 @@ async function shoot(
 const toldTo = ({ role }: CastContext, targets: readonly BoardToken[], saves: SaveResult[]) =>
   saves.filter((_, index) => role === 'gm' || isShownToPlayers(targets[index] as BoardToken));
 
-async function strike(ctx: CastContext, save: Save, targets: readonly BoardToken[]) {
+type Struck = Awaited<ReturnType<typeof resolveSaves>>;
+const NOBODY: Struck = { ok: true, tokens: [], sheets: [], events: [], saves: [] };
+
+async function strike(
+  ctx: CastContext,
+  save: Save,
+  targets: readonly BoardToken[],
+): Promise<Struck> {
+  if (targets.length === 0) return NOBODY;
   const { board, combat } = ctx.state;
   const resolved = await resolveSaves(ctx, await ctx.fighters.of(board, targets), {
     save,
@@ -270,7 +280,7 @@ async function burst(
 ): Promise<DoneReply> {
   const { name, dice, also: alsoDice, saveDc, spares = 0 } = spell;
   const { abilityId, damageTypeId, halfOnSuccess, rangeFeet, area, also, leapFeet } = effect;
-  const { conditionId, lasts } = effect;
+  const { conditionId, lasts, nearFeet = 0 } = effect;
   const save = {
     name,
     abilityId,
@@ -297,14 +307,18 @@ async function burst(
   } else {
     const caught = caughtBy(ctx, act, { area, rangeFeet, spares, stays: lasts !== undefined });
     if (!caught.ok) return caught;
-    targets = caught.targets;
+    const settles = nearFeet > 0 && !spell.repeats;
+    const at = settles ? restsBy(ctx, caught.at, rangeFeet) : caught.at;
+    if (!at) return refused('no_room');
+    targets = settles ? [] : caught.targets;
     if (lasts) {
-      const reach = { area: { ...area, ...caught.at }, beyondFeet: 0 };
+      const reach = { area: { ...area, ...at }, beyondFeet: nearFeet };
       lasting = lastingOf(spell, effect, lasts, reach);
     }
+    const cells = settles ? [cellCode(at)] : caught.cells;
     drawn = await areaLines(
       ctx.actor,
-      { shape: area.shape, damageTypeId, cells: caught.cells, seen: ctx.seenNow() },
+      { shape: area.shape, damageTypeId, cells, seen: ctx.seenNow() },
       ctx.member.token,
       ctx.nextId,
     );
