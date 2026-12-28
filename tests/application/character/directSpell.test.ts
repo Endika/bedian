@@ -75,6 +75,13 @@ describe('a spell as a character casts it', () => {
     expect(direct(both, 'fire-bolt')).toMatchObject({ spell: { dice: '2d10' } });
   });
 
+  test('says what it is kept up with, and nothing for one that is over at once', () => {
+    const druid = caster('druid', 5, { prepared: ['moonbeam'] });
+    expect(direct(druid, 'moonbeam', 3)).toMatchObject({
+      spell: { dice: '3d10', concentrates: { spellId: 'moonbeam', level: 3 } },
+    });
+  });
+
   test('takes a bonus action when its time says so', () => {
     const cleric = caster('cleric', 1, { prepared: ['healing-word'] });
     expect(direct(cleric, 'healing-word')).toMatchObject({

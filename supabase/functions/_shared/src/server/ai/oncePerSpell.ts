@@ -10,15 +10,15 @@ export const madeUp = ({ name, args }: Pick<ToolCall, 'name' | 'args'>): boolean
   (name === 'attack' && args.bonus !== undefined) ||
   (name === 'force_save' && args.dc !== undefined);
 
-const HEALTH = ['apply_damage', 'heal'];
+const AGAIN = ['apply_damage', 'heal', 'lasting_effect'];
 const APPLIED =
-  'the spell just cast has rolled and applied all of its damage or healing already. Only if this comes from something else, send this same call again';
+  'the spell just cast has rolled and applied all of its damage or healing already, and goes on doing what it does each turn. Only if this comes from something else, send this same call again';
 
 /** After a spell that the server resolved, doubts once the call that would do it again. */
 export function oncePerSpell(run: ToolRunner): ToolRunner {
   let applied = false;
   return async (context, call) => {
-    if (applied && (madeUp(call) || HEALTH.includes(call.name))) {
+    if (applied && (madeUp(call) || AGAIN.includes(call.name))) {
       applied = false;
       return fail(call, 'spell_applied', {}, APPLIED);
     }

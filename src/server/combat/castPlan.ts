@@ -8,9 +8,10 @@ import type { CastAct } from './actBody';
 import type { Plan, PlanReply } from './actContext';
 import { type AttackResult, planAttack } from './attackPlan';
 import { createBlows } from './blows';
-import { aimedAt, bestCaught, caughtIn, type Falls, refused } from './castTargets';
+import { aimedAt, bestCaught, caughtIn, type Falls, isFriendSeen, refused } from './castTargets';
 import { areaLines, groupSees } from './combatLog';
 import { leftOf, spentWhole } from './economy';
+import type { LastingEffect, TurnEdge } from './lastingEffects';
 import { castLines, mend, type SpellHeal, slotSpent } from './mending';
 import type { Casters, CombatEvent, SheetChange, TokenChange } from './ports';
 import type { SaveContext } from './savePlan';
@@ -26,6 +27,8 @@ export type CastResult = {
   attacks?: (AttackResult & { targetId: string })[];
   saves?: SaveResult[];
   heals?: SpellHeal[];
+  /** The server goes on doing it turn after turn. */
+  lasts?: true;
 };
 
 type Of<Kind extends SpellEffect['kind']> = Extract<SpellEffect, { kind: Kind }>;
@@ -33,7 +36,8 @@ type Done = {
   tokens: readonly TokenChange[];
   sheets: readonly SheetChange[];
   events: readonly CombatEvent[];
-  told: Omit<CastResult, 'spellId' | 'level'>;
+  told: Omit<CastResult, 'spellId' | 'level' | 'lasts'>;
+  lasting?: LastingEffect;
 };
 type DoneReply = { ok: true; done: Done } | Extract<PlanReply<never>, { ok: false }>;
 
@@ -141,13 +145,43 @@ function caughtBy(ctx: CastContext, act: CastAct, falls: Falls) {
     : caughtIn(ctx, falls, { target });
 }
 
+/** What it will do again, to whom it `reach`es. */
+const lastingOf = (
+  { name, dice, saveDc }: DirectSpell,
+  effect: Pick<Of<'save'>, 'abilityId' | 'damageTypeId' | 'halfOnSuccess' | 'conditionId'>,
+  when: TurnEdge,
+  reach: LastingEffect['reach'],
+  spares: readonly BoardToken[] = [],
+): LastingEffect => ({
+  name,
+  when,
+  save: { abilityId: effect.abilityId, dc: saveDc },
+  damage: { dice, damageTypeId: effect.damageTypeId },
+  halfOnSuccess: effect.halfOnSuccess,
+  conditionId: effect.conditionId ?? null,
+  reach,
+  spares: spares.map(({ id }) => id),
+});
+
+/** Its caster leaves out every friend it sees. */
+const surround = (ctx: CastContext, spell: DirectSpell, effect: Of<'aura'>): DoneReply => {
+  const { lasts, aroundFeet } = effect;
+  const friends = ctx.state.board.tokens.filter(
+    (token) => isFriendSeen(token) && token.id !== ctx.member.token.id,
+  );
+  const lasting = lastingOf(spell, effect, lasts, { aroundFeet }, friends);
+  return { ok: true, done: { tokens: [], sheets: [], events: [], told: {}, lasting } };
+};
+
 async function burst(
   ctx: CastContext,
-  { name, dice, also: alsoDice, saveDc, spares = 0 }: DirectSpell,
+  spell: DirectSpell,
   effect: Of<'save'>,
   act: CastAct,
 ): Promise<DoneReply> {
+  const { name, dice, also: alsoDice, saveDc, spares = 0 } = spell;
   const { abilityId, damageTypeId, halfOnSuccess, rangeFeet, area, also, leapFeet } = effect;
+  const { conditionId, lasts } = effect;
   const save = {
     name,
     abilityId,
@@ -157,7 +191,9 @@ async function burst(
       ...(also ? [{ dice: alsoDice as string, damageTypeId: also.damageTypeId }] : []),
     ],
     halfOnSuccess,
+    ...(conditionId && { conditionId }),
   };
+  let lasting: LastingEffect | undefined;
   let targets: readonly BoardToken[];
   let drawn: CombatEvent[] = [];
   if (area === undefined) {
@@ -170,9 +206,13 @@ async function burst(
       return refused('out_of_range');
     }
   } else {
-    const caught = caughtBy(ctx, act, { area, rangeFeet, spares });
+    const caught = caughtBy(ctx, act, { area, rangeFeet, spares, stays: lasts !== undefined });
     if (!caught.ok) return caught;
     targets = caught.targets;
+    if (lasts) {
+      const reach = { area: { ...area, ...caught.at }, beyondFeet: 0 };
+      lasting = lastingOf(spell, effect, lasts, reach);
+    }
     drawn = await areaLines(
       ctx.actor,
       { shape: area.shape, damageTypeId, cells: caught.cells, seen: ctx.seenNow() },
@@ -183,7 +223,15 @@ async function burst(
   const struck = await strike(ctx, save, targets);
   if (!struck.ok) return struck;
   const { saves, events, ...written } = struck;
-  return { ok: true, done: { ...written, events: [...drawn, ...events], told: { saves } } };
+  return {
+    ok: true,
+    done: {
+      ...written,
+      events: [...drawn, ...events],
+      told: { saves },
+      ...(lasting && { lasting }),
+    },
+  };
 }
 
 /** All the darts of a creature hit it at once. */
@@ -214,6 +262,7 @@ async function pelt(
 
 async function resolve(ctx: CastContext, spell: DirectSpell, act: CastAct): Promise<DoneReply> {
   const { effect } = spell;
+  if (effect.kind === 'aura') return surround(ctx, spell, effect);
   if (effect.kind === 'save') return burst(ctx, spell, effect, act);
   const heals = effect.kind === 'heal';
   const aimed = aimedAt(ctx, act.targetIds, { rangeFeet: effect.rangeFeet, heals });
@@ -250,18 +299,25 @@ export async function planCast(
   // The action a surge gives back may not be for magic.
   if (economy === 'action' && row.surged) return refused('nothing_left');
   if (act.targetIds.length > spell.targets) return refused('invalid_request');
-  const falls = 'area' in effect;
+  const falls = 'area' in effect || effect.kind === 'aura';
   if (!falls && act.targetIds.length === 0) return refused('invalid_request');
 
   const resolved = await resolve(ctx, spell, act);
   if (!resolved.ok) return resolved;
-  const { tokens, sheets, events, told } = resolved.done;
+  const { tokens, sheets, events, told, lasting } = resolved.done;
   const plan: Plan<{ cast: CastResult }> = {
     tokens: [...tokens],
-    sheets: [...sheets, ...slotSpent(characterId, spell)],
+    sheets: [...sheets, ...slotSpent(characterId, spell, lasting)],
     spent: [spentWhole(economy, token.id)],
     events: [...castLines(actor, token, spell), ...events],
-    result: { cast: { spellId, ...(line && { level: line.amount }), ...told } },
+    result: {
+      cast: {
+        spellId,
+        ...(line && { level: line.amount }),
+        ...told,
+        ...(lasting && { lasts: true as const }),
+      },
+    },
   };
   return { ok: true, plan };
 }

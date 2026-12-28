@@ -3,6 +3,7 @@ import { cellCode } from '../../../src/domain/board/areaCells';
 import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import type { SpellEffect } from '../../../src/domain/rules/RuleProfile';
 import { companionSeat } from '../../../src/server/combat/aiCombat';
+import type { SheetChange } from '../../../src/server/combat/ports';
 import { withWall } from '../../domain/board/moveFixtures';
 import { bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
 import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, LIA, ORC, SHADE } from './world';
@@ -102,6 +103,42 @@ const SPELLS = [
       also: { dice: { count: 4, die: 6 }, damageTypeId: 'cold' },
     } as SpellEffect,
     { ...slotted('ice-storm', 4), also: '4d6' },
+  ),
+  spell(
+    'moonbeam',
+    {
+      ...burst('sphere', 5, 30),
+      halfOnSuccess: false,
+      conditionId: 'restrained',
+      lasts: 'end',
+    } as SpellEffect,
+    { ...slotted('moonbeam', 2), concentrates: { spellId: 'moonbeam', level: 2 } },
+  ),
+  spell(
+    'spirits',
+    {
+      kind: 'aura',
+      rangeFeet: 0,
+      aroundFeet: 15,
+      abilityId: 'wis',
+      dice: { count: 3, die: 8 },
+      damageTypeId: 'radiant',
+      halfOnSuccess: true,
+      lasts: 'end',
+    },
+    { ...slotted('spirits', 3), concentrates: { spellId: 'spirits', level: 3 } },
+  ),
+  spell(
+    'mind-spike',
+    {
+      kind: 'save',
+      rangeFeet: 120,
+      abilityId: 'wis',
+      dice: { count: 3, die: 8 },
+      damageTypeId: 'psychic',
+      halfOnSuccess: true,
+    },
+    { concentrates: { spellId: 'mind-spike', level: 2 } },
   ),
   spell('fireball', burst('sphere', 5, 30), slotted('fireball', 3)),
   spell('burning-hands', burst('cone', 15, 0), slotted('burning-hands', 1)),
@@ -892,5 +929,96 @@ describe('what the features of the caster change', () => {
     Object.assign(w.token(ARIA), { hpCurrent: 3 });
     ok(await w.cast('healing-word', [ARIA]));
     expect(w.hp(ARIA)).toBe(7);
+  });
+});
+
+describe('a spell that lasts', () => {
+  /** With what it writes of the sheets. */
+  async function lasting(spellId: string, at?: string[] | { x: number; y: number }) {
+    const w = await casting();
+    const sheets: SheetChange[] = [];
+    const { apply } = w.combats;
+    w.combats.apply = async (input) => {
+      sheets.push(...input.sheets);
+      return apply(input);
+    };
+    w.roll(9, 1, 1, 1, 1);
+    const reply = await w.cast(spellId, at ?? [], at ? {} : { targetIds: undefined });
+    return { w, reply, own: sheets };
+  }
+  const slot = (key: string) => ({ key, was: 1 });
+
+  test('does what it does as it appears, and is kept where it fell', async () => {
+    const { w, reply, own } = await lasting('moonbeam', [ORC]);
+    expect(reply).toMatchObject({ cast: { saves: [{ tokenId: ORC }], lasts: true } });
+    expect(w.token(ORC).conditions).toStrictEqual(['restrained']);
+    expect(own).toStrictEqual([
+      {
+        characterId: 'ch-aria',
+        slot: slot('2'),
+        concentration: {
+          spellId: 'moonbeam',
+          level: 2,
+          lasting: {
+            name: 'moonbeam',
+            when: 'end',
+            save: { abilityId: 'dex', dc: 14 },
+            damage: { dice: '8d6', damageTypeId: 'fire' },
+            halfOnSuccess: false,
+            conditionId: 'restrained',
+            reach: { area: { shape: 'sphere', feet: 5, x: 7, y: 1 }, beyondFeet: 0 },
+            spares: [],
+          },
+        },
+      },
+    ]);
+  });
+
+  test('may be sent where there is nobody yet', async () => {
+    const { reply, own } = await lasting('moonbeam', { x: 6, y: 6 });
+    expect(reply).toMatchObject({ ok: true, cast: { saves: [], lasts: true } });
+    expect(own).toHaveLength(1);
+  });
+
+  test('around its caster hurts nobody yet, and leaves out the friends it sees', async () => {
+    const { w, reply, own } = await lasting('spirits');
+    expect(reply).toMatchObject({ ok: true, cast: { spellId: 'spirits', level: 3, lasts: true } });
+    expect(w.requests()).toStrictEqual([]);
+    expect(w.lines().map(({ kind }) => kind)).toStrictEqual(['award']);
+    expect(own).toStrictEqual([
+      {
+        characterId: 'ch-aria',
+        slot: slot('3'),
+        concentration: {
+          spellId: 'spirits',
+          level: 3,
+          lasting: {
+            name: 'spirits',
+            when: 'end',
+            save: { abilityId: 'wis', dc: 14 },
+            damage: { dice: '3d8', damageTypeId: 'radiant' },
+            halfOnSuccess: true,
+            conditionId: null,
+            reach: { aroundFeet: 15 },
+            spares: [BRAN, LIA],
+          },
+        },
+      },
+    ]);
+  });
+
+  test('is not one that is over as it falls', async () => {
+    const { reply, own } = await lasting('fireball', [ORC]);
+    expect(reply).toMatchObject({ ok: true });
+    expect(reply).not.toHaveProperty('cast.lasts');
+    expect(own).toStrictEqual([{ characterId: 'ch-aria', slot: slot('3') }]);
+  });
+
+  test('is only kept up when it does nothing by itself, though it takes no slot', async () => {
+    const { reply, own } = await lasting('mind-spike', [ORC]);
+    expect(reply).not.toHaveProperty('cast.lasts');
+    expect(own).toStrictEqual([
+      { characterId: 'ch-aria', concentration: { spellId: 'mind-spike', level: 2 } },
+    ]);
   });
 });

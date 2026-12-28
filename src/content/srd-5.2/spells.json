@@ -2969,6 +2969,18 @@
       "concentration": true,
       "description": "Introduces una púa de energía psiónica en la mente de una criatura que puedas ver dentro del alcance. El objetivo hace una tirada de salvación de Sabiduría; sufrirá 3d8 de daño psíquico si la falla o la mitad del daño si la supera. Además, si falla la tirada, conocerás en todo momento la ubicación del objetivo hasta que el conjuro termine, pero solo mientras los dos estéis en el mismo plano de existencia. Mientras tengas este conocimiento, la criatura no podrá ocultarse de ti y, si tiene el estado de invisible, no se beneficiará de dicho estado contra ti.",
       "duration": "Concentración, hasta 1 hora",
+      "effect": {
+        "abilityId": "wis",
+        "damageTypeId": "psychic",
+        "dice": {
+          "count": 3,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "rangeFeet": 120
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 2 que tenga el espacio.",
       "id": "mind-spike",
       "level": 2,
@@ -3037,6 +3049,23 @@
       "concentration": true,
       "description": "Un rayo de luz pálida y plateada brilla en un cilindro de 1,5 m de radio y 12 m de alto centrado en un punto dentro del alcance. Hasta que el conjuro termine, una luz tenue llena el cilindro y puedes emplear una acción de magia en turnos posteriores para mover el cilindro hasta 18 m.\nCuando el cilindro aparezca, todas las criaturas que haya en él realizan una tirada de salvación de Constitución. Si la fallan, recibirán 2d10 de daño radiante, y si una criatura ha cambiado de forma (por ejemplo, como resultado del conjuro polimorfar), volverá a su forma real y no podrá cambiarla hasta que salga del cilindro. Si la superan, solo sufrirán la mitad de ese daño. Una criatura también deberá hacer esta tirada cuando el área del conjuro entre en su espacio o cuando la criatura entre en el área o acabe su turno en ella. Una criatura solo hace esta tirada una vez por turno.",
       "duration": "Concentración, hasta 1 minuto",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 5,
+          "shape": "sphere"
+        },
+        "damageTypeId": "radiant",
+        "dice": {
+          "count": 2,
+          "die": 10,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "lasts": "end",
+        "rangeFeet": 120
+      },
       "higherLevel": "El daño aumenta en 1d10 por cada nivel por encima de 2 que tenga el espacio.",
       "id": "moonbeam",
       "level": 2,
@@ -4318,6 +4347,20 @@
       "concentration": true,
       "description": "Unos espíritus protectores revolotean a tu alrededor en una emanación de 4,5 m hasta que el conjuro termine. Si tu alineamiento es bueno o neutral, su forma espectral parece angelical o feérica (a tu elección). Si es malvado, su forma es infernal.\nCuando lanzas este conjuro, puedes elegir criaturas para que no les afecte. La velocidad de las demás criaturas se reducirá a la mitad en la emanación. Cuando esta entre en el espacio de una criatura o cuando una criatura entre en la emanación o termine su turno en ella, la criatura deberá hacer una tirada de salvación de Sabiduría. Si la falla, recibirá 3d8 de daño radiante (si tu alineamiento es bueno o neutral) o 3d8 de daño necrótico (si tu alineamiento es malvado). Si la supera, recibirá la mitad de daño. Una criatura solo hace esta tirada una vez por turno.",
       "duration": "Concentración, hasta 10 minutos",
+      "effect": {
+        "abilityId": "wis",
+        "aroundFeet": 15,
+        "damageTypeId": "radiant",
+        "dice": {
+          "count": 3,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "aura",
+        "lasts": "end",
+        "rangeFeet": 0
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 3 que tenga el espacio.",
       "id": "spirit-guardians",
       "level": 3,
@@ -4570,6 +4613,23 @@
       "concentration": true,
       "description": "Unos tentáculos color ébano que se retuercen llenan un cuadrado en el suelo de 6 m de lado que puedas ver dentro del alcance. Hasta que termine el conjuro, estos tentáculos convertirán la zona en terreno difícil.\nTodas las criaturas situadas en esa zona hacen una tirada de salvación de Fuerza. Si la fallan, sufrirán 3d6 de daño contundente y tendrán el estado de apresadas hasta que el conjuro termine. Una criatura también deberá hacer la tirada si entra en la zona o termina su turno en ella. Cada criatura solo hace esta tirada una vez por turno.\nUna criatura apresada puede emplear una acción para hacer una prueba de Fuerza (Atletismo) contra tu CD de salvación de conjuros y, si la supera, pondrá fin a su estado.",
       "duration": "Concentración, hasta 1 minuto",
+      "effect": {
+        "abilityId": "str",
+        "area": {
+          "feet": 20,
+          "shape": "cube"
+        },
+        "conditionId": "restrained",
+        "damageTypeId": "bludgeoning",
+        "dice": {
+          "count": 3,
+          "die": 6
+        },
+        "halfOnSuccess": false,
+        "kind": "save",
+        "lasts": "end",
+        "rangeFeet": 90
+      },
       "higherLevel": null,
       "id": "black-tentacles",
       "level": 4,
@@ -4720,6 +4780,20 @@
       "concentration": true,
       "description": "Conjuras espíritus de la naturaleza que revolotean a tu alrededor en una emanación de 3 m hasta que el conjuro termine. Siempre que la emanación entre en el espacio de una criatura que puedas ver y siempre que una criatura que puedas ver entre en la emanación o termine su turno allí, puedes obligar a la criatura a hacer una tirada de salvación de Sabiduría. Sufrirá 5d8 de daño de fuerza si la falla o la mitad del daño si la supera. Una criatura solo hace esta tirada una vez por turno.\nAdemás, hasta que termine el conjuro, puedes llevar a cabo la acción de destrabarse como acción adicional.",
       "duration": "Concentración, hasta 10 minutos",
+      "effect": {
+        "abilityId": "wis",
+        "aroundFeet": 10,
+        "damageTypeId": "force",
+        "dice": {
+          "count": 5,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "aura",
+        "lasts": "end",
+        "rangeFeet": 0
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 4 que tenga el espacio.",
       "id": "conjure-woodland-beings",
       "level": 4,
@@ -5396,6 +5470,23 @@
       "concentration": true,
       "description": "Creas una esfera de una niebla amarillo-verdosa de 6 m de radio centrada en un punto dentro del alcance. La niebla dura hasta que el conjuro termine o hasta que la disperse un viento intenso (por ejemplo, el que crea ráfaga de viento), lo que pondrá fin al conjuro. La zona que ocupa está muy oscura.\nTodas las criaturas situadas en la esfera hacen una tirada de salvación de Constitución; sufrirán 5d8 de daño de veneno si la fallan o la mitad del daño si la superan. Una criatura también deberá hacer esta tirada cuando la esfera entre en su espacio o cuando la criatura entre en la esfera o termine su turno en ella. Una criatura solo hace esta tirada una vez por turno.\nLa esfera se aleja de ti 3 m al principio de cada uno de tus turnos.",
       "duration": "Concentración, hasta 10 minutos",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 20,
+          "shape": "sphere"
+        },
+        "damageTypeId": "poison",
+        "dice": {
+          "count": 5,
+          "die": 8,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "lasts": "end",
+        "rangeFeet": 120
+      },
       "higherLevel": "El daño aumenta en 1d8 por cada nivel por encima de 5 que tenga el espacio.",
       "id": "cloudkill",
       "level": 5,
@@ -5797,6 +5888,23 @@
       "concentration": true,
       "description": "Un enjambre de langostas llena una esfera de 6 m de radio centrada en un punto de tu elección dentro del alcance. Permanece hasta que termine el conjuro y la zona se considera ligeramente oscura y terreno difícil.\nCuando aparezca el enjambre, todas las criaturas dentro de él harán una tirada de salvación de Constitución; sufrirán 4d10 de daño perforante si la fallan o la mitad del daño si la superan. Una criatura también hará esta tirada cuando entre en el área del conjuro por primera vez en un turno o termine su turno allí. Una criatura solo hace esta tirada una vez por turno.",
       "duration": "Concentración, hasta 10 minutos",
+      "effect": {
+        "abilityId": "con",
+        "area": {
+          "feet": 20,
+          "shape": "sphere"
+        },
+        "damageTypeId": "piercing",
+        "dice": {
+          "count": 4,
+          "die": 10,
+          "more": 1
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "lasts": "end",
+        "rangeFeet": 300
+      },
       "higherLevel": "El daño aumenta en 1d10 por cada nivel por encima de 5 que tenga el espacio.",
       "id": "insect-plague",
       "level": 5,
@@ -7693,6 +7801,22 @@
       "concentration": true,
       "description": "Una nube turbulenta de humo y ascuas llena una esfera de 6 m de radio centrada en un punto dentro del alcance. La zona que ocupa la nube está muy oscura y dura hasta que el conjuro termine o hasta que la disperse un viento fuerte (por ejemplo, el que crea ráfaga de viento).\nCuando aparezca la nube, todas las criaturas dentro de ella harán una tirada de salvación de Destreza; sufrirán 10d8 de daño de fuego si la fallan o la mitad del daño si la superan. Una criatura también deberá hacer esta tirada cuando la esfera entre en su espacio o cuando la criatura entre en la esfera o termine su turno en ella. Una criatura solo hace esta tirada una vez por turno.\nLa nube se aleja de ti 3 m en la dirección que elijas al principio de cada uno de tus turnos.",
       "duration": "Concentración, hasta 1 minuto",
+      "effect": {
+        "abilityId": "dex",
+        "area": {
+          "feet": 20,
+          "shape": "sphere"
+        },
+        "damageTypeId": "fire",
+        "dice": {
+          "count": 10,
+          "die": 8
+        },
+        "halfOnSuccess": true,
+        "kind": "save",
+        "lasts": "end",
+        "rangeFeet": 150
+      },
       "higherLevel": null,
       "id": "incendiary-cloud",
       "level": 8,

@@ -7,6 +7,7 @@ import type { EventActor } from '../gamelog/ports.ts';
 import { effectLines, groupSees } from './combatLog.ts';
 import type { CombatRollFailure, RollDice } from './combatRoller.ts';
 import { healed } from './healing.ts';
+import type { LastingEffect } from './lastingEffects.ts';
 import type { CombatEvent, SheetChange, TokenChange } from './ports.ts';
 
 type MendContext = {
@@ -32,8 +33,21 @@ export const castLines = (
 ): CombatEvent[] =>
   line ? [{ actor, kind: 'award', visibility: 'all', body: { who: [label], ...line } }] : [];
 
-export const slotSpent = (characterId: string, { slot }: DirectSpell): SheetChange[] =>
-  slot ? [{ characterId, slot }] : [];
+/** Its slot, and what it is kept up with. */
+export const slotSpent = (
+  characterId: string,
+  { slot, concentrates }: DirectSpell,
+  lasting?: LastingEffect,
+): SheetChange[] =>
+  slot || concentrates
+    ? [
+        {
+          characterId,
+          ...(slot && { slot }),
+          ...(concentrates && { concentration: { ...concentrates, ...(lasting && { lasting }) } }),
+        },
+      ]
+    : [];
 
 /** Rolled once for all, and once for each. */
 export async function mend(

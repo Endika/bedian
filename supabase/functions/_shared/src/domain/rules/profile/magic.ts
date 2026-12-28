@@ -69,8 +69,21 @@ export type SpellEffect =
       /** Damage of another kind, with the same save. */
       readonly also?: { readonly dice: SpellDice; readonly damageTypeId: string };
       readonly area?: SpellArea;
+      /** Given by a failure. */
+      readonly conditionId?: string;
+      /** The edge of a turn at which it does it again to whoever is in its area. */
+      readonly lasts?: 'start' | 'end';
       /** How far from the first of its targets the others may be. */
       readonly leapFeet?: number;
+    })
+  /** Goes with its caster and does nothing until a turn ends near it. */
+  | (AimedSpell & {
+      readonly kind: 'aura';
+      readonly aroundFeet: number;
+      readonly abilityId: AbilityId;
+      readonly damageTypeId: string;
+      readonly halfOnSuccess: boolean;
+      readonly lasts: 'start' | 'end';
     });
 
 /** Times, ranges and durations are Spanish text, distances in metres. */

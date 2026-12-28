@@ -22,6 +22,8 @@ export interface DirectSpell extends SpellPower {
   readonly healsCaster?: number;
   /** Not for a cantrip. */
   readonly line?: AwardLine;
+  /** Kept up from now on, instead of the one before. */
+  readonly concentrates?: { readonly spellId: string; readonly level: number };
   /** What it takes, when it takes something; `was` counts those spent before. */
   readonly slot?: { readonly key: string; readonly was: number };
 }

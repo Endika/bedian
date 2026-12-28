@@ -16,12 +16,13 @@ const applied = {
   ok: false,
   code: 'spell_applied',
   detail:
-    'the spell just cast has rolled and applied all of its damage or healing already. Only if this comes from something else, send this same call again',
+    'the spell just cast has rolled and applied all of its damage or healing already, and goes on doing what it does each turn. Only if this comes from something else, send this same call again',
 };
 
 test.each([
   ['damage', call('apply_damage')],
   ['healing', call('heal')],
+  ['what it does each turn', call('lasting_effect')],
   ['an attack made up', call('attack', { bonus: 7 })],
   ['a save made up', call('force_save', { dc: 15 })],
 ])('%s after a whole spell is doubted once', async (_what, again) => {
