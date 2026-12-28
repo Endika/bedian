@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.365.0](https://github.com/Endika/bedian/compare/v0.364.0...v0.365.0) (2026-12-28)
+
+
+### Features
+
+* set off a trap by touching what hides it ([62a3432](https://github.com/Endika/bedian/commit/62a343259c0e1d3f13e424ca24aa6104cfd2e02d))
+* tell the game master what a trap is made of ([a042ab2](https://github.com/Endika/bedian/commit/a042ab22f63304111383ca9ede980c511d7bbccc))
+
+
+### Bug Fixes
+
+* let a wall shelter from what lasts and from the drawing of an area ([08f4f48](https://github.com/Endika/bedian/commit/08f4f486b30dc9a2c237109afef8a22ed31530c1))
+
 ## [0.364.0](https://github.com/Endika/bedian/compare/v0.363.0...v0.364.0) (2026-12-28)
 
 
