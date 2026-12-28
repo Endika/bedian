@@ -4,9 +4,10 @@ import { faceKey, stockAddress } from '../../../src/application/assets/portraitF
 import { scenesOf } from '../../../src/application/effects/scenes';
 import { SHOWCASE } from '../../../src/application/showcase/scenes';
 import { framesOf, type Scene } from '../../../src/application/showcase/script';
-import { cellOfCode } from '../../../src/domain/board/areaCells';
+import { areaCells, cellOfCode } from '../../../src/domain/board/areaCells';
 import { propCells } from '../../../src/domain/board/props';
 import { createContentIllustrations } from '../../../src/infrastructure/assets/contentIllustrations';
+import { clearLine } from '../../../src/server/combat/reach';
 
 const illustrations = createContentIllustrations();
 
@@ -97,6 +98,11 @@ test('the trap of the chest is a blaze over it that burns who opens it', () => {
   for (const { x, y } of [chest, toren] as { x: number; y: number }[]) {
     expect(burnt).toContainEqual({ x, y });
   }
+  const { map } = cellar;
+  const sphere = { shape: 'sphere', x: chest?.x ?? 0, y: chest?.y ?? 0, feet: 10 } as const;
+  const from = { x: sphere.x, y: sphere.y, size: 1 };
+  const inTheOpen = (code: number) => clearLine(map, from, { ...cellOfCode(code), size: 1 });
+  expect(blaze.cells).toEqual(areaCells(sphere, map).filter(inTheOpen));
 });
 
 test.each(SHOWCASE)(

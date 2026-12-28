@@ -11,14 +11,15 @@ export function enqueue(queue: SceneQueue, scenes: readonly Scene[]): SceneQueue
   return { ...queue, waiting: [...queue.waiting, ...scenes].slice(-MAX_WAITING) };
 }
 
-/** A creature felled by the scene's blow goes on with it and does not crowd it. */
+/** A creature felled by the scene's blow, or that saves against it, goes on with it and does not crowd it. */
 function followsFrom(scene: Scene, other: Scene): boolean {
+  if (other.kind === 'shield') return scene.seqs.includes(other.seqs[0] as number);
   if (other.kind !== 'fall') return false;
   if (scene.kind === 'attack') return scene.target?.tokenId === other.who.tokenId;
   return scene.kind === 'area' && scene.hits.some(({ who }) => who.tokenId === other.who.tokenId);
 }
 
-/** Short when another waits behind, unless it is the fall the same blow causes. */
+/** Short when another waits behind, unless the same blow causes it. */
 export type Admission = { scene: Scene; short: boolean; queue: SceneQueue };
 
 export function admit(queue: SceneQueue, now: number, held: boolean): Admission | null {

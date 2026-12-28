@@ -125,6 +125,18 @@ describe('the fall that ends a blow', () => {
     expect(shortOf(burst('orc', 'goblin'), fall('f', 'goblin'))).toBe(false);
   });
 
+  test('does not either when a creature saves against it, but another blow is another blow', () => {
+    const saves = (seq: number): Scene => ({
+      kind: 'shield',
+      id: 'saves',
+      truth: false,
+      who: { tokenId: 'orc', name: 'X' },
+      seqs: [seq],
+    });
+    expect(shortOf(burst('orc', 'goblin'), saves(1))).toBe(false);
+    expect(shortOf(burst('orc', 'goblin'), saves(2))).toBe(true);
+  });
+
   test('does when it is the fall of another creature, or comes after something else', () => {
     expect(shortOf(strike('orc'), fall('f', 'goblin'))).toBe(true);
     expect(shortOf(strike(null), fall('f', 'goblin'))).toBe(true);
