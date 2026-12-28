@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.354.0](https://github.com/Endika/bedian/compare/v0.353.0...v0.354.0) (2026-12-28)
+
+
+### Features
+
+* add a curse to every hit on its creature ([762d39f](https://github.com/Endika/bedian/commit/762d39f77bc6aa511a54b54ac07031b52fad874d))
+
 ## [0.353.0](https://github.com/Endika/bedian/compare/v0.352.0...v0.353.0) (2026-12-28)
 
 
