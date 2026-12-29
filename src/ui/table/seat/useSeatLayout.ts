@@ -12,8 +12,10 @@ export function useSeatLayout(wide: boolean, panels: Panels) {
   const tab = shownTab(selectedTab, tabs);
   const [asked, setSplit] = useState<Split>('half');
   const split = wide ? 'half' : asked;
-  const boardVisible = split !== 'panel';
   const panelVisible = split !== 'board';
+  // On a small screen the sheet needs all the room there is.
+  const sheetAlone = !wide && panelVisible && tab === 'sheet';
+  const boardVisible = split !== 'panel' && !sheetAlone;
   const chatVisible = panelVisible && tab === 'chat';
   const [reading, setReading] = useReading(wide);
   // The map is needed whole in a fight; out of one it gives way to the reader on a small screen.
@@ -36,6 +38,7 @@ export function useSeatLayout(wide: boolean, panels: Panels) {
     boardVisible,
     panelVisible,
     chatVisible,
+    sheetAlone,
     reading,
     setReading,
     mapGivesWay,

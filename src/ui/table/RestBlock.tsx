@@ -60,40 +60,44 @@ export function RestBlock({ campaignId, characterId, onSpent, asks = false }: Pr
 
   return (
     <section class="sheet-block rest-block" aria-labelledby={`rest-block-${characterId}`}>
-      <h2 id={`rest-block-${characterId}`}>{HIT_DICE_TITLE}</h2>
-      <p>{hitDiceText(view.dice)}</p>
-      {view.needs === null
-        ? null
-        : needsBlockLines(view.needs).map((line) => (
-            <p key={line} class="rest-needs-line">
-              {line}
-            </p>
-          ))}
-      {view.open ? <p>{windowText(view)}</p> : null}
-      {view.open ? (
-        <div class="rest-spend">
-          {view.dice.map(({ sides, roll }) =>
-            roll === null ? null : (
-              <button
-                key={sides}
-                type="button"
-                class="button"
-                disabled={busy}
-                onClick={() => spend(sides)}
-              >
-                {busy ? SPENDING : spendLabel(roll)}
-              </button>
-            ),
-          )}
-        </div>
-      ) : null}
-      <p role="status">{note}</p>
-      {asks ? <AskForRest campaignId={campaignId} /> : null}
-      {error === null ? null : (
-        <p class="form-error" role="alert">
-          {error}
-        </p>
-      )}
+      <details open={view.open || view.needs !== null}>
+        <summary>
+          <h2 id={`rest-block-${characterId}`}>{HIT_DICE_TITLE}</h2>
+          <span>{hitDiceText(view.dice)}</span>
+        </summary>
+        {view.needs === null
+          ? null
+          : needsBlockLines(view.needs).map((line) => (
+              <p key={line} class="rest-needs-line">
+                {line}
+              </p>
+            ))}
+        {view.open ? <p>{windowText(view)}</p> : null}
+        {view.open ? (
+          <div class="rest-spend">
+            {view.dice.map(({ sides, roll }) =>
+              roll === null ? null : (
+                <button
+                  key={sides}
+                  type="button"
+                  class="button"
+                  disabled={busy}
+                  onClick={() => spend(sides)}
+                >
+                  {busy ? SPENDING : spendLabel(roll)}
+                </button>
+              ),
+            )}
+          </div>
+        ) : null}
+        <p role="status">{note}</p>
+        {asks ? <AskForRest campaignId={campaignId} /> : null}
+        {error === null ? null : (
+          <p class="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </details>
     </section>
   );
 }

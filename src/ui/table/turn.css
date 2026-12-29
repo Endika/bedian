@@ -132,6 +132,12 @@
 
   .turn-bar-more {
     display: inline-flex;
+    align-items: center;
+  }
+
+  /* So is the reaction, unless it is held. */
+  .turn-bar:has(.turn-bar-actions[data-more='false'] > .turn-bar-more) > .turn-bar-hold:not(:has(:checked)) {
+    display: none;
   }
 
   /* Only «Atacar» and the next action show; the rest are behind «Más…». */
