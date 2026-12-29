@@ -308,7 +308,7 @@ describe('asking the AI', () => {
         screen.getByRole('heading', { level: 3, name: 'Completar con la IA' }),
       );
       expect(complete().getAttribute('aria-expanded')).toBe('true');
-      expect(screen.queryByText('¿Sin ideas? Prueba con una:')).toBeNull();
+      expect(screen.queryByText(/¿Sin ideas\?/)).toBeNull();
       expect(
         screen.getByLabelText('Tu petición (opcional)').getAttribute('aria-required'),
       ).toBeNull();
