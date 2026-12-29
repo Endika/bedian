@@ -184,6 +184,9 @@ main {
   background: none;
   box-shadow: none;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .site-menu {
@@ -238,7 +241,7 @@ main {
 .shell[data-table='true'] .table-header,
 .shell[data-table='true'] .container > .page-header {
   min-height: 2.25rem;
-  padding-left: 6.5rem;
+  padding-left: 9.75rem;
 }
 
 @media (pointer: coarse) {

@@ -17,6 +17,7 @@ import type { EndingGateway } from '../application/campaign/play/EndingGateway';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
 import type { CombatGateway } from '../application/combat/CombatGateway';
 import type { DiceGateway } from '../application/dice/DiceGateway';
+import type { FeedbackGateway } from '../application/feedback/FeedbackGateway';
 import type { GameLogGateway } from '../application/gamelog/GameLogGateway';
 import type { RestGateway } from '../application/rest/RestGateway';
 import type { SessionGateway } from '../application/table/SessionGateway';
@@ -271,6 +272,11 @@ export function createUnconfiguredTurn(): TurnGateway {
 export function createUnconfiguredTowns(): TownGateway {
   const off = async () => UNAVAILABLE;
   return { load: off, save: off, everybody: off, onBoard: off, exportMine: off };
+}
+
+export function createUnconfiguredFeedback(): FeedbackGateway {
+  const off = async () => UNAVAILABLE;
+  return { send: off, isReader: off, list: off, settle: off, exportMine: off };
 }
 
 export function createUnconfiguredEnding(): EndingGateway {

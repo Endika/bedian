@@ -1,5 +1,6 @@
 import { render } from '@testing-library/preact';
 import { createEffectSettings } from '../../src/application/effects/effectSettings';
+import { createRecorder } from '../../src/application/feedback/recorder';
 import type { Features, Services } from '../../src/application/services';
 import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
@@ -22,6 +23,7 @@ import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendi
 import { createFakeCopilot } from '../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../fakes/fakeDice';
 import { createFakeDossierStore } from '../fakes/fakeDossiers';
+import { createFakeFeedback } from '../fakes/fakeFeedback';
 import { createFakeGameLog } from '../fakes/fakeGameLog';
 import { createFakeGm } from '../fakes/fakeGm';
 import { createFakeHomebrew } from '../fakes/fakeHomebrew';
@@ -56,6 +58,8 @@ type Setup = {
   maps?: Services['maps'];
   dice?: Services['dice'];
   gameLog?: Services['gameLog'];
+  feedback?: Services['feedback'];
+  recorder?: Services['recorder'];
   copilot?: Services['copilot'];
   board?: Services['board'];
   tableEvents?: Services['tableEvents'];
@@ -123,6 +127,8 @@ export function renderApp(path: string, setup: Setup = {}) {
     movement: setup.movement ?? srdMovement,
     combatRules: setup.combatRules ?? srdCombat,
     gm: setup.gm ?? createFakeGm(),
+    feedback: setup.feedback ?? createFakeFeedback(),
+    recorder: setup.recorder ?? createRecorder({ now: () => new Date() }),
     copilot: setup.copilot ?? createFakeCopilot(),
     writer: setup.writer ?? createFakeWriterStore({ campaigns: campaignStore }).as('ana'),
     companions:

@@ -7,6 +7,7 @@ import {
 } from '../application/assets/forgetReplaced';
 import type { CampaignWriter } from '../application/campaign/dossier/CampaignWriter';
 import { createEffectSettings } from '../application/effects/effectSettings';
+import { createRecorder } from '../application/feedback/recorder';
 import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
 import { standardMechanics } from '../domain/mechanics/MechanicsRegistry';
@@ -35,6 +36,7 @@ import { createSupabaseCopilot } from '../infrastructure/supabase/supabaseCopilo
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossiers';
 import { createSupabaseEnding } from '../infrastructure/supabase/supabaseEnding';
+import { createSupabaseFeedback } from '../infrastructure/supabase/supabaseFeedback';
 import { createSupabaseGameLog } from '../infrastructure/supabase/supabaseGameLog';
 import { createSupabaseGm, type SupabaseGmApi } from '../infrastructure/supabase/supabaseGm';
 import { createSupabaseHomebrew } from '../infrastructure/supabase/supabaseHomebrew';
@@ -58,6 +60,7 @@ import {
   createUnconfiguredDice,
   createUnconfiguredDossiers,
   createUnconfiguredEnding,
+  createUnconfiguredFeedback,
   createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredHomebrew,
@@ -97,6 +100,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     mechanicsId: SRD_MECHANICS_ID,
   });
   const uploads = { encoder: browserEncoder(), put: fetchPut(), cut: browserCutter() };
+  const recorder = createRecorder({ now: () => new Date() });
   const url = env.VITE_SUPABASE_URL;
   const anonKey = env.VITE_SUPABASE_ANON_KEY;
   if (!url || !anonKey) {
@@ -122,6 +126,8 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       ambient,
       movement,
       combatRules,
+      feedback: createUnconfiguredFeedback(),
+      recorder,
       gm: createUnconfiguredGm(),
       copilot: createUnconfiguredCopilot(),
       writer: createUnconfiguredWriter(),
@@ -137,7 +143,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       features: { accounts: false, googleSignIn: false },
     };
   }
-  const apis = createSupabaseApis(url, anonKey);
+  const apis = createSupabaseApis(url, anonKey, recorder.watch);
   const local = bridge?.(apis.accessToken);
   const assets = createSupabaseAssets(apis.assets);
   const board = forgettingDeletedBoardBackground(createSupabaseBoard(apis.board), assets);
@@ -173,6 +179,8 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     ambient,
     movement,
     combatRules,
+    feedback: createSupabaseFeedback(apis.feedback),
+    recorder,
     gm: local?.gm ?? createSupabaseGm(apis.gm),
     copilot: createSupabaseCopilot({
       ...apis.copilot,

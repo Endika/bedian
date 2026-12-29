@@ -1,0 +1,89 @@
+.opinions {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opinion {
+  min-width: 0;
+  margin: 0;
+}
+
+.opinion[data-settled='true'] {
+  opacity: 0.75;
+}
+
+.opinion-head,
+.opinion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+}
+
+.opinion-head time {
+  color: var(--color-text-muted);
+}
+
+.opinion-message {
+  max-width: 65ch;
+  margin-block: var(--space-2) var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.opinion-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin-block: var(--space-3);
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+}
+
+.opinion-facts dt {
+  color: var(--color-text-muted);
+}
+
+.opinion-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.opinion-board {
+  position: relative;
+  height: min(60vh, 34rem);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-lg);
+}
+
+.opinion h3 {
+  margin-block: var(--space-4) var(--space-2);
+  font-size: 1.125rem;
+}
+
+.opinion-lines {
+  max-height: 20rem;
+  margin: 0;
+  padding-left: var(--space-4);
+  overflow-y: auto;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.opinion-lines [data-failed='true'] {
+  color: var(--color-danger-text);
+}
+
+.opinion-actions .button {
+  width: auto;
+  min-height: 2.75rem;
+  padding-inline: var(--space-3);
+}

@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
 import { createEffectSettings } from '../../../src/application/effects/effectSettings';
+import { createRecorder } from '../../../src/application/feedback/recorder';
 import type { Services } from '../../../src/application/services';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
@@ -28,6 +29,7 @@ import { createFakeCombat } from '../../fakes/fakeCombatGateway';
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { createFakeCopilot } from '../../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
+import { createFakeFeedback } from '../../fakes/fakeFeedback';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeGm } from '../../fakes/fakeGm';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
@@ -110,6 +112,8 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     movement: srdMovement,
     combatRules: srdCombat,
     gm: createFakeGm(),
+    feedback: createFakeFeedback(),
+    recorder: createRecorder({ now: () => new Date() }),
     copilot: createFakeCopilot(),
     writer: createUnconfiguredWriter(),
     companions: createUnconfiguredCompanions(),
@@ -165,6 +169,8 @@ test('the profile is cleared when the session ends', async () => {
     movement: srdMovement,
     combatRules: srdCombat,
     gm: createFakeGm(),
+    feedback: createFakeFeedback(),
+    recorder: createRecorder({ now: () => new Date() }),
     copilot: createFakeCopilot(),
     writer: createUnconfiguredWriter(),
     companions: createUnconfiguredCompanions(),

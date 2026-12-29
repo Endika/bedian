@@ -1,0 +1,360 @@
+/* A parchment keeps its colours by day and by night. */
+.feedback-scroll,
+.feedback-letter {
+  --paper: #efe0ba;
+  --paper-edge: #d3b981;
+  --roll: #dcc490;
+  --ink: #2b2217;
+  --ink-soft: #5b4a30;
+  --wax: #8a1717;
+}
+
+.scroll-paper {
+  fill: var(--paper);
+}
+
+.scroll-roll rect {
+  fill: var(--roll);
+  stroke: #8d6f38;
+  stroke-width: 1.5;
+}
+
+.scroll-roll path,
+.scroll-ink {
+  fill: none;
+  stroke: #8d6f38;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.scroll-seal path {
+  fill: var(--wax);
+}
+
+.scroll-seal .scroll-seal-mark {
+  fill: none;
+  stroke: #e2a08f;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.feedback-scroll {
+  position: fixed;
+  right: max(var(--space-3), env(safe-area-inset-right));
+  bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 3.25rem;
+  min-height: 3.25rem;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.scroll-art {
+  flex: none;
+  filter: drop-shadow(0 3px 4px var(--color-shadow));
+}
+
+.feedback-scroll-label {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .feedback-scroll {
+    padding-right: var(--space-3);
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: var(--color-panel);
+    box-shadow: var(--shadow-card);
+  }
+
+  .feedback-scroll-label {
+    display: inline;
+  }
+}
+
+.feedback-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: end;
+  padding: var(--space-3);
+  background: rgb(0 0 0 / 0.45);
+}
+
+.feedback-letter {
+  position: relative;
+  box-sizing: border-box;
+  width: min(27rem, 100%);
+  max-height: 100%;
+  padding-block: 1.125rem;
+  color: var(--ink);
+  font-family: var(--font-narrative);
+}
+
+/* The two rolls the letter opens between. */
+.feedback-letter::before,
+.feedback-letter::after {
+  content: '';
+  position: absolute;
+  inset-inline: -0.375rem;
+  z-index: 1;
+  height: 1.375rem;
+  border: 1px solid #8d6f38;
+  border-radius: 999px;
+  background: linear-gradient(#f2e4bf, var(--roll) 45%, #b8995c);
+  box-shadow: 0 4px 8px -3px rgb(0 0 0 / 0.5);
+}
+
+.feedback-letter::before {
+  top: 0.375rem;
+}
+
+.feedback-letter::after {
+  bottom: 0.375rem;
+}
+
+.feedback-paper {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 4.5rem);
+  padding: var(--space-4) var(--space-4) var(--space-4);
+  overflow-y: auto;
+  background: var(--grain), linear-gradient(90deg, var(--paper-edge), var(--paper) 7% 93%, var(--paper-edge));
+}
+
+.feedback-paper h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.375rem;
+}
+
+.feedback-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.feedback-kinds label {
+  position: relative;
+}
+
+.feedback-kinds input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.feedback-kinds span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid #8d6f38;
+  border-radius: var(--radius);
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+}
+
+.feedback-kinds input:checked + span {
+  border-color: var(--wax);
+  background: var(--wax);
+  color: #fbf4e2;
+  font-weight: 700;
+}
+
+.feedback-letter :focus-visible,
+.feedback-kinds input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.feedback-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.feedback-text textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid #8d6f38;
+  border-radius: var(--radius);
+  background: rgb(255 252 240 / 0.6);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.feedback-moment {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.feedback-moment input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--wax);
+}
+
+.feedback-moment small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.feedback-error {
+  margin: 0 0 var(--space-3);
+  color: var(--wax);
+  font-weight: 700;
+}
+
+.feedback-letter .cta {
+  border-color: #8d6f38;
+  background-color: var(--wax);
+  color: #fbf4e2;
+}
+
+.feedback-letter .cta[aria-disabled='true'] {
+  border-color: #8d6f38;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.feedback-close {
+  min-height: 2.75rem;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.feedback-sent {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  text-align: center;
+}
+
+.feedback-sent h2 {
+  margin: var(--space-3) 0 0;
+}
+
+.feedback-sent p {
+  margin: var(--space-1) 0 0;
+}
+
+.raven-art {
+  position: absolute;
+  top: 0;
+  right: 8%;
+  fill: #1d1915;
+}
+
+.raven-letter {
+  fill: var(--roll);
+  stroke: #8d6f38;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feedback-scroll .scroll-art {
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .feedback-scroll:hover .scroll-art {
+    transform: rotate(-8deg) scale(1.06);
+  }
+
+  .feedback-letter {
+    animation: letter-opens 0.45s var(--ease-out);
+  }
+
+  .feedback-sent .scroll-art {
+    animation: letter-rolls 0.5s var(--ease-out);
+  }
+
+  .feedback-sent .scroll-seal {
+    transform-origin: 33px 35px;
+    animation: seal-falls 0.3s 0.45s var(--ease-out) backwards;
+  }
+
+  .raven-art {
+    animation: raven-leaves 1.6s 0.75s ease-in backwards;
+  }
+}
+
+@keyframes letter-opens {
+  from {
+    clip-path: inset(44% 0);
+  }
+
+  to {
+    clip-path: inset(-10%);
+  }
+}
+
+@keyframes letter-rolls {
+  from {
+    transform: scaleY(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes seal-falls {
+  from {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes raven-leaves {
+  from {
+    transform: translate(-14rem, 5rem) scale(0.7);
+    opacity: 0;
+  }
+}
+
+/* At a table it goes beside the menu, off the board and the chat. */
+.shell[data-table='true'] > .shell-header .feedback-scroll {
+  position: static;
+  min-width: 2.75rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.shell[data-table='true'] .feedback-scroll-label {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .shell[data-table='true'] > .shell-header .feedback-scroll {
+    min-height: 2.75rem;
+  }
+}

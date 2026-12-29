@@ -29,6 +29,8 @@ import type { CompendiumRepository } from './compendium/CompendiumRepository';
 import type { DiceGateway } from './dice/DiceGateway';
 import type { EffectSettingsStore } from './effects/effectSettings';
 import type { SoundPlayer } from './effects/SoundPlayer';
+import type { FeedbackGateway } from './feedback/FeedbackGateway';
+import type { Recorder } from './feedback/recorder';
 import type { GameLogGateway } from './gamelog/GameLogGateway';
 import type { RestGateway } from './rest/RestGateway';
 import type { SessionGateway } from './table/SessionGateway';
@@ -67,6 +69,8 @@ export type Services = {
   /** To warn of the attack a route would provoke. */
   combatRules: CombatPolicy;
   gm: GmGateway;
+  feedback: FeedbackGateway;
+  recorder: Recorder;
   /** For a table run by a person. */
   copilot: CopilotGateway;
   assets: AssetGateway;

@@ -8,7 +8,9 @@ import {
 } from '../../application/navigation/paths';
 import { AccountNavItem } from '../auth/AccountNavItem';
 import { useSession } from '../auth/SessionProvider';
+import { FeedbackScroll } from '../feedback/FeedbackScroll';
 import { routes } from '../routes';
+import { useServices } from '../services/ServicesProvider';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import { SiteMenu } from './SiteMenu';
 import { SOURCE_URL } from './source';
@@ -36,8 +38,11 @@ function currentOf(path: string, routePath: string): 'page' | 'true' | undefined
 
 export function Shell({ children }: { children: ComponentChildren }) {
   const { path } = useLocation();
+  const { features } = useServices();
   const signedIn = useSession() !== null;
   const atTable = isTablePath(path);
+
+  const letter = features.accounts && signedIn ? <FeedbackScroll /> : null;
 
   const bar = (
     <div class="shell-bar">
@@ -71,7 +76,16 @@ export function Shell({ children }: { children: ComponentChildren }) {
       <a class="skip-link" href="#main">
         Saltar al contenido
       </a>
-      <header class="shell-header">{atTable ? <SiteMenu>{bar}</SiteMenu> : bar}</header>
+      <header class="shell-header">
+        {atTable ? (
+          <>
+            <SiteMenu>{bar}</SiteMenu>
+            {letter}
+          </>
+        ) : (
+          bar
+        )}
+      </header>
       <main id="main" tabIndex={-1}>
         <div class="container">{children}</div>
       </main>
@@ -92,6 +106,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
           </p>
         </div>
       </footer>
+      {atTable ? null : letter}
     </div>
   );
 }

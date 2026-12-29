@@ -5,6 +5,7 @@ import type { CampaignStoreError } from '../../application/campaign/CampaignAcce
 import type { SeatError } from '../../application/campaign/CampaignSeats';
 import type { DossierError } from '../../application/campaign/dossier/DossierRepository';
 import type { CharacterStoreError } from '../../application/character/CharacterRepository';
+import type { FeedbackError } from '../../application/feedback/FeedbackGateway';
 
 type ErrorFields = { name?: unknown; code?: unknown; message?: unknown };
 
@@ -73,6 +74,11 @@ function mapStoreError(error: unknown): StoreError {
   if (code === '54000') return 'too_many';
   if (code === '23514') return 'invalid';
   return 'unknown';
+}
+
+export function mapFeedbackError(error: unknown): FeedbackError {
+  if (isNetworkError(error)) return 'network';
+  return field(error, 'code') === '54000' ? 'too_many' : 'unknown';
 }
 
 /** `P0002`: a board that is missing or that the person does not run, one answer for both. */

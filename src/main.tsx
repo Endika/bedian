@@ -57,6 +57,8 @@ const services = createServices(
       }
     : undefined,
 );
+window.addEventListener('error', ({ error }) => services.recorder.failed(error));
+window.addEventListener('unhandledrejection', ({ reason }) => services.recorder.failed(reason));
 render(
   <ServicesProvider services={services}>
     <App extraRoutes={devRoutes} />
