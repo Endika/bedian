@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.365.2](https://github.com/Endika/bedian/compare/v0.365.1...v0.365.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* open the door that a character touches ([5b6c4c8](https://github.com/Endika/bedian/commit/5b6c4c890268fd902638cef50612f97bdb8e62ad))
+
 ## [0.365.1](https://github.com/Endika/bedian/compare/v0.365.0...v0.365.1) (2026-12-29)
 
 
