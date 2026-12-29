@@ -105,6 +105,9 @@ const ONLY_TOLD =
 const WALK_THEM =
   'the player has written that their character moves, and it has not moved: send move_token now, with their words in "said", to the place they name; it walks as far as it gets, though it does not reach it in this turn. A blow that it may take on the way is theirs to risk: do not ask about it. Then do the rest of what they wrote';
 
+const WALK_TOO =
+  'the calls that went well stand, so send none of them again, but the player has also written that their character moves, and it has not moved. Whoever has spent the action, or all of its attacks, can still walk, before, between or after its blows: send move_token now, with their words in "said", to the place they name. A blow that it may take on the way is theirs to risk: do not ask about it. Then do what is left of what they wrote as far as the turn allows, another attack too if "attacksLeft" said so, and tell in few words what it does not. If their words tell of no walk of their character, move nobody and tell the same as before, with no word of this doubt';
+
 const ALL_REFUSED =
   'every call was refused, so nothing that the answer tells has happened: nobody has walked, opened, struck or taken anything. Send now the calls that do what the player said, move_token first for who has to walk; if it cannot be done, tell only that';
 
@@ -368,7 +371,9 @@ export function playGmTurn<Tool extends { name: string }>(
     }
     return result;
   };
+  let walkTried = false;
   const run: ToolRunner = async (table, call) => {
+    if (call.name === 'move_token') walkTried = true;
     const result = await attempt(table, call);
     if (!result.ok && ASKS_FIRST.has(result.code)) asksFirst = true;
     return result;
@@ -408,6 +413,8 @@ export function playGmTurn<Tool extends { name: string }>(
         if (acts) return saidToMove(wrote, wrote) ? WALK_THEM : ONLY_TOLD;
         return combat?.plays ? upInTurn() : undefined;
       },
+      leftUndone: () =>
+        acts && !walkTried && !asksFirst && saidToMove(wrote, wrote) ? WALK_TOO : undefined,
       closes,
     },
   );

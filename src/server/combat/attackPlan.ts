@@ -31,6 +31,8 @@ export type AttackResult = {
   fell?: Fall;
   /** Two of its dice were equal, so it goes on to another. */
   twins?: true;
+  /** More with this same action; absent when there are none. */
+  attacksLeft?: number;
 };
 
 /** A custom ranged attack reaches across any map. */
@@ -132,7 +134,7 @@ function aim(
   attack: Attack,
   economy: AskedAttack['economy'],
 ):
-  | { ok: true; reach: Reach; mode: AttackMode }
+  | { ok: true; reach: Reach; mode: AttackMode; attacksLeft: number }
   | {
       ok: false;
       error: Exclude<ReturnType<typeof leftOf>, 'ok'> | 'out_of_range' | 'no_line_of_sight';
@@ -174,7 +176,9 @@ function aim(
       hostileAdjacent: hostileNearby(board.map, actor, board.tokens, policy),
     },
   );
-  return { ok: true, reach, mode };
+  const attacksLeft =
+    economy === 'action' ? allowance.attacksPerAction - member.row.attacksMade - 1 : 0;
+  return { ok: true, reach, mode, attacksLeft };
 }
 
 /** Needs advantage, or an ally beside the target and no disadvantage. */
@@ -342,7 +346,7 @@ export async function planAttack(
   if (!attack) return { ok: false, error: 'unknown_attack' };
   const aimed = aim(ctx, duel, attack, act.economy);
   if (!aimed.ok) return aimed;
-  const { reach, mode } = aimed;
+  const { reach, mode, attacksLeft } = aimed;
 
   const name = groupNameOf([actor]);
   const rolled = await rollD20(ctx.roll, duel.mine, {
@@ -390,6 +394,7 @@ export async function planAttack(
       result: {
         ...toldOf(ctx, duel, strike),
         ...(attack.leaps && hasTwins(dealt) && { twins: true as const }),
+        ...(attacksLeft > 0 && { attacksLeft }),
       },
     },
   };

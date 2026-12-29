@@ -714,6 +714,7 @@ describe('the turns of a combat', () => {
     const answer = async (wrote: string | undefined, steps: readonly Step[], mayEnd = true) => {
       const played = setup({ steps });
       played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      played.combat.answers.act = { ok: true, round: 1, position: 1 };
       const reply = await playGmTurn(
         played.deps,
         context({
@@ -750,6 +751,36 @@ describe('the turns of a combat', () => {
 
     test('it is asked for only once', async () => {
       expect((await answer('Le ataco.', [told, told, told])).requests).toHaveLength(2);
+    });
+
+    describe('that leaves out the walk they wrote', () => {
+      const blow = { ...told, toolCalls: [attack('a1')] };
+      const walk = (said: string) => ({
+        ...told,
+        toolCalls: [{ id: 'm1', name: 'move_token', arguments: { tokenId: T1, x: 1, y: 1, said } }],
+      });
+      const both = 'Le ataco, luego corro hasta la puerta y le ataco otra vez.';
+
+      test('is asked for it once, and the blow stands', async () => {
+        const { requests } = await answer(both, [blow, told, told, told]);
+        expect(requests).toHaveLength(3);
+        const read = JSON.stringify(requests[2]);
+        expect(read).toContain('- not all was done: the calls that went well stand');
+        expect(read).not.toContain('nothing was done');
+      });
+
+      test.each([
+        ['when it has sent the walk', both, [blow, walk('corro hasta la puerta'), told, told], 3],
+        ['when it asked whether they walk', both, [blow, walk('salta al vacío'), told, told], 3],
+        ['when they wrote of none', 'Le ataco.', [blow, told, told], 2],
+        ['when they ask something', '¿Le ataco y corro?', [blow, told, told], 2],
+      ])('is not asked for it %s', async (_, wrote, steps, asked) => {
+        expect((await answer(wrote, steps)).requests).toHaveLength(asked);
+      });
+
+      test('is not asked for it in the turn of somebody else', async () => {
+        expect((await answer(both, [blow, told, told], false)).requests).toHaveLength(2);
+      });
     });
 
     test.each([
