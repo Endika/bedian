@@ -189,6 +189,7 @@ export function createActHandler(deps: ActHandlerDeps) {
       campaign,
       request,
     );
+    // Stryker disable next-line ConditionalExpression: equivalent, a refusal has no trap to take out
     if (!reply.ok) return reply;
     const { trap: _, ...shown } = reply;
     return shown;
