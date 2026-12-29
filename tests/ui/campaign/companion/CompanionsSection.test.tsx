@@ -144,7 +144,7 @@ describe('asking for companions', () => {
     const count = (await screen.findByLabelText(
       '¿Cuántos compañeros quieres sumar?',
     )) as HTMLInputElement;
-    expect(screen.getByText('De 0 a 2. Empezarán al nivel del grupo: 1.')).toBeTruthy();
+    expect(screen.getByText('De 0 a 2.')).toBeTruthy();
     fireEvent.input(count, { target: { value: '2' } });
     expect(await concept(2)).toBeTruthy();
     fireEvent.input(count, { target: { value: '3' } });
@@ -157,7 +157,10 @@ describe('asking for companions', () => {
     const { world, table } = await page({ mine: [summary('hero', 5)] });
     fireEvent.click(await screen.findByRole('button', { name: 'Añadir plaza para una persona' }));
     const sit = await screen.findByRole('button', { name: 'Sentarme aquí en la plaza 1' });
-    expect(screen.getByText(/Empezarán al nivel del grupo: 1\./)).toBeTruthy();
+    expect(screen.getByText('El nivel del grupo es 1.')).toBeTruthy();
+    const level = () =>
+      (screen.getByLabelText('¿A qué nivel empiezan?') as HTMLSelectElement).value;
+    expect(level()).toBe('1');
     const { list } = world.props.seats;
     world.props.seats.list = async (id) => {
       const seats = await list(id);
@@ -173,7 +176,24 @@ describe('asking for companions', () => {
     };
     expect(table).toBeTruthy();
     fireEvent.click(sit);
-    expect(await screen.findByText(/Empezarán al nivel del grupo: 5\./)).toBeTruthy();
+    expect(await screen.findByText('El nivel del grupo es 5.')).toBeTruthy();
+    expect(level()).toBe('5');
+  });
+
+  test('takes them at another level, up to the highest there is', async () => {
+    const { store } = await page();
+    const level = await screen.findByLabelText('¿A qué nivel empiezan?');
+    const options = within(level).getAllByRole('option');
+    expect([options.length, options[0]?.textContent, options.at(-1)?.textContent]).toStrictEqual([
+      20,
+      'Nivel 1',
+      'Nivel 20',
+    ]);
+    fireEvent.change(level, { target: { value: '4' } });
+    await type('Una clériga gruñona');
+    prepare();
+    await waitFor(() => expect(store.requests).toHaveLength(1));
+    expect(store.requests[0]).toMatchObject({ request: { level: 4 } });
   });
 
   test('a suggestion fills in the idea of its companion', async () => {

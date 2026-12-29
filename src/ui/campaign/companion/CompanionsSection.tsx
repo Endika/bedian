@@ -19,6 +19,7 @@ import {
 import { flourishAt } from '../../../application/campaign/dossier/writerMessages';
 import { createWriterRun } from '../../../application/campaign/writerRun';
 import { MAX_CONCEPT_LENGTH } from '../../../domain/campaign/companion/companionRequest';
+import { MAX_CHARACTER_LEVEL } from '../../../domain/campaign/dossier/draftRequest';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
 import { focusField } from '../../auth/focusField';
 import { useLoad } from '../../pages/compendium/useLoad';
@@ -29,6 +30,7 @@ import '../../auth/forms.css';
 import './companions.css';
 
 const HEADING_ID = 'companions-heading';
+const LEVELS = Array.from({ length: MAX_CHARACTER_LEVEL }, (_, index) => index + 1);
 
 type Phase = 'form' | 'working' | 'review';
 
@@ -40,7 +42,7 @@ type PlannerProps = {
   onSaved(): void;
 };
 
-function CompanionPlanner({ campaignId, profile, level, room, onSaved }: PlannerProps) {
+function CompanionPlanner({ campaignId, profile, level: groupLevel, room, onSaved }: PlannerProps) {
   const { companions } = useServices();
   const run = useMemo(
     () =>
@@ -61,6 +63,9 @@ function CompanionPlanner({ campaignId, profile, level, room, onSaved }: Planner
   const [added, setAdded] = useState<readonly string[]>([]);
   const [seconds, setSeconds] = useState(0);
   const [count, setCount] = useState('1');
+  // Null follows the group, whose level may still change.
+  const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+  const level = chosenLevel ?? groupLevel;
 
   useEffect(() => () => run.cancel(), [run]);
 
@@ -213,7 +218,7 @@ function CompanionPlanner({ campaignId, profile, level, room, onSaved }: Planner
       <div class="field">
         <label for="companion-count">¿Cuántos compañeros quieres sumar?</label>
         <small id="companion-count-hint" class="form-note">
-          De 0 a {room}. Empezarán al nivel del grupo: {level}.
+          De 0 a {room}.
         </small>
         <input
           id="companion-count"
@@ -225,6 +230,24 @@ function CompanionPlanner({ campaignId, profile, level, room, onSaved }: Planner
           aria-describedby="companion-count-hint"
           onInput={(event) => changeCount(event.currentTarget.value)}
         />
+      </div>
+      <div class="field">
+        <label for="companion-level">¿A qué nivel empiezan?</label>
+        <small id="companion-level-hint" class="form-note">
+          El nivel del grupo es {groupLevel}.
+        </small>
+        <select
+          id="companion-level"
+          value={level}
+          aria-describedby="companion-level-hint"
+          onChange={(event) => setChosenLevel(Number(event.currentTarget.value))}
+        >
+          {LEVELS.map((option) => (
+            <option key={option} value={option}>
+              {`Nivel ${option}`}
+            </option>
+          ))}
+        </select>
       </div>
       {concepts.map((concept, index) => (
         <div class="field" key={index}>
