@@ -146,12 +146,23 @@ const cast = mapped(
       targetIds: optional(between(1, MAX_TARGETS, uuid)),
       /** With neither, an area falls where it is worth the most. */
       point: optional(fields({ x: cell, y: cell })),
+      /** Its player asked for nobody of the group to be hurt. */
+      sparesFriends: optional(boolean),
     }),
     ({ targetIds, point }) => targetIds === undefined || point === undefined,
   ),
-  ({ slotLevel, metamagic, damageTypeId, targetIds = [], point, ...read }) => ({
+  ({
+    slotLevel,
+    metamagic,
+    damageTypeId,
+    targetIds = [],
+    point,
+    sparesFriends = false,
+    ...read
+  }) => ({
     ...read,
     targetIds,
+    sparesFriends,
     ...(slotLevel !== undefined && { slotLevel }),
     ...(metamagic !== undefined && { metamagic }),
     ...(damageTypeId !== undefined && { damageTypeId }),

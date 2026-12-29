@@ -79,6 +79,7 @@ const STATUS_OF = {
   no_foes: 422,
   no_line_of_sight: 422,
   nobody_there: 422,
+  friends_there: 422,
   nobody_to_rest: 422,
   not_a_door: 422,
   not_a_secret_door: 422,

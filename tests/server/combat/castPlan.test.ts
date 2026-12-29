@@ -561,6 +561,36 @@ describe('a spell with an area', () => {
     });
   });
 
+  test('is not cast on somebody of the group when its player asked for that, and spends nothing', async () => {
+    const w = await casting();
+    for (const at of [{ x: 1, y: 1 }, [GOB1]]) {
+      Object.assign(w.token(GOB1), { x: 1, y: 1 });
+      w.wall({ x: 1, y: 1 }, { x: 2, y: 1 });
+      expect(await w.cast('fireball', at, { sparesFriends: true })).toStrictEqual(
+        refused('friends_there'),
+      );
+    }
+    expect(w.requests()).toStrictEqual([]);
+    expect(w.combats.slots).toStrictEqual([]);
+    expect(w.row(ARIA)).toMatchObject({ actionUsed: false });
+    expect(w.lines()).toStrictEqual([]);
+  });
+
+  test('of a foe never minds whom of the group it catches', async () => {
+    const w = await casting();
+    Object.assign(w.token(ARIA), { side: 'foe' });
+    w.roll(9, 1, 1, 1);
+    ok(await w.cast('fireball', { x: 1, y: 1 }, { sparesFriends: true }));
+  });
+
+  test('is cast when it can fall clear of the group, as its player asked', async () => {
+    const w = await casting();
+    w.roll(9, 1);
+    expect(await w.cast('fireball', [ORC], { sparesFriends: true })).toMatchObject({
+      cast: { saves: [{ tokenId: ORC }] },
+    });
+  });
+
   test('is centred on the creature it is aimed at', async () => {
     const w = await casting();
     w.roll(9, 1);
