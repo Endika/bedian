@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.375.0](https://github.com/Endika/bedian/compare/v0.374.2...v0.375.0) (2026-12-29)
+
+
+### Features
+
+* keep an area spell off the group when its player asks ([4e8f523](https://github.com/Endika/bedian/commit/4e8f5238122e715c95b1af6ded5c7d354dd5f70c))
+
 ## [0.374.2](https://github.com/Endika/bedian/compare/v0.374.1...v0.374.2) (2026-12-29)
 
 
