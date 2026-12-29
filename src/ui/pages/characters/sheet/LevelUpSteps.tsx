@@ -16,6 +16,7 @@ import {
 } from '../../../../application/character/levelUp/requests';
 import { hitPointSeed } from '../../../../application/character/levelUp/rollSeed';
 import type { LevelUpAction, LevelUpState } from '../../../../application/character/levelUp/state';
+import { masteryLine } from '../../../../application/character/masteryLine';
 import { genderedName, nameOfSubject } from '../../../../application/character/wizard/names';
 import { nameOf } from '../../../../application/compendium/format';
 import { byLabel } from '../../../../application/compendium/normalize';
@@ -372,14 +373,13 @@ export function Masteries({ profile, state, plan, dispatch }: StepContext) {
           return {
             id,
             label: weapon.name,
-            detail: nameOf(profile.weaponMasteries, weapon.mastery as string),
+            detail: masteryLine(profile, weapon),
           };
         }),
       )}
       selected={state.weaponMasteries}
       max={weaponMasteries.count}
       counter="Armas elegidas"
-      compact
       onToggle={(id) => dispatch({ type: 'toggle-mastery', id })}
     />
   );

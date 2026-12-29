@@ -1,3 +1,4 @@
+import { masteryLine } from '../../../application/character/masteryLine';
 import { classOf } from '../../../application/character/wizard/catalogue';
 import {
   backgroundToolOptions,
@@ -157,14 +158,13 @@ function ClassPicks({ profile, draft, dispatch }: StepProps) {
               return {
                 id,
                 label: weapon.name,
-                detail: nameOf(profile.weaponMasteries, weapon.mastery as string),
+                detail: masteryLine(profile, weapon),
               };
             }),
           )}
           selected={draft.masteryIds}
           max={masteries.max}
           counter="Armas elegidas"
-          compact
           onToggle={(id) => dispatch({ type: 'toggle', field: 'masteryIds', id })}
         />
       )}
