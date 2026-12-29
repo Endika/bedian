@@ -345,6 +345,8 @@ async function burst(
     const at = settles ? restsBy(ctx, caught.at, rangeFeet) : caught.at;
     if (!at) return refused('no_room');
     targets = settles ? [] : caught.targets;
+    const ofGroup = ctx.member.token.side !== 'foe';
+    if (ofGroup && act.sparesFriends && targets.some(isFriendSeen)) return refused('friends_there');
     if (lasts) {
       const reach = { area: { ...area, ...at }, beyondFeet: nearFeet };
       lasting = lastingOf(spell, effect, lasts, reach);

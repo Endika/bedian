@@ -36,6 +36,7 @@ export type ActError =
   | 'at_full_health'
   | 'not_poisoned'
   | 'nobody_there'
+  | 'friends_there'
   | 'no_room'
   | 'one_slot_a_turn'
   | CastError

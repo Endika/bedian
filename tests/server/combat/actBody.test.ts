@@ -141,17 +141,24 @@ test('a spell is aimed at creatures, the same one twice too, at a cell or at not
   const cast = { kind: 'cast', spellId: 'fireball', targetIds: [id(4)] };
   const { targetIds: _, ...unaimed } = cast;
   const point = { x: 0, y: MAX_SIDE - 1 };
-  expect(act(cast)).toStrictEqual(cast);
+  const read = { ...cast, sparesFriends: false };
+  expect(act(cast)).toStrictEqual(read);
+  expect(act({ ...cast, sparesFriends: true })).toStrictEqual({ ...cast, sparesFriends: true });
   expect(act({ ...cast, slotLevel: 9, targetIds: [id(4), id(4)] })).toStrictEqual({
-    ...cast,
+    ...read,
     slotLevel: 9,
     targetIds: [id(4), id(4)],
   });
   const more = { metamagic: 'subtle-spell', damageTypeId: 'cold' };
-  expect(act({ ...cast, ...more })).toStrictEqual({ ...cast, ...more });
-  expect(act({ ...unaimed, point })).toStrictEqual({ ...unaimed, targetIds: [], point });
+  expect(act({ ...cast, ...more })).toStrictEqual({ ...read, ...more });
+  expect(act({ ...unaimed, point })).toStrictEqual({
+    ...unaimed,
+    targetIds: [],
+    point,
+    sparesFriends: false,
+  });
   expect(act({ ...cast, targetIds: many(20) })).not.toBeNull();
-  expect(act(unaimed)).toStrictEqual({ ...unaimed, targetIds: [] });
+  expect(act(unaimed)).toStrictEqual({ ...unaimed, targetIds: [], sparesFriends: false });
   expect(
     slipsThrough(act, cast, {
       spellId: ['Fireball', undefined],
@@ -160,6 +167,7 @@ test('a spell is aimed at creatures, the same one twice too, at a cell or at not
       damageTypeId: ['Cold', null],
       targetIds: [[], many(21), ['x']],
       point: [point],
+      sparesFriends: ['yes', null],
     }),
   ).toStrictEqual([]);
   expect(

@@ -316,6 +316,7 @@ const REASONS: Readonly<Record<string, string>> = {
   spell_not_ready: 'no tiene ese conjuro preparado',
   armor_blocks: 'no sabe lanzar conjuros con esa armadura',
   nobody_there: 'ahí no hay nadie a quien alcanzar',
+  friends_there: 'alcanzaría a alguien del grupo',
   no_line_of_sight: 'algo se interpone hasta el objetivo',
   no_recovery: 'no puede hasta un descanso largo',
   nothing_to_recover: 'no ha gastado nada que pueda recuperar',

@@ -1704,6 +1704,16 @@ describe('a spell that the server casts whole', () => {
     expect(awards).toStrictEqual([]);
   });
 
+  test('keeps off the group only when it is told to', async () => {
+    const { cast, combat } = casting(true);
+    await cast({ spellId: 'fireball', sparesFriends: true });
+    await cast({ spellId: 'fireball' });
+    expect(combat.calls.map(({ args }) => args.at(-1))).toStrictEqual([
+      { kind: 'cast', spellId: 'fireball', sparesFriends: true },
+      { kind: 'cast', spellId: 'fireball' },
+    ]);
+  });
+
   test('sends a cell that is half said, for the act to refuse it', async () => {
     const { cast, combat } = casting(true);
     await cast({ spellId: 'fireball', x: 3 });
@@ -1722,6 +1732,7 @@ describe('a spell that the server casts whole', () => {
   test.each([
     ['invalid_request', 'aim it with "targetIds"'],
     ['nobody_there', 'aim it at another cell'],
+    ['friends_there', 'ask whether they cast it all the same'],
     ['no_room', 'every cell around there is taken'],
     ['no_slots_left', 'cast no other spell for them'],
     ['no_metamagic', 'cast it without'],
