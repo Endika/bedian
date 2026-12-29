@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.374.2](https://github.com/Endika/bedian/compare/v0.374.1...v0.374.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* ask for the telling of a turn that only acted ([1cce44a](https://github.com/Endika/bedian/commit/1cce44a9dbf0d2dc5fc3df8d0792489b6245f85c))
+
 ## [0.374.1](https://github.com/Endika/bedian/compare/v0.374.0...v0.374.1) (2026-12-29)
 
 
