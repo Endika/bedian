@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.382.0](https://github.com/Endika/bedian/compare/v0.381.0...v0.382.0) (2026-12-29)
+
+
+### Features
+
+* add a chasm to the floors of a map ([66a3d30](https://github.com/Endika/bedian/commit/66a3d3004e2e9e94e73b285c52bb675f4890f2c4))
+
 ## [0.381.0](https://github.com/Endika/bedian/compare/v0.380.0...v0.381.0) (2026-12-29)
 
 
