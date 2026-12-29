@@ -1,5 +1,6 @@
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { Character } from '../../domain/character/Character';
+import type { HealingLeft } from '../../domain/character/ClassFeatures';
 import type { DerivedStats } from '../../domain/character/DerivedStats';
 import { deriveStats } from '../../domain/character/deriveStats';
 import { isThere } from '../../domain/character/Homebrew';
@@ -35,6 +36,8 @@ export type PartyMember = {
   /** 0 to 6. */
   exhaustion?: number;
   concentration?: { spellId: string; level: number } | undefined;
+  /** Told with no combat on: in one, its turn lists them. */
+  healing?: readonly HealingLeft[] | undefined;
 };
 
 const signed = (value: number): string => (value >= 0 ? `+${value}` : `${value}`);
@@ -204,6 +207,19 @@ function renderSpells(
   ];
 }
 
+const renderHealing = (healing: readonly HealingLeft[]): string[] =>
+  healing.length === 0
+    ? []
+    : [
+        list(
+          'Heals with no spell, with heal_with_feature and never with heal or set_condition (left until a rest)',
+          healing.map(
+            ({ id, left, max, cost }) =>
+              `${id} (${left} of ${max}${cost > 1 ? `, ${cost} each time` : ''})`,
+          ),
+        ),
+      ];
+
 /** Rules in full: what it does turn after turn is nowhere else in the context. */
 function renderConcentration(
   { spellId, level }: { spellId: string; level: number },
@@ -231,7 +247,7 @@ const renderTraits = ({ speciesChoices }: Character, { traits, choices }: Specie
 
 /** Name and personality are quoted as data. */
 export function renderSheet(
-  { character, tokenId, companion, exhaustion = 0, concentration }: PartyMember,
+  { character, tokenId, companion, exhaustion = 0, concentration, healing = [] }: PartyMember,
   profile: RuleProfile,
   unit: DistanceUnit,
 ): string {
@@ -266,6 +282,7 @@ export function renderSheet(
   ];
   lines.push(renderTraits(character, species));
   lines.push(...renderSpells(character, stats, profile, unit));
+  lines.push(...renderHealing(healing));
   if (concentration) lines.push(renderConcentration(concentration, profile));
   lines.push(...renderBelongings(character));
   const homebrew = homebrewCards({ homebrew: (character.homebrew ?? []).filter(isThere) }, profile);

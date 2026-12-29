@@ -83,6 +83,10 @@ function describeFight(call: ProposedCall, names: Names): string | null {
       const how = text(args.entry);
       return `${nameOf(args.tokenId, names)} obliga a ${namesList(args.targetIds, names)} a una tirada de salvación${how === '' ? '' : ` por «${how}»`}`;
     }
+    case 'heal_with_feature': {
+      const whom = args.targetId === undefined ? '' : ` a ${nameOf(args.targetId, names)}`;
+      return `${nameOf(args.tokenId, names)} va a ${ACTIONS[text(args.action)] ?? 'curar'}${whom}`;
+    }
     case 'take_action':
       return `${nameOf(args.tokenId, names)} usa su turno para ${ACTIONS[text(args.action)] ?? 'actuar'}`;
     case 'start_combat':
@@ -224,6 +228,7 @@ const DONE: Readonly<Record<string, string>> = {
   attack: 'Ataque hecho.',
   force_save: 'Tiradas de salvación hechas.',
   take_action: 'Acción hecha.',
+  heal_with_feature: 'Hecho, y apuntado el uso.',
   start_combat: 'Combate iniciado.',
   end_combat: 'Combate terminado.',
   rest: 'El grupo ha descansado.',
@@ -255,6 +260,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   attack: 'No se pudo hacer el ataque',
   force_save: 'No se pudieron hacer las tiradas de salvación',
   take_action: 'No se pudo hacer la acción',
+  heal_with_feature: 'No se pudo curar',
   start_combat: 'No se pudo iniciar el combate',
   end_combat: 'No se pudo terminar el combate',
   rest: 'No se pudo descansar',
@@ -321,6 +327,9 @@ const REASONS: Readonly<Record<string, string>> = {
   nobody_there: 'ahí no hay nadie a quien alcanzar',
   friends_there: 'alcanzaría a alguien del grupo',
   no_line_of_sight: 'algo se interpone hasta el objetivo',
+  no_uses_left: 'no le quedan usos hasta que descanse',
+  not_poisoned: 'no tiene ningún veneno',
+  unknown_feature: 'no sabe hacer eso',
   no_recovery: 'no puede hasta un descanso largo',
   nothing_to_recover: 'no ha gastado nada que pueda recuperar',
   no_sorcery: 'no tiene puntos de hechicería',

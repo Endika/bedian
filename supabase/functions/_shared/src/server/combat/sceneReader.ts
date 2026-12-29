@@ -7,6 +7,7 @@ import {
 } from '../../domain/board/BoardToken.ts';
 import { distanceFeet } from '../../domain/board/distance.ts';
 import { ailmentsOf } from '../../domain/board/tokenConditions.ts';
+import type { HealingLeft } from '../../domain/character/ClassFeatures.ts';
 import type {
   BriefCreature,
   BriefSight,
@@ -16,7 +17,8 @@ import type {
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { ByProfile } from '../ByProfile.ts';
 import type { BoardReader, LoadedBoard } from '../board/ports.ts';
-import type { CombatantRow, CombatStore, Fighter, Fighters } from './ports.ts';
+import { isHealingFeature } from './healingFeature.ts';
+import type { CombatantRow, CombatStore, Fighter, Fighters, FightTable } from './ports.ts';
 import { clearLine } from './reach.ts';
 import { isUp } from './standing.ts';
 import { resourcesOf, type ViewReply } from './viewHandler.ts';
@@ -29,6 +31,11 @@ export const MAX_SIGHTS = 5;
 
 export type CombatReader = {
   read(campaignId: string, lens: CombatLens): Promise<CombatBrief | null>;
+  /** What each token has left to mend with, by token id. */
+  healing(
+    table: FightTable,
+    tokens: readonly BoardToken[],
+  ): Promise<ReadonlyMap<string, readonly HealingLeft[]>>;
 };
 
 export type CombatReaderDeps = {
@@ -54,6 +61,13 @@ type Reading = {
   policy: CombatPolicy;
   fighters: ReadonlyMap<string, Fighter>;
 };
+
+const healingOf = ({ features = [] }: Fighter): HealingLeft[] =>
+  features.flatMap(({ id, counter, spent, cost = 1 }) =>
+    counter && isHealingFeature(id)
+      ? [{ id, left: Math.max(0, counter.max - spent), max: counter.max, cost }]
+      : [],
+  );
 
 /** The party counts copies too, or it would know which is real. */
 function hostileTo(token: BoardToken, other: BoardToken, lens: CombatLens): boolean {
@@ -150,6 +164,11 @@ export function createCombatReader(deps: CombatReaderDeps): CombatReader {
       if (first !== MOVED) return first;
       const second = await once(campaignId, lens);
       return second === MOVED ? failed() : second;
+    },
+
+    async healing(table, tokens) {
+      const found = await fighters.of(table, tokens);
+      return new Map([...found].map(([id, fighter]) => [id, healingOf(fighter)]));
     },
   };
 }

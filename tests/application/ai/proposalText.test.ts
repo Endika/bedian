@@ -229,6 +229,12 @@ describe('describeCall', () => {
       'Mara usa su turno para destrabarse',
       'Mara usa su turno para levantarse',
     ]);
+    const hands = { tokenId: 't1', action: 'lay-on-hands' };
+    expect(say('heal_with_feature', hands)).toBe('Mara va a imponer las manos');
+    expect(say('heal_with_feature', { ...hands, targetId: 't1' })).toBe(
+      'Mara va a imponer las manos a Mara',
+    );
+    expect(say('heal_with_feature', { tokenId: 't1', action: 'x' })).toBe('Mara va a curar');
     expect(say('take_action', { tokenId: 't1', action: 'dodge' })).toBe(
       'Mara usa su turno para esquivar',
     );
@@ -492,6 +498,16 @@ describe('what goes in or out of a bag', () => {
     );
     expect(report('lasting_effect', 'not_concentrating')).toBe(
       'No se pudo apuntar el efecto del conjuro: no se concentra en ningún conjuro.',
+    );
+    expect(report('heal_with_feature')).toBe('Hecho, y apuntado el uso.');
+    expect(report('heal_with_feature', 'no_uses_left')).toBe(
+      'No se pudo curar: no le quedan usos hasta que descanse.',
+    );
+    expect(report('heal_with_feature', 'not_poisoned')).toBe(
+      'No se pudo curar: no tiene ningún veneno.',
+    );
+    expect(report('heal_with_feature', 'unknown_feature')).toBe(
+      'No se pudo curar: no sabe hacer eso.',
     );
     expect(says('recover_magic', {})).toBe('Kaela recupera parte de su magia');
     expect(says('use_sorcery_points', {})).toBe('Kaela usa sus puntos de hechicería');

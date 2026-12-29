@@ -8,6 +8,7 @@ export function createFakeCombatReader(brief: CombatBrief | null = null): Combat
   const asked: [string, CombatLens][] = [];
   return {
     asked,
+    healing: async () => new Map(),
     read: async (campaignId, lens) => {
       asked.push([campaignId, lens]);
       return brief;

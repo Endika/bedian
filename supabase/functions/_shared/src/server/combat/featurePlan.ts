@@ -2,11 +2,11 @@
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import { distanceFeet } from '../../domain/board/distance.ts';
 import { INNATE_SORCERY, RAGING } from '../../domain/board/tokenConditions.ts';
-import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type {
   ClassFeature,
   ClassFeatureId,
   FeatureLeft,
+  HealingFeatureId,
 } from '../../domain/character/ClassFeatures.ts';
 import type { ActContext, ActError, PlanReply } from './actContext.ts';
 import { addToBlow, hasBareBlow } from './addedBlow.ts';
@@ -15,15 +15,14 @@ import { breatheOut } from './breath.ts';
 import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import { type FeatureResult, type Own, sheetsOf, useOf } from './featureUse.ts';
-import { healed } from './healing.ts';
-import type {
-  CombatantRow,
-  CombatEvent,
-  SheetChange,
-  SpentChange,
-  TokenChange,
-  TurnMark,
-} from './ports.ts';
+import {
+  type FeatureDone,
+  healWith,
+  isHealingFeature,
+  isTouchable,
+  touchesNobody,
+} from './healingFeature.ts';
+import type { CombatantRow, CombatEvent, SpentChange, TurnMark } from './ports.ts';
 import { clearLine } from './reach.ts';
 import type { SaveContext } from './savePlan.ts';
 
@@ -38,19 +37,11 @@ const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
   'adrenaline-rush': { dashes: 1 },
 };
 
-/** `uses` of its counter, when that depends. */
-type Done = {
-  change?: TokenChange;
-  sheet?: SheetChange | null;
-  uses?: number;
-  events: CombatEvent[];
-};
-type DoneReply = { ok: true; done: Done } | { ok: false; error: ActError };
+type DoneReply = { ok: true; done: FeatureDone } | { ok: false; error: ActError };
 
 export type FeatureAim = { targetId?: string; amount?: number };
 
 const TOUCH_FEET = 5;
-const POISONED = 'poisoned';
 
 /** Itself unless another is named: beside it, alive and with hit points. */
 function touched(
@@ -62,9 +53,7 @@ function touched(
   if (!target || (role === 'player' && !isShownToPlayers(target))) {
     return { ok: false, error: 'target_not_found' };
   }
-  if (target.copyOf !== null || target.hpCurrent === null || statusOf(target) === 'dead') {
-    return { ok: false, error: 'invalid_target' };
-  }
+  if (!isTouchable(target)) return { ok: false, error: 'invalid_target' };
   if (distanceFeet(map, member.token, target) > TOUCH_FEET) {
     return { ok: false, error: 'out_of_range' };
   }
@@ -73,49 +62,17 @@ function touched(
     : { ok: false, error: 'no_line_of_sight' };
 }
 
-async function mend(ctx: ActContext, target: BoardToken, amount: number): Promise<Done> {
-  const { change, sheet, gained } = healed(ctx.policy, target, amount);
-  const effect = { what: 'heal', amount: gained } as const;
-  return { change, sheet, events: await effectLines(ctx.actor, effect, target, null, ctx.nextId) };
-}
-
-const missing = ({ hpCurrent, hpMax }: BoardToken): number =>
-  (hpMax as number) - (hpCurrent as number);
-
-async function breathe(ctx: ActContext, spec: string): Promise<DoneReply> {
+async function mendWith(
+  ctx: ActContext,
+  feature: Own & { id: HealingFeatureId },
+  { targetId, amount }: FeatureAim,
+  pool: number,
+): Promise<DoneReply> {
   const { token } = ctx.member;
-  if (missing(token) <= 0) return { ok: false, error: 'at_full_health' };
-  const rolled = await ctx.roll({
-    spec,
-    purpose: 'Tomar aliento',
-    visibility: isShownToPlayers(token) ? 'public' : 'gm',
-  });
-  if (!rolled.ok) return rolled;
-  return { ok: true, done: await mend(ctx, token, rolled.roll.total) };
-}
-
-async function layHands(ctx: ActContext, aim: FeatureAim, pool: number): Promise<DoneReply> {
-  const found = touched(ctx, aim.targetId ?? ctx.member.token.id);
-  if (!found.ok) return found;
-  const lacks = missing(found.target);
-  if (lacks <= 0) return { ok: false, error: 'at_full_health' };
-  const points = Math.min(aim.amount ?? lacks, lacks, pool);
-  return { ok: true, done: { ...(await mend(ctx, found.target, points)), uses: points } };
-}
-
-async function curePoison(ctx: ActContext, aim: FeatureAim): Promise<DoneReply> {
-  const found = touched(ctx, aim.targetId ?? ctx.member.token.id);
-  if (!found.ok) return found;
-  const { id, conditions } = found.target;
-  if (!conditions.includes(POISONED)) return { ok: false, error: 'not_poisoned' };
-  const effect = { what: 'condition_off', conditionId: POISONED } as const;
-  return {
-    ok: true,
-    done: {
-      change: { id, conditions: conditions.filter((one) => one !== POISONED) },
-      events: await effectLines(ctx.actor, effect, found.target, null, ctx.nextId),
-    },
-  };
+  const found = touchesNobody(feature.id)
+    ? ({ ok: true, target: token } as const)
+    : touched(ctx, targetId ?? token.id);
+  return found.ok ? healWith(ctx, feature, found.target, { amount, pool }) : found;
 }
 
 const unleash =
@@ -141,13 +98,9 @@ const SAYS_ITSELF: readonly ClassFeatureId[] = [
   'flurry-strike',
 ];
 
-const DOES: Partial<
-  Record<ClassFeatureId, (ctx: ActContext, aim: FeatureAim, pool: number) => Promise<DoneReply>>
-> = {
+const DOES: Partial<Record<ClassFeatureId, (ctx: ActContext) => Promise<DoneReply>>> = {
   rage: unleash(RAGING),
   'innate-sorcery': unleash(INNATE_SORCERY),
-  'lay-on-hands': layHands,
-  'cure-poison': curePoison,
 };
 
 /** None before Flurry of Blows is used. */
@@ -228,7 +181,7 @@ export async function planFeature(
   if (!fighter || characterId === null) return { ok: false, error: 'unknown_feature' };
   const feature = fighter.features?.find(({ id }) => id === featureId);
   if (!feature) return { ok: false, error: 'unknown_feature' };
-  const { counter, economy, healing, cost = 1 } = feature;
+  const { id, counter, economy, cost = 1 } = feature;
   const pool = counter === null ? 0 : counter.max - feature.spent;
   if (counter !== null && pool < cost) return { ok: false, error: 'no_uses_left' };
 
@@ -257,8 +210,9 @@ export async function planFeature(
   if (feature.breath) return breatheOut(ctx, feature, feature.breath, aim.targetId, said);
   if (feature.blow) return addToBlow(ctx, feature, feature.blow, said);
   const { temporaryHitPoints = 0 } = feature;
-  const doing =
-    healing === undefined ? await DOES[featureId]?.(ctx, aim, pool) : await breathe(ctx, healing);
+  const doing = isHealingFeature(id)
+    ? await mendWith(ctx, { ...feature, id }, aim, pool)
+    : await DOES[featureId]?.(ctx);
   if (doing?.ok === false) return doing;
   const {
     change,

@@ -37,8 +37,8 @@ const IN_PLAY = new Set([
 
 const COMBAT_ONLY = new Set(['attack', 'force_save', 'take_action', 'end_combat']);
 
-/** Nobody rests or is given a treasure in the middle of a combat. */
-const OUT_OF_COMBAT = new Set(['rest', 'give_homebrew', 'give_item']);
+/** Nobody rests or is given a treasure in the middle of a combat, where features take a turn. */
+const OUT_OF_COMBAT = new Set(['rest', 'give_homebrew', 'give_item', 'heal_with_feature']);
 
 export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(
   (tool) => IN_PLAY.has(tool.name) || OUT_OF_COMBAT.has(tool.name),

@@ -61,6 +61,32 @@ const claws = {
   damage: [{ dice: '1d6+2', damageTypeId: 'slashing' }],
 };
 
+describe('what each has left to mend with', () => {
+  test('is of its healing features, never below none', async () => {
+    const { reader, fighters, boards } = await fight();
+    const counter = { id: 'lay-on-hands', max: 15, onShortRest: 0 };
+    const plain = { initiativeModifier: 0, attacksPerAction: 1 };
+    fighters.fighters.set(ARIA, {
+      ...plain,
+      features: [
+        { id: 'lay-on-hands', economy: 'bonus', counter, spent: 4 },
+        { id: 'cure-poison', economy: 'bonus', counter, cost: 5, spent: 20 },
+        { id: 'second-wind', economy: 'bonus', counter: null, spent: 0 },
+        { id: 'rage', economy: 'bonus', counter, spent: 0 },
+      ],
+    });
+    fighters.fighters.set(GOB1, plain);
+    const table = { campaignId: CAMPAIGN, profileId: 'srd-5.2' };
+    const tokens = boards.board.tokens.filter(({ id }) => id === ARIA || id === GOB1);
+    const left = await reader.healing(table, tokens);
+    expect(left.get(ARIA)).toStrictEqual([
+      { id: 'lay-on-hands', left: 11, max: 15, cost: 1 },
+      { id: 'cure-poison', left: 0, max: 15, cost: 5 },
+    ]);
+    expect(left.get(GOB1)).toStrictEqual([]);
+  });
+});
+
 describe('the combat as the game master reads it', () => {
   test('is none when there is no combat', async () => {
     const w = world();
