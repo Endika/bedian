@@ -276,6 +276,99 @@ describe('the turns of a combat', () => {
     });
   });
 
+  describe('a walk that a player may not have asked for', () => {
+    const walk = (said?: string, tokenId = T1): RawToolCall => ({
+      id: 'w1',
+      name: 'move_token',
+      arguments: { tokenId, x: 2, y: 1, ...(said === undefined ? {} : { said }) },
+    });
+    const asking = { narration: say('Desde ahí le darías a Drako. ¿Te mueves?') };
+    const play = async (
+      wrote: string | undefined,
+      call: RawToolCall,
+      { mayEnd = true, characterId = 'ch1' as string | null, answers = [asking, asking] } = {},
+      error?: 'friends_there',
+    ) => {
+      const played = setup({ steps: [{ toolCalls: [call] }, ...answers] });
+      played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      played.combat.answers.tokens = [boardToken({ id: T1, characterId })];
+      if (error) played.combat.answers.act = { ok: false, error };
+      const reply = await playGmTurn(
+        played.deps,
+        context({
+          combat: { combatId: 'k1', round: 1, position: 1, plays: false },
+          wrote,
+          ...(mayEnd ? { endTurn: () => undefined } : {}),
+        }),
+        scene,
+      );
+      const read = JSON.stringify(played.requests[1]);
+      return {
+        blocks: ok(reply).blocks,
+        steps: played.requests.length,
+        stopped: read.includes('error not_said_to_move'),
+        read,
+        last: JSON.stringify(played.requests.at(-1)),
+      };
+    };
+
+    test('is not made, and the question to the player is the answer', async () => {
+      const { blocks, steps, stopped, read } = await play('Lanzo fuego a Snag.', walk());
+      expect(stopped).toBe(true);
+      expect(read).toContain(
+        'the player has not said that their character moves, and a walk may cost it a blow: it stays where it is.',
+      );
+      expect(steps).toBe(2);
+      expect(blocks).toStrictEqual(asking.narration);
+    });
+
+    test('is asked about even if the first answer forgets to', async () => {
+      const flat = { narration: say('Desde ahí le darías a Drako.') };
+      const { blocks, steps, last } = await play('Lanzo fuego a Snag.', walk(), {
+        answers: [flat, asking],
+      });
+      expect(steps).toBe(3);
+      expect(last).toContain('- nothing was done: the player waits for a question');
+      expect(blocks).toStrictEqual(asking.narration);
+    });
+
+    test('is not, and neither is an area that would catch a friend: both end in a question', async () => {
+      const { steps, blocks } = await play(
+        'Lanzo fuego a Snag.',
+        attack('a1'),
+        {},
+        'friends_there',
+      );
+      expect(steps).toBe(2);
+      expect(blocks).toStrictEqual(asking.narration);
+    });
+
+    test.each([
+      ['words that the player did not write', 'me acerco'],
+      ['half a word of the player', 'Lanz'],
+      ['nothing but signs', '...'],
+    ])('is not made with %s', async (_, said) => {
+      expect((await play('Lanzo fuego a Snag.', walk(said))).stopped).toBe(true);
+    });
+
+    test.each([
+      ['as they were written', 'doy un paso atrás'],
+      ['with other signs, accents and capitals', '¡Doy  un paso, atras!'],
+    ])('is made with the words of the player %s', async (_, said) => {
+      expect((await play('Doy un paso atrás y lanzo fuego.', walk(said))).stopped).toBe(false);
+    });
+
+    test.each([
+      ['a creature', 'Lanzo fuego.', walk(), { characterId: null }],
+      ['somebody who is not there', 'Lanzo fuego.', walk(undefined, T2), {}],
+      ['a turn in which the player wrote nothing', undefined, walk(), {}],
+      ['a turn that is not of a player', 'Lanzo fuego.', walk(), { mayEnd: false }],
+      ['another call', 'Lanzo fuego.', attack('a1'), {}],
+    ])('does not stop %s', async (_, wrote, call, extra) => {
+      expect((await play(wrote, call, extra)).stopped).toBe(false);
+    });
+  });
+
   describe('whose calls were all refused', () => {
     const fighting = (plays: boolean) =>
       context({

@@ -40,6 +40,11 @@ export const SCENE_TOOLS: readonly GmTool[] = [
       free: flag(
         'True to reposition the token on "x" and "y" ignoring walls and distance; needs "x" and "y"',
       ),
+      said: text(
+        'In a combat, for the character of a player: the words of that player that say they move ("me acerco", "doy un paso atrás"), copied as they wrote them. Words that only strike, cast or aim at somebody ("le ataco cuerpo a cuerpo") say no walk. With none, ask before you move it',
+        MAX_TEXT_LENGTH,
+        false,
+      ),
       unlock: flag(
         'True to go through a locked door on the way, only once the players have opened it with a key, a check or by force',
       ),

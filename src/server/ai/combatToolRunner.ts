@@ -97,13 +97,13 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
   nothing_left:
     'the action, bonus action or reaction it takes is spent already in this turn: this says nothing of the spell slots',
   out_of_range:
-    'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again',
+    'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again. The character of a player moves only if its player said so: if not, ask them',
   no_line_of_sight:
-    'a wall or a closed door is between them, and it shelters from an area too: send together move_token next to the target and the attack again, or strike at somebody it sees',
+    'a wall or a closed door is between them, and it shelters from an area too: send together move_token next to the target and the attack again, or strike at somebody it sees. The character of a player moves only if its player said so: if not, ask them',
   nobody_there:
     'nobody who can be hurt is where the area falls: aim it at another cell or creature',
   friends_there:
-    'they asked to hurt nobody of the group, and wherever it falls from there the area catches one of them, so nothing was cast or spent. If they also asked to step aside first, send move_token to a cell from which it runs clear of friends and cast it again. If not, cast nothing: tell who would be caught and ask whether they cast it all the same, move or do something else',
+    'they asked to hurt nobody of the group, and wherever it falls from there the area catches one of them, so nothing was cast or spent. If they also asked to step aside first, send move_token to a cell from which its target is in sight and it runs clear of friends, and cast it again. If not, cast nothing: tell who would be caught and ask whether they cast it all the same, move or do something else',
   no_room: 'every cell around there is taken: aim it at another cell',
   at_full_health: 'whom it heals lacks no hit points: narrate that there is no need',
   spell_not_ready:

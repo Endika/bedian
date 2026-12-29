@@ -1,0 +1,59 @@
+import { describe, expect, test } from 'vitest';
+import { saidToMove } from '../../../src/server/ai/saidToMove';
+
+describe('whether a player said that their character moves', () => {
+  test.each([
+    ['Me acerco a Grik y le ataco.', 'Me acerco a Grik'],
+    ['Doy un paso atrás y lanzo fuego.', 'doy un paso atrás'],
+    ['Doy un paso atrás y lanzo fuego.', '¡Doy  un paso, atras!'],
+    ['Corro hasta la esquina.', 'Corro hasta la esquina.'],
+    ['Quiero que Ilan se aleje de aquí.', 'Ilan se aleje'],
+    ['Voy hacia la puerta.', 'Voy hacia la puerta'],
+    ['Me muevo 3 metros.', 'muevo 3'],
+  ])('«%s» does, quoted as «%s»', (wrote, quoted) => {
+    expect(saidToMove(quoted, wrote)).toBe(true);
+  });
+
+  test.each([
+    ['Ataco a Grik con el bastón.', 'Ataco a Grik con el bastón'],
+    ['Le doy un bastonazo a Grik.', 'Le doy un bastonazo'],
+    ['Voy a atacar a Grik.', 'Voy a atacar a Grik'],
+    ['Lanzo fuego hacia Snag.', 'hacia Snag'],
+    ['Golpeo el remover.', 'remover'],
+  ])('«%s» does not, though the model quotes it', (wrote, quoted) => {
+    expect(saidToMove(quoted, wrote)).toBe(false);
+  });
+
+  test.each([
+    ['nothing', ''],
+    ['only signs', '...'],
+    ['words of its own', 'me alejo'],
+    ['half a word', 'me acerc'],
+    ['the end of a word', 'e acerco'],
+  ])('nor when it quotes %s', (_, quoted) => {
+    expect(saidToMove(quoted, 'Me acerco a Grik.')).toBe(false);
+  });
+
+  test.each([
+    'Sí',
+    'si.',
+    '  Vale',
+    'OK, dale',
+    'okay',
+    'Claro !',
+    'adelante',
+    'hazlo',
+    'venga',
+    'dale',
+    'De acuerdo',
+  ])('the yes of «%s» does', (wrote) => {
+    expect(saidToMove(wrote, wrote)).toBe(true);
+  });
+
+  test.each(['Si puedo, le ataco', 'Le digo que sí', 'Simple', 'No'])(
+    'there is no yes in «%s»',
+    (wrote) => {
+      expect(saidToMove(wrote, wrote)).toBe(false);
+    },
+  );
+});
