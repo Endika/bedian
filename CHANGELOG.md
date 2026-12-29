@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.375.2](https://github.com/Endika/bedian/compare/v0.375.1...v0.375.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* wake whoever is given hit points by hand ([ba574ee](https://github.com/Endika/bedian/commit/ba574ee69579adc1d69896aedbb986191d63f1c5))
+
 ## [0.375.1](https://github.com/Endika/bedian/compare/v0.375.0...v0.375.1) (2026-12-29)
 
 
