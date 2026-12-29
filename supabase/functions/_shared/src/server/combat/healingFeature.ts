@@ -24,8 +24,10 @@ export type FeatureDone = {
   events: CombatEvent[];
 };
 
+type Healed = FeatureDone & { change: TokenChange };
+
 type HealingReply =
-  | { ok: true; done: FeatureDone }
+  | { ok: true; done: Healed }
   | { ok: false; error: 'at_full_health' | 'not_poisoned' | CombatRollFailure };
 
 const POISONED = 'poisoned';
@@ -33,7 +35,7 @@ const POISONED = 'poisoned';
 export const isTouchable = (token: BoardToken): boolean =>
   token.copyOf === null && token.hpCurrent !== null && statusOf(token) !== 'dead';
 
-async function mend(ctx: MendContext, target: BoardToken, amount: number): Promise<FeatureDone> {
+async function mend(ctx: MendContext, target: BoardToken, amount: number): Promise<Healed> {
   const { change, sheet, gained } = healed(ctx.policy, target, amount);
   const effect = { what: 'heal', amount: gained } as const;
   return { change, sheet, events: await effectLines(ctx.actor, effect, target, null, ctx.nextId) };
