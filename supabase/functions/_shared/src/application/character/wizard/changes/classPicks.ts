@@ -4,6 +4,7 @@ import { classOf } from '../catalogue.ts';
 import {
   expertiseSelection,
   featureChoices,
+  languageFits,
   languageSelection,
   masterySelection,
   type Selection,
@@ -39,13 +40,6 @@ export function selectionOf(
   }
 }
 
-/** The standard table is limited only by count; others only as the class grants. */
-function languageFits(draft: WizardDraft, profile: RuleProfile, id: string): boolean {
-  const { table, outsideTable } = languageSelection(classOf(profile, draft.classId), profile);
-  const used = draft.languageIds.filter((language) => !table.includes(language)).length;
-  return table.includes(id) || used < outsideTable;
-}
-
 export function toggleList(
   draft: WizardDraft,
   field: ListField,
@@ -61,7 +55,9 @@ export function toggleList(
       ? { ...removed, expertiseSkillIds: without(draft.expertiseSkillIds, id) }
       : removed;
   }
-  const fits = field !== 'languageIds' || languageFits(draft, profile, id);
+  const fits =
+    field !== 'languageIds' ||
+    languageFits(languageSelection(classOf(profile, draft.classId), profile), held, id);
   return selection.offered.includes(id) && held.length < selection.max && fits
     ? { ...draft, [field]: [...held, id] }
     : draft;

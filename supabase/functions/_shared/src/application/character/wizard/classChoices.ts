@@ -2,6 +2,7 @@
 import type { FeatureChoiceRequest } from '../../../domain/character/Advancement.ts';
 import { choiceRequests, optionMet, picksFor } from '../../../domain/mechanics/srd/featureRequests.ts';
 import { masteryOffer } from '../../../domain/mechanics/srd/weaponMasteries.ts';
+import { featureLanguageIds } from '../../../domain/rules/grants.ts';
 import type {
   CharacterClass,
   FeatureOption,
@@ -140,6 +141,8 @@ export function backgroundToolOptions(
 }
 
 export interface LanguageSelection extends Selection {
+  /** Without choosing them: the one of everybody and those of the class. */
+  readonly known: readonly string[];
   /** Outside the standard table, per level 1 features. */
   readonly outsideTable: number;
   readonly table: readonly string[];
@@ -158,19 +161,30 @@ export function languageSelection(
             .filter(isKind('language'))
             .map(({ count }) => count),
         );
+  const known = [
+    standard.knownByAllId,
+    ...(klass === null ? [] : featureLanguageIds(klass.features, 1)),
+  ];
   const table = [...new Set(standard.rows.map(({ languageId }) => languageId))].filter(
-    (id) => id !== standard.knownByAllId,
+    (id) => !known.includes(id),
   );
   return {
+    known,
     max: standard.chosenCount + extra,
     outsideTable: extra,
     table,
     offered:
-      extra > 0
-        ? profile.languages.map(({ id }) => id).filter((id) => id !== standard.knownByAllId)
-        : table,
+      extra > 0 ? profile.languages.map(({ id }) => id).filter((id) => !known.includes(id)) : table,
   };
 }
+
+/** The standard table is limited only by count; others only as the class grants. */
+export const languageFits = (
+  { table, outsideTable }: LanguageSelection,
+  held: readonly string[],
+  id: string,
+): boolean =>
+  table.includes(id) || held.filter((language) => !table.includes(language)).length < outsideTable;
 
 export function masterySelection(klass: CharacterClass, profile: RuleProfile): Selection {
   const { count, weaponIds } = masteryOffer(profile, klass, 1);

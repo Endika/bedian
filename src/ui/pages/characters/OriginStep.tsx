@@ -1,5 +1,8 @@
 import { classOf, featOf } from '../../../application/character/wizard/catalogue';
-import { languageSelection } from '../../../application/character/wizard/classChoices';
+import {
+  languageFits,
+  languageSelection,
+} from '../../../application/character/wizard/classChoices';
 import { genderedName } from '../../../application/character/wizard/names';
 import {
   backgroundOf,
@@ -199,11 +202,21 @@ export function OriginStep(props: StepProps) {
       <MultiChoice
         legend="Idiomas"
         name="languages"
-        hint={`Ya conoces ${nameOf(profile.languages, profile.languageTables.standard.knownByAllId)}. Elige ${languages.max} más${
-          languages.outsideTable > 0 ? '; tu clase te deja elegir cualquiera' : ''
-        }.`}
+        hint={`Ya conoces ${andList(languages.known.map((id) => nameOf(profile.languages, id)))}. Elige ${languages.max} más.${
+          languages.outsideTable > 0 ? ` De los raros, como mucho ${languages.outsideTable}.` : ''
+        }`}
         options={byLabel(
-          languages.offered.map((id) => ({ id, label: nameOf(profile.languages, id) })),
+          [...new Set([...languages.offered, ...draft.languageIds])].map((id) => {
+            const open =
+              draft.languageIds.includes(id) || languageFits(languages, draft.languageIds, id);
+            const rare = open ? 'Raro' : 'Raro: ya has elegido los que puedes';
+            return {
+              id,
+              label: nameOf(profile.languages, id),
+              detail: languages.table.includes(id) ? undefined : rare,
+              disabled: !open,
+            };
+          }),
         )}
         selected={draft.languageIds}
         max={languages.max}

@@ -140,6 +140,7 @@ describe('lists with limits', () => {
       'dwarvish',
     ]);
     expect(picks('fighter', ['common'])).toEqual([]);
+    expect(picks('rogue', ['thieves-cant'])).toEqual([]);
     expect(picks('rogue', ['elvish', 'abyssal', 'celestial', 'dwarvish'])).toEqual([
       'elvish',
       'abyssal',
