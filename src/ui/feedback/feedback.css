@@ -87,6 +87,13 @@
   place-items: end;
   padding: var(--space-3);
   background: rgb(0 0 0 / 0.45);
+  /* The header of a table lets clicks through. */
+  pointer-events: auto;
+}
+
+/* The header is its own layer, below the panels of a table. */
+.shell[data-table='true'] > .shell-header:has(.feedback-scrim) {
+  z-index: 30;
 }
 
 .feedback-letter {
