@@ -4,6 +4,7 @@ import type {
   FeatureChoiceRequest,
   LevelUpOptions,
   MulticlassGrant,
+  UnmetPrerequisite,
 } from '../../character/Advancement.ts';
 import type { Character } from '../../character/Character.ts';
 import type { AbilityId, CharacterClass, ClassFeature, RuleProfile } from '../../rules/RuleProfile.ts';
@@ -12,7 +13,7 @@ import { advanceClass } from './classAdvancement.ts';
 import { activeEffects } from './effects.ts';
 import { type FeatRequest, featProblems, heldFeatIds } from './featPicks.ts';
 import { choiceRequests } from './featureRequests.ts';
-import { meetsMulticlassPrerequisite, multiclassEntry } from './multiclass.ts';
+import { multiclassEntry, unmetPrerequisite } from './multiclass.ts';
 import { proficientSkillIds } from './proficiencies.ts';
 import { featuresOf, type ResolvedCharacter, resolveCharacter } from './resolveCharacter.ts';
 import { spellLimits } from './spellRules.ts';
@@ -103,36 +104,43 @@ function optionFor(
   };
 }
 
-function canTake(
-  resolved: ResolvedCharacter,
+/** None for a class it has already. */
+function unmetFor(
+  { classes, profile }: ResolvedCharacter,
   scores: ReadonlyMap<AbilityId, number>,
-  definition: CharacterClass,
-): boolean {
-  return (
-    resolved.classes.some(({ levels }) => levels.classId === definition.id) ||
-    [definition.id, ...resolved.classes.map(({ levels }) => levels.classId)].every((classId) =>
-      meetsMulticlassPrerequisite(resolved.profile, classId, scores),
-    )
-  );
+  { id }: CharacterClass,
+): UnmetPrerequisite[] {
+  const held = classes.map(({ levels }) => levels.classId);
+  if (held.includes(id)) return [];
+  return [id, ...held]
+    .map((classId) => unmetPrerequisite(profile, classId, scores))
+    .filter((unmet) => unmet !== null);
 }
 
 export function srdLevelUpOptions(character: Character, profile: RuleProfile): LevelUpOptions {
   const resolved = resolveCharacter(character, profile);
   const { totalLevel } = resolved;
   if (totalLevel >= profile.maxLevel) {
-    return { totalLevel, xpRequired: null, blocked: 'max-level', classes: [] };
+    return { totalLevel, xpRequired: null, blocked: 'max-level', classes: [], barred: [] };
   }
   const xpRequired = profile.xpByLevel[totalLevel] as number;
   if (character.xp < xpRequired) {
-    return { totalLevel, xpRequired, blocked: 'not-enough-xp', classes: [] };
+    return { totalLevel, xpRequired, blocked: 'not-enough-xp', classes: [], barred: [] };
   }
   const scores = finalAbilityScores(resolved, activeEffects(resolved));
+  const all = profile.classes.map((definition) => ({
+    definition,
+    unmet: unmetFor(resolved, scores, definition),
+  }));
   return {
     totalLevel,
     xpRequired,
     blocked: null,
-    classes: profile.classes
-      .filter((definition) => canTake(resolved, scores, definition))
-      .map((definition) => optionFor(resolved, scores, definition)),
+    classes: all
+      .filter(({ unmet }) => unmet.length === 0)
+      .map(({ definition }) => optionFor(resolved, scores, definition)),
+    barred: all
+      .filter(({ unmet }) => unmet.length > 0)
+      .map(({ definition, unmet }) => ({ classId: definition.id, unmet })),
   };
 }

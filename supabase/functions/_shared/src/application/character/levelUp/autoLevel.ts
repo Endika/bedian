@@ -34,7 +34,7 @@ function pickRequests(
   profile: RuleProfile,
 ): LevelUpState {
   const plan = planOf(
-    { totalLevel: 0, xpRequired: null, blocked: null, classes: [option] },
+    { totalLevel: 0, xpRequired: null, blocked: null, classes: [option], barred: [] },
     start,
     character,
   );
@@ -100,7 +100,7 @@ function pickSpells(
   profile: RuleProfile,
 ): LevelUpState {
   const plan = planOf(
-    { totalLevel: 0, xpRequired: null, blocked: null, classes: [option] },
+    { totalLevel: 0, xpRequired: null, blocked: null, classes: [option], barred: [] },
     start,
     character,
   );

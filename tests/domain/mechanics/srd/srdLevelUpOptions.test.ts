@@ -18,6 +18,7 @@ describe('when a character can take its next level', () => {
       xpRequired: 300,
       blocked: 'not-enough-xp',
       classes: [],
+      barred: [],
     });
     expect(levelUpOptions(fighterAt(1, 0), profile).blocked).toBe('not-enough-xp');
     expect(levelUpOptions(fighterAt(1, 300), profile).blocked).toBeNull();
@@ -30,6 +31,7 @@ describe('when a character can take its next level', () => {
       xpRequired: null,
       blocked: 'max-level',
       classes: [],
+      barred: [],
     });
     const house: RuleProfile = { ...profile, maxLevel: 5 };
     expect(levelUpOptions(fighterAt(5, 400_000), house).blocked).toBe('max-level');
@@ -55,6 +57,64 @@ describe('the classes a level can be taken in', () => {
     const both = [classLevels('wizard', 1), classLevels('barbarian', 1)];
     expect(optionIds(wizard(13, 15, both))).toEqual(['barbarian', 'fighter', 'wizard']);
     expect(optionIds(wizard(13, 12, both))).toEqual(['barbarian', 'wizard']);
+  });
+});
+
+describe('the classes a level cannot be taken in', () => {
+  const barredIn = (
+    scores: Parameters<typeof abilityScores>,
+    classes = [classLevels('wizard', 1)],
+  ) =>
+    new Map(
+      levelUpOptions(
+        wizardCharacter({
+          classes,
+          xp: 900,
+          baseAbilityScores: abilityScores(...scores),
+          backgroundAbilityIncreases: {},
+        }),
+        profile,
+      ).barred.map(({ classId, unmet }) => [classId, unmet]),
+    );
+  const short = (classId: string, match: 'all' | 'any', scores: Record<string, number>) => ({
+    classId,
+    match,
+    minimum: 13,
+    scores: Object.entries(scores).map(([abilityId, score]) => ({ abilityId, score })),
+  });
+
+  it('say which scores fall short, and only those when all are asked for', () => {
+    const barred = barredIn([8, 14, 14, 17, 12, 10]);
+    expect([...barred.keys()].sort()).toEqual([
+      'barbarian',
+      'bard',
+      'cleric',
+      'druid',
+      'monk',
+      'paladin',
+      'ranger',
+      'sorcerer',
+      'warlock',
+    ]);
+    expect(barred.get('cleric')).toStrictEqual([short('cleric', 'all', { wis: 12 })]);
+    expect(barred.get('monk')).toStrictEqual([short('monk', 'all', { wis: 12 })]);
+    expect(barred.get('paladin')).toStrictEqual([short('paladin', 'all', { str: 8, cha: 10 })]);
+  });
+
+  it('say every score when any would do', () => {
+    expect(barredIn([8, 12, 14, 17, 12, 10]).get('fighter')).toStrictEqual([
+      short('fighter', 'any', { str: 8, dex: 12 }),
+    ]);
+  });
+
+  it('ask of the class it has already too, which is never barred itself', () => {
+    const barred = barredIn([15, 8, 13, 12, 10, 8]);
+    expect(barred.has('wizard')).toBe(false);
+    expect(barred.get('barbarian')).toStrictEqual([short('wizard', 'all', { int: 12 })]);
+    expect(barred.get('rogue')).toStrictEqual([
+      short('rogue', 'all', { dex: 8 }),
+      short('wizard', 'all', { int: 12 }),
+    ]);
   });
 });
 

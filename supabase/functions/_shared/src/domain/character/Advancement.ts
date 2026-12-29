@@ -1,5 +1,5 @@
 // Generated from src/domain/character/Advancement.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { FeatureChoice } from '../rules/RuleProfile.ts';
+import type { AbilityId, FeatureChoice } from '../rules/RuleProfile.ts';
 import type { Character, FeatChoices, FeatSelection, OriginFeats } from './Character.ts';
 import type { ValidationIssue } from './ValidationIssue.ts';
 
@@ -70,6 +70,20 @@ export interface ClassAdvancementOption {
   readonly multiclass: MulticlassGrant | null;
 }
 
+/** What a class asks of whoever takes it, or another beside it. */
+export interface UnmetPrerequisite {
+  readonly classId: string;
+  readonly match: 'all' | 'any';
+  readonly minimum: number;
+  /** Only those that fall short. */
+  readonly scores: readonly { readonly abilityId: AbilityId; readonly score: number }[];
+}
+
+export interface BarredClass {
+  readonly classId: string;
+  readonly unmet: readonly UnmetPrerequisite[];
+}
+
 export type LevelUpBlocker = 'max-level' | 'not-enough-xp';
 
 export interface LevelUpOptions {
@@ -78,6 +92,8 @@ export interface LevelUpOptions {
   readonly xpRequired: number | null;
   readonly blocked: LevelUpBlocker | null;
   readonly classes: readonly ClassAdvancementOption[];
+  /** New ones out of reach. */
+  readonly barred: readonly BarredClass[];
 }
 
 export type FeatDetails = Pick<FeatSelection, 'choices' | 'abilityIncreases'>;

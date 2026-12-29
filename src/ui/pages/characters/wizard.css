@@ -241,7 +241,7 @@
   accent-color: var(--color-action);
 }
 
-.wz-option input:disabled + .wz-option-body {
+.wz-option input:disabled + .wz-option-body > :not(.wz-option-detail) {
   opacity: 0.55;
 }
 
