@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.385.1](https://github.com/Endika/bedian/compare/v0.385.0...v0.385.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* spend the features that heal with no combat on ([f200d7c](https://github.com/Endika/bedian/commit/f200d7cc6159b9f8259cd6472e496883d309739e))
+
 ## [0.385.0](https://github.com/Endika/bedian/compare/v0.384.2...v0.385.0) (2026-12-29)
 
 
