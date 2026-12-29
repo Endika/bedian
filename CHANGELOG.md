@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.385.0](https://github.com/Endika/bedian/compare/v0.384.2...v0.385.0) (2026-12-29)
+
+
+### Features
+
+* show the classes out of reach and what they ask for ([7da7ab4](https://github.com/Endika/bedian/commit/7da7ab44a128bcd43c101d023c36af0282e5ed24))
+
 ## [0.384.2](https://github.com/Endika/bedian/compare/v0.384.1...v0.384.2) (2026-12-29)
 
 
