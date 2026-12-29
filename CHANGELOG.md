@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.374.1](https://github.com/Endika/bedian/compare/v0.374.0...v0.374.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* say why a rare language cannot be chosen ([38fdfcf](https://github.com/Endika/bedian/commit/38fdfcf5b5f13e3eee0c92c134f4b31315e1e967))
+
 ## [0.374.0](https://github.com/Endika/bedian/compare/v0.373.0...v0.374.0) (2026-12-29)
 
 
