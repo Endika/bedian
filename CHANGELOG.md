@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.365.3](https://github.com/Endika/bedian/compare/v0.365.2...v0.365.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep the last step of a turn to tell the table ([02918d4](https://github.com/Endika/bedian/commit/02918d4462c81f424ac9247f2035fdb8208d3e07))
+
 ## [0.365.2](https://github.com/Endika/bedian/compare/v0.365.1...v0.365.2) (2026-12-29)
 
 
