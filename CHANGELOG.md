@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.368.0](https://github.com/Endika/bedian/compare/v0.367.0...v0.368.0) (2026-12-29)
+
+
+### Features
+
+* say in the chat what the game master is doing ([7b37ee8](https://github.com/Endika/bedian/commit/7b37ee85dab74eca58bf683d32723365d1cfe6cc))
+
 ## [0.367.0](https://github.com/Endika/bedian/compare/v0.366.0...v0.367.0) (2026-12-29)
 
 
