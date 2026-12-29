@@ -1,5 +1,5 @@
 // Generated from src/server/combat/castTargets.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { type AreaTemplate, areaCells, cellOfCode } from '../../domain/board/areaCells.ts';
+import { type AreaTemplate, areaCells, cellCode, cellOfCode } from '../../domain/board/areaCells.ts';
 import { allegianceOf, type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import { distanceFeet, type Footprint, nearestCell } from '../../domain/board/distance.ts';
 import type { Cell } from '../../domain/board/edges.ts';
@@ -7,10 +7,10 @@ import { refusalToPlace } from '../../domain/board/footprint.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
 import { canFight, statusOf } from '../../domain/board/vitalStatus.ts';
 import type { SpellArea } from '../../domain/rules/RuleProfile.ts';
-import type { ActContext, ActError } from './actContext.ts';
+import type { ActContext, ActError, ActRefusal } from './actContext.ts';
 import { clearLine, unsheltered } from './reach.ts';
 
-type Refused = { ok: false; error: ActError };
+type Refused = ActRefusal;
 
 export const refused = (error: ActError): Refused => ({ ok: false, error });
 
@@ -202,4 +202,52 @@ export function bestCaught(ctx: ActContext, falls: Falls, target?: BoardToken): 
     }
   }
   return best?.caught ?? (target ? caughtIn(ctx, falls, { target }) : refused('nobody_there'));
+}
+
+/** Each may try hundreds of aims, and somebody waits. */
+const TRIED = 60;
+
+/** Whether going there leaves the side of a foe in sight, which may strike at who does. */
+const leavesAFoe =
+  ({ map, tokens }: ActContext['state']['board'], caster: BoardToken) =>
+  (cell: Cell): boolean =>
+    tokens.some(
+      (foe) =>
+        foe.side === 'foe' &&
+        isShownToPlayers(foe) &&
+        canFight(foe) &&
+        distanceFeet(map, caster, foe) <= map.cellFeet &&
+        distanceFeet(map, { ...cell, size: caster.size }, foe) > map.cellFeet,
+    );
+
+/**
+ * The free cells that its caster sees within `feet`, so `works` with it standing there: first those
+ * where it walks away from no foe, and then the nearest.
+ */
+export function spotsWhere<Ctx extends ActContext>(
+  ctx: Ctx,
+  feet: number,
+  count: number,
+  works: (moved: Ctx) => boolean,
+): Cell[] {
+  const { map, tokens } = ctx.state.board;
+  const { token: caster } = ctx.member;
+  const others = tokens.filter(({ id }) => id !== caster.id);
+  const near = cellsFrom(map, caster).filter(
+    (cell) =>
+      distanceFeet(map, caster, { ...cell, size: caster.size }) <= feet &&
+      refusalToPlace(map, others, caster.size, cell) === null,
+  );
+  const risky = near.filter(leavesAFoe(ctx.state.board, caster));
+  const safeFirst = [...near.filter((cell) => !risky.includes(cell)), ...risky];
+  const seen = unsheltered(map, caster, safeFirst.map(cellCode));
+  const spots: Cell[] = [];
+  for (const code of seen.slice(0, TRIED)) {
+    const token = { ...caster, ...cellOfCode(code) };
+    const board = { ...ctx.state.board, tokens: [...others, token] };
+    const moved = { ...ctx, state: { ...ctx.state, board }, member: { ...ctx.member, token } };
+    if (works(moved)) spots.push(cellOfCode(code));
+    if (spots.length === count) break;
+  }
+  return spots;
 }

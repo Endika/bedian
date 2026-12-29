@@ -566,7 +566,7 @@ describe('a spell with an area', () => {
     for (const at of [{ x: 1, y: 1 }, [GOB1]]) {
       Object.assign(w.token(GOB1), { x: 1, y: 1 });
       w.wall({ x: 1, y: 1 }, { x: 2, y: 1 });
-      expect(await w.cast('fireball', at, { sparesFriends: true })).toStrictEqual(
+      expect(await w.cast('fireball', at, { sparesFriends: true })).toMatchObject(
         refused('friends_there'),
       );
     }
@@ -574,6 +574,44 @@ describe('a spell with an area', () => {
     expect(w.combats.slots).toStrictEqual([]);
     expect(w.row(ARIA)).toMatchObject({ actionUsed: false });
     expect(w.lines()).toStrictEqual([]);
+  });
+
+  describe('that would catch a friend behind its target', () => {
+    const inLine = async () => {
+      const w = await casting();
+      Object.assign(w.token(ARIA), { x: 2, y: 5 });
+      Object.assign(w.token(GOB1), { x: 3, y: 4 });
+      Object.assign(w.token(BRAN), { x: 4, y: 3 });
+      return w;
+    };
+    const cells = async (w: Awaited<ReturnType<typeof inLine>>) => {
+      const reply = await w.cast('burning-hands', [GOB1], { sparesFriends: true });
+      expect(reply).toMatchObject(refused('friends_there'));
+      return (reply as unknown as { from: { x: number; y: number }[] }).from;
+    };
+
+    test('says from which cells near it, it would not, and it is so', async () => {
+      const w = await inLine();
+      const from = await cells(w);
+      expect(from).toHaveLength(3);
+      for (const cell of from) {
+        const there = await inLine();
+        Object.assign(there.token(ARIA), cell);
+        there.roll(9, 1, 1, 1);
+        const reply = await there.cast('burning-hands', [GOB1], { sparesFriends: true });
+        ok(reply);
+        const { cast } = reply as Extract<ActReply, { ok: true }>;
+        const hit = cast?.saves?.map(({ tokenId }) => tokenId);
+        expect(hit).toContain(GOB1);
+        expect(hit).not.toContain(BRAN);
+      }
+    });
+
+    test('says none to who has no movement left', async () => {
+      const w = await inLine();
+      Object.assign(w.row(ARIA), { movedFeet: w.token(ARIA).speedFeet });
+      expect(await cells(w)).toStrictEqual([]);
+    });
   });
 
   test('of a foe never minds whom of the group it catches', async () => {

@@ -23,6 +23,7 @@ import {
   leapFrom,
   refused,
   restsBy,
+  spotsWhere,
 } from './castTargets';
 import { areaLines, effectLines, groupSees } from './combatLog';
 import { leftOf, spentWhole } from './economy';
@@ -305,6 +306,15 @@ const surround = (ctx: CastContext, spell: DirectSpell, effect: Of<'aura'>): Don
 const foremost = (targets: readonly BoardToken[]): BoardToken | undefined =>
   targets.find(({ side }) => side === 'foe') ?? targets[0];
 
+const SPOTS = 3;
+
+const feetLeft = ({ policy, member: { token, row } }: CastContext): number =>
+  policy.allowance(
+    // Stryker disable next-line ObjectLiteral: equivalent, only how far it walks is read
+    { speedFeet: token.speedFeet, attacksPerAction: 1 },
+    { conditions: token.conditions, exhaustion: token.exhaustion, dodging: row.dodging },
+  ).movementFeet - row.movedFeet;
+
 async function burst(
   ctx: CastContext,
   spell: DirectSpell,
@@ -338,14 +348,21 @@ async function burst(
       return refused('out_of_range');
     }
   } else {
-    const caught = caughtBy(ctx, act, { area, rangeFeet, spares, stays: lasts !== undefined });
+    const falls = { area, rangeFeet, spares, stays: lasts !== undefined };
+    const caught = caughtBy(ctx, act, falls);
     if (!caught.ok) return caught;
     const settles = nearFeet > 0 && !spell.repeats;
     const at = settles ? restsBy(ctx, caught.at, rangeFeet) : caught.at;
     if (!at) return refused('no_room');
     targets = settles ? [] : caught.targets;
     const ofGroup = ctx.member.token.side !== 'foe';
-    if (ofGroup && act.sparesFriends && targets.some(isFriendSeen)) return refused('friends_there');
+    if (ofGroup && act.sparesFriends && targets.some(isFriendSeen)) {
+      const from = spotsWhere(ctx, feetLeft(ctx), SPOTS, (moved) => {
+        const there = caughtBy(moved, act, falls);
+        return there.ok && !there.targets.some(isFriendSeen);
+      });
+      return { ...refused('friends_there'), from };
+    }
     if (lasts) {
       const reach = { area: { ...area, ...at }, beyondFeet: nearFeet };
       lasting = lastingOf(spell, effect, lasts, reach);

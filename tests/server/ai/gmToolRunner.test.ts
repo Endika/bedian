@@ -1723,6 +1723,21 @@ describe('a spell that the server casts whole', () => {
     expect(points).toEqual([{ x: 3 }, { y: 2 }, undefined]);
   });
 
+  test('says the cells from which it can be cast when it would catch a friend', async () => {
+    const { cast, combat } = casting(true);
+    const from = [
+      { x: 10, y: 6 },
+      { x: 9, y: 6 },
+    ];
+    combat.answers.act = { ok: false, error: 'friends_there', from };
+    expect(await cast({ spellId: 'fireball' })).toMatchObject({
+      ok: false,
+      data: { cellsThatServe: '10,6 or 9,6' },
+    });
+    combat.answers.act = { ok: false, error: 'friends_there' };
+    expect((await cast({ spellId: 'fireball' })).data).toStrictEqual({});
+  });
+
   test('is told as already done when it was, though its slot is spent', async () => {
     const { cast, combat } = casting(true);
     combat.answers.act = { ok: true, round: 1, position: 2, replayed: true };

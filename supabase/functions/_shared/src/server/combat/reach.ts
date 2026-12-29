@@ -5,15 +5,28 @@ import { distanceFeet, type Footprint } from '../../domain/board/distance.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import { footprintCells } from '../../domain/board/footprint.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
-import { buildOpacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity.ts';
+import { buildOpacity, type Opacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity.ts';
 import { shadowcast } from '../../domain/board/visibility/shadowcast.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import { isUp } from './standing.ts';
 
-function openFrom(map: GridMap, from: Footprint): (cell: Cell) => boolean {
-  const opacity = buildOpacity(map, SIGHT_SCALE);
-  const views = footprintCells(from).map((origin) => shadowcast(opacity, origin));
-  return ({ x, y }) => views.some((seen) => seen[y * map.width + x] === 1);
+type Opens = (cell: Cell) => boolean;
+
+/** What is open from each place of a map, which never changes in place: an aim asks for it hundreds of times. */
+const views = new WeakMap<GridMap, { opacity: Opacity; from: Map<string, Opens> }>();
+
+function openFrom(map: GridMap, from: Footprint): Opens {
+  const known = views.get(map) ?? { opacity: buildOpacity(map, SIGHT_SCALE), from: new Map() };
+  views.set(map, known);
+  const place = `${from.x},${from.y},${from.size}`;
+  const open = known.from.get(place) ?? look(map, known.opacity, from);
+  known.from.set(place, open);
+  return open;
+}
+
+function look(map: GridMap, opacity: Opacity, from: Footprint): Opens {
+  const seen = footprintCells(from).map((origin) => shadowcast(opacity, origin));
+  return ({ x, y }) => seen.some((one) => one[y * map.width + x] === 1);
 }
 
 /** A secret door blocks too, even one the group does not know. */

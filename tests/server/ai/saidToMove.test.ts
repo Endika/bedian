@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { saidToMove } from '../../../src/server/ai/saidToMove';
+import { castsFromAside, saidToMove } from '../../../src/server/ai/saidToMove';
 
 describe('whether a player said that their character moves', () => {
   test.each([
@@ -54,6 +54,26 @@ describe('whether a player said that their character moves', () => {
     'there is no yes in «%s»',
     (wrote) => {
       expect(saidToMove(wrote, wrote)).toBe(false);
+    },
+  );
+});
+
+describe('whether a player steps aside to cast', () => {
+  test.each([
+    'Vale, me aparto y lo lanzo.',
+    'Doy un paso atrás y lanzo fuego.',
+    'Retrocedo y uso el conjuro.',
+    'Me retiro. ¡Hechizo!',
+    'Lanzo fuego y me alejo.',
+    'Aparto a Drako y lanzo fuego.',
+  ])('«%s» does', (wrote) => {
+    expect(castsFromAside(wrote)).toBe(true);
+  });
+
+  test.each(['Me aparto.', 'Lanzo fuego.', 'Me acerco y lanzo fuego.', 'Balanza desapartada', ''])(
+    '«%s» does not',
+    (wrote) => {
+      expect(castsFromAside(wrote)).toBe(false);
     },
   );
 });
