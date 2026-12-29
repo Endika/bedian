@@ -18,6 +18,7 @@ import {
   say,
   setup,
   voice,
+  walk,
 } from './advanceSetup';
 
 describe('the request', () => {
@@ -148,6 +149,15 @@ describe('the game master of the AI', () => {
       },
     ]);
     expect(roundLog.queries).toStrictEqual([{ campaignId: CAMPAIGN, upTo: 17, withGm: true }]);
+  });
+
+  test('reads the scene again, with the same turns, once somebody has walked', async () => {
+    const { handler, gmLoads } = setup({
+      steps: [{ toolCalls: [walk] }, { narration: say('Vais.') }],
+    });
+    await handler('u1', body);
+    expect(gmLoads).toHaveLength(2);
+    expect(gmLoads[1]).toStrictEqual(gmLoads[0]);
   });
 });
 

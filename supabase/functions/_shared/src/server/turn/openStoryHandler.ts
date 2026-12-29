@@ -89,13 +89,9 @@ export function createOpenStoryHandler<Tool extends { name: string }>(deps: Open
             ...(await deps.roundLog.recent({ campaignId, upTo: null, withGm: true })),
             { author: OPENING_AUTHOR, text: ARRIVAL_INSTRUCTION },
           ];
-    const scene = await deps.scenes.load({
-      campaignId,
-      boardId,
-      userId,
-      input: null,
-      turns,
-    });
+    const reload = (at: string) =>
+      deps.scenes.load({ campaignId, boardId: at, userId, input: null, turns });
+    const scene = await reload(boardId);
     if (scene === null) return { ok: false, error: 'not_found' };
     if (scene.gmMode !== 'ia') return { ok: false, error: 'human_gm' };
 
@@ -111,6 +107,7 @@ export function createOpenStoryHandler<Tool extends { name: string }>(deps: Open
         input: null,
         limits: gmDeps.limits,
         stepKey,
+        reload,
       },
       scene,
     );

@@ -185,7 +185,8 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       return turnOf(reply, actor, base);
     }
 
-    const scene = await deps.scenes.load({ ...base, input: null, turns });
+    const reload = (at: string) => deps.scenes.load({ ...base, boardId: at, input: null, turns });
+    const scene = await reload(boardId);
     if (scene === null) return { ok: false, error: 'no_board' };
     const actor: StepActor = { kind: 'ai_gm' };
     const gmDeps = deps.gm(actor);
@@ -198,6 +199,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       combat: claim.combat && { ...turnRefOf(claim.combat), plays: claim.combat.kind === 'foe' },
       endTurn: claim.combat?.kind === 'answer' ? endTurn : undefined,
       wrote: lastWritten(turns),
+      reload,
     };
     if (claim.gmMode === 'copiloto') {
       const proposed = await proposeGmTurn(gmDeps, context, scene);
