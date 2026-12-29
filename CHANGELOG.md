@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.378.2](https://github.com/Endika/bedian/compare/v0.378.1...v0.378.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* disengage before walking away when the player says so ([c22a73c](https://github.com/Endika/bedian/commit/c22a73ca18f63a53fa816998148ec6e24ad96ea5))
+
 ## [0.378.1](https://github.com/Endika/bedian/compare/v0.378.0...v0.378.1) (2026-12-29)
 
 
