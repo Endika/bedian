@@ -41,6 +41,7 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   dodge: 'esquiva',
   grapple: 'intenta un agarre',
   'knock-down': 'intenta un derribo',
+  push: 'intenta un empujón',
   'second-wind': 'toma aliento',
   'action-surge': 'usa Acción súbita y recupera su acción',
   rage: 'entra en furia',

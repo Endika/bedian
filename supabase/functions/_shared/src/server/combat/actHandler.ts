@@ -33,6 +33,8 @@ export type ActReply =
       sheltered?: string[];
       /** Of a grapple or a shove. */
       works?: boolean;
+      /** False when a wall or somebody stops who is pushed. */
+      moved?: boolean;
       cast?: CastResult;
     }
   | ActRefusal;
@@ -60,6 +62,7 @@ type Planned = {
   saves?: SaveResult[];
   sheltered?: string[];
   works?: boolean;
+  moved?: boolean;
   cast?: CastResult;
 };
 

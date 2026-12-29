@@ -19,6 +19,7 @@ const ACTIONS: Readonly<Record<string, string>> = {
   stand: 'levantarse',
   grapple: 'agarrar a su rival',
   'knock-down': 'derribar a su rival',
+  push: 'apartar a su rival de un empujón',
   other: 'gastar la acción',
   'second-wind': 'tomar aliento',
   'action-surge': 'usar Acción súbita',

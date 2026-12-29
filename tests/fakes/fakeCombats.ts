@@ -79,6 +79,7 @@ const touched = (token: BoardToken, change: TokenChange): void => {
   if (change.hpCurrent !== undefined) token.hpCurrent = change.hpCurrent;
   if (change.conditions !== undefined) token.conditions = [...change.conditions];
   if (change.exhaustion !== undefined) token.exhaustion = change.exhaustion;
+  if (change.to) Object.assign(token, change.to);
   token.deathSaves = {
     successes: change.deathSuccesses ?? token.deathSaves.successes,
     failures: change.deathFailures ?? token.deathSaves.failures,

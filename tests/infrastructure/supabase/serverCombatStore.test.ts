@@ -343,6 +343,12 @@ describe('applying what happens in a turn', () => {
     events: [LINE],
   };
 
+  test('sends where a token was pushed', async () => {
+    const { store, calls } = setup(ok({ applied: true, board_version: 10 }));
+    await store.apply({ ...input, tokens: [{ id: 't1', to: { x: 3, y: 0 } }] });
+    expect(rpcArgs(calls, 'combat_apply')).toMatchObject({ p_tokens: [{ id: 't1', x: 3, y: 0 }] });
+  });
+
   test('sends only what changes of each token and sheet', async () => {
     const { store, calls } = setup(ok({ applied: true, board_version: 10 }));
     expect(await store.apply(input)).toStrictEqual({ applied: true });

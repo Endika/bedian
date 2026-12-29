@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -98,6 +98,18 @@ select throws_ok(
   $$ select public.board_apply_effects('c6000000-0000-0000-0000-000000000001', (select board from made), 1,
        'e6000000-0000-4000-8000-000000000005', '[]', '[]', '[]') $$,
   '22023', 'an effect has a key, lists and at least one line', 'there is always a line');
+
+-- Whoever is pushed changes place, and keeps the rest.
+select pg_temp.effects('e6000000-0000-4000-8000-000000000007', pg_temp.version(),
+  '[{"id":"44444444-4444-4444-8444-444444444444","x":6,"y":3}]', '[]');
+select is((select array[x, y, hp_current] from public.tokens where id = '44444444-4444-4444-8444-444444444444'), array[6, 3, 7],
+  'a token that is pushed is somewhere else');
+select is((select array[x, y] from public.tokens where id = '22222222-2222-4222-8222-222222222222'), array[4, 4],
+  'and one that only is hurt stays where it was');
+select throws_ok(
+  $$ select pg_temp.effects('e6000000-0000-4000-8000-000000000008', pg_temp.version(),
+       '[{"id":"44444444-4444-4444-8444-444444444444","x":7}]', '[]') $$,
+  '22023', 'a token change is {id, hp_current, conditions, ...}', 'a place has two coordinates');
 
 -- A combat is the turn of the table: what happens then goes through combat_apply.
 select public.combat_begin('c6000000-0000-0000-0000-000000000001', (select board from made),

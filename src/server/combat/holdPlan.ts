@@ -9,12 +9,14 @@ import { leftOf, spentOn } from './economy';
 import type { FeatureResult } from './featureUse';
 import { GRAPPLED } from './lostHold';
 import type { Fighter } from './ports';
+import { pushAway } from './pushAway';
 import { clearLine } from './reach';
 import { easiestSave, resolveSaves, type SaveResult } from './saveResolution';
 
 const HOLDS = {
   grapple: { name: 'Agarre', conditionId: GRAPPLED },
   'knock-down': { name: 'Derribo', conditionId: 'prone' },
+  push: { name: 'Empujón', conditionId: null },
 } as const;
 export type HoldId = keyof typeof HOLDS;
 
@@ -40,7 +42,8 @@ export async function planHold(
     return { ok: false, error: 'invalid_target' };
   }
   const { name, conditionId } = HOLDS[holdId];
-  if (target.conditions.includes(conditionId)) return { ok: false, error: 'already_active' };
+  if (target.conditions.some((one) => one === conditionId))
+    return { ok: false, error: 'already_active' };
   if (SIZE_CATEGORIES.indexOf(target.category) > SIZE_CATEGORIES.indexOf(token.category) + 1) {
     return { ok: false, error: 'too_big' };
   }
@@ -84,14 +87,16 @@ export async function planHold(
   });
   if (!resolved.ok) return resolved;
   const { tokens, sheets, events, saves } = resolved;
+  const works = (saves[0] as SaveResult).outcome === 'failure';
+  const to = works && holdId === 'push' ? pushAway(board.map, board.tokens, token, target) : null;
   return {
     ok: true,
     plan: {
-      tokens,
+      tokens: to ? [{ id: target.id, to }] : tokens,
       sheets,
       spent: [spentOn('action', token.id)],
       events: [...said, ...events],
-      result: { saves, works: (saves[0] as SaveResult).outcome === 'failure' },
+      result: { saves, works, ...(works && holdId === 'push' && { moved: to !== null }) },
     },
   };
 }

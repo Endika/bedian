@@ -40,6 +40,7 @@ const ACTION_IDS = [
   'stand',
   'grapple',
   'knock-down',
+  'push',
   'other',
   ...CLASS_FEATURES,
 ] as const;

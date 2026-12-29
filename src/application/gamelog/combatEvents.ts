@@ -40,6 +40,7 @@ export type CombatActionId =
   | 'dodge'
   | 'grapple'
   | 'knock-down'
+  | 'push'
   | ClassFeatureId
   | typeof RELENTLESS_ENDURANCE;
 
@@ -197,6 +198,7 @@ const effect = record(
       'dodge',
       'grapple',
       'knock-down',
+      'push',
       ...CLASS_FEATURES,
       RELENTLESS_ENDURANCE,
     ),

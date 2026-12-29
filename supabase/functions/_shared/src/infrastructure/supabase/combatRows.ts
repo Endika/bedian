@@ -31,6 +31,7 @@ export const toTokenChange = ({
   deathSuccesses,
   deathFailures,
   stable,
+  to,
 }: TokenChange): Json => ({
   id,
   ...(hpCurrent === undefined ? {} : { hp_current: hpCurrent }),
@@ -39,6 +40,7 @@ export const toTokenChange = ({
   ...(deathSuccesses === undefined ? {} : { death_successes: deathSuccesses }),
   ...(deathFailures === undefined ? {} : { death_failures: deathFailures }),
   ...(stable === undefined ? {} : { stable }),
+  ...(to && { x: to.x, y: to.y }),
 });
 
 export const toSheetChange = ({

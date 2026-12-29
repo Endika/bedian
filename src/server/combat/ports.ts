@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import type { Cell } from '../../domain/board/edges';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import type { ClassFeature } from '../../domain/character/ClassFeatures';
 import type { DirectSpell } from '../../domain/character/DirectSpell';
@@ -101,6 +102,8 @@ export type TokenChange = {
   deathSuccesses?: number;
   deathFailures?: number;
   stable?: boolean;
+  /** Where it was pushed. */
+  to?: Cell;
   /** Told, not written. */
   blows?: readonly number[];
 };

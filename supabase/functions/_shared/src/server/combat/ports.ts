@@ -1,5 +1,6 @@
 // Generated from src/server/combat/ports.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import type { Cell } from '../../domain/board/edges.ts';
 import type { GmMode } from '../../domain/campaign/tableSettings.ts';
 import type { ClassFeature } from '../../domain/character/ClassFeatures.ts';
 import type { DirectSpell } from '../../domain/character/DirectSpell.ts';
@@ -102,6 +103,8 @@ export type TokenChange = {
   deathSuccesses?: number;
   deathFailures?: number;
   stable?: boolean;
+  /** Where it was pushed. */
+  to?: Cell;
   /** Told, not written. */
   blows?: readonly number[];
 };

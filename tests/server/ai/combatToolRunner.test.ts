@@ -454,6 +454,7 @@ describe('take_action', () => {
       'only a character does that with its bare hands: a creature uses an action of its stat block, or force_save with "abilityId", "dc" and "conditionId"';
     expect(await why('grapple')).toBe(hands);
     expect(await why('knock-down')).toBe(hands);
+    expect(await why('push')).toBe(hands);
     expect(await why('bonus-strike')).toBeUndefined();
   });
 });
