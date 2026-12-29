@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.377.0](https://github.com/Endika/bedian/compare/v0.376.0...v0.377.0) (2026-12-29)
+
+
+### Features
+
+* say what the mastery of each weapon does ([06b231f](https://github.com/Endika/bedian/commit/06b231fa1d13984b2298c0c63403ce6db70e4b73))
+
 ## [0.376.0](https://github.com/Endika/bedian/compare/v0.375.2...v0.376.0) (2026-12-29)
 
 
