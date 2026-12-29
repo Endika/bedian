@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { castsFromAside, saidToMove } from '../../../src/server/ai/saidToMove';
+import { castsFromAside, saidToMove, saysDisengage } from '../../../src/server/ai/saidToMove';
 
 describe('whether a player said that their character moves', () => {
   test.each([
@@ -76,4 +76,13 @@ describe('whether a player steps aside to cast', () => {
       expect(castsFromAside(wrote)).toBe(false);
     },
   );
+});
+
+test.each([
+  ['Me destrabo y me alejo de Snag.', true],
+  ['Uso Destrabarse.', true],
+  ['Me alejo de Snag.', false],
+  ['Lo dejo todo entredestrabado.', false],
+])('«%s» disengages: %s', (wrote, does) => {
+  expect(saysDisengage(wrote)).toBe(does);
 });

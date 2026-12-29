@@ -412,7 +412,11 @@ describe('the turns of a combat', () => {
         scene,
       );
       const read = JSON.stringify(played.requests.at(-1));
-      return { times: read.split('error cast_first').length - 1, read };
+      return {
+        times: read.split('error cast_first').length - 1,
+        disengageFirst: read.split('error disengage_first').length - 1,
+        read,
+      };
     };
 
     test('waits until the spell has said from where it can be cast', async () => {
@@ -424,6 +428,36 @@ describe('the turns of a combat', () => {
     test('is made when it is sent again, or after the spell', async () => {
       expect((await stopped([step(), step()])).times).toBe(1);
       expect((await stopped([cast, step()])).times).toBe(0);
+    });
+
+    describe('of a player who disengages', () => {
+      const wrote = 'Me destrabo y me aparto.';
+      const act: RawToolCall = {
+        id: 'd1',
+        name: 'take_action',
+        arguments: { tokenId: T1, action: 'disengage' },
+      };
+
+      test('waits until they have taken the action', async () => {
+        const { disengageFirst, read } = await stopped([step()], { wrote });
+        expect(disengageFirst).toBe(1);
+        expect(read).toContain('send take_action with \\"disengage\\" first');
+      });
+
+      test('is made when it is sent again, or after the action', async () => {
+        expect((await stopped([step(), step()], { wrote })).disengageFirst).toBe(1);
+        expect((await stopped([act, step()], { wrote })).disengageFirst).toBe(0);
+      });
+
+      test.each([
+        ['a player who does not say so', [step()], { wrote: 'Me aparto.' }],
+        ['a turn in which the player wrote nothing', [step()], { wrote: '' }],
+        ['a creature', [step()], { wrote, characterId: null }],
+        ['a turn that is not of a player', [step()], { wrote, mayEnd: false }],
+        ['another call', [attack('a1')], { wrote }],
+      ])('does not stop %s', async (_, calls, extra) => {
+        expect((await stopped(calls, extra)).disengageFirst).toBe(0);
+      });
     });
 
     test('does not stop a turn in which the player wrote nothing', async () => {
