@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.382.1](https://github.com/Endika/bedian/compare/v0.382.0...v0.382.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* put the boxes of the conditions beside their names ([027b5b4](https://github.com/Endika/bedian/commit/027b5b480ee4005cdfa176725b15c26c9d2bd42e))
+
 ## [0.382.0](https://github.com/Endika/bedian/compare/v0.381.0...v0.382.0) (2026-12-29)
 
 
