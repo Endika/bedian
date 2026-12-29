@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.367.0](https://github.com/Endika/bedian/compare/v0.366.0...v0.367.0) (2026-12-29)
+
+
+### Features
+
+* keep what the game master is doing and when it gives up ([fc40462](https://github.com/Endika/bedian/commit/fc404625d1ea4785fc7b419885e9ebe836bff74d))
+
 ## [0.366.0](https://github.com/Endika/bedian/compare/v0.365.5...v0.366.0) (2026-12-29)
 
 
