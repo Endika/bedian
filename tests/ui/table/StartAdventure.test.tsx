@@ -76,13 +76,19 @@ async function table(options: {
   asides?: number;
   /** Whether what was said cannot be read. */
   unread?: boolean;
+  /** Whether its only fight is more than the group can take. */
+  hard?: boolean;
+  saveFails?: boolean;
 }) {
   const world = await tableWorld(options.role ?? 'gm', [
     { id: A, name: 'La cripta', sourceMapId: MAP_A },
   ]);
   const dossiers = createFakeDossierStore({ campaigns: world.campaignStore }).as(USER);
   const places = dossier.places.map((place) => ({ ...place, mapId: null }));
-  const held = options.mapless ? { ...dossier, places } : dossier;
+  const fight = { id: id(40), title: 'Ratas', foes: '', notes: '', placeId: null };
+  const encounters = [{ ...fight, foeList: [{ monsterId: 'goblin', count: 9 }] }];
+  const adventure = options.hard ? { ...dossier, encounters } : dossier;
+  const held = options.mapless ? { ...adventure, places } : adventure;
   await dossiers.save(world.campaignId, held, NO_DOSSIER_VERSION);
   if (options.current) await dossiers.setCurrentScene(world.campaignId, options.current);
   const maps = createFakeMapStore().as(USER);
@@ -135,7 +141,16 @@ async function table(options: {
         return { ok: true, value: { boardId: A, created: false } };
       },
     },
-    dossiers,
+    dossiers: options.saveFails
+      ? { ...dossiers, save: async () => ({ ok: false, error: 'network' }) }
+      : dossiers,
+    ending: {
+      read: async () => ({
+        ok: true,
+        value: { ended: false, beaten: [], party: [{ name: 'Aldara', level: 1 }] },
+      }),
+      end: async () => ({ ok: false, error: 'unknown' }),
+    },
     maps,
     gm,
     gameLog: {
@@ -143,7 +158,11 @@ async function table(options: {
       ...(options.unread ? { latest: async () => ({ ok: false, error: 'network' }) } : {}),
     },
   });
-  return { gm: base };
+  const foes = async () => {
+    const stored = await dossiers.load(world.campaignId);
+    return stored.ok ? stored.value?.dossier?.encounters[0]?.foeList[0]?.count : undefined;
+  };
+  return { gm: base, foes };
 }
 
 const card = () => screen.findByRole('region', { name: 'Empezar la aventura' });
@@ -174,6 +193,43 @@ describe('the card to start the adventure', () => {
     await card();
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.queryByRole('link', { name: 'Elegir personajes' })).toBeNull();
+  });
+
+  test('warns of an adventure too hard for the group, and fits its foes when asked', async () => {
+    const { gm, foes } = await table({ played: true, hard: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Adaptar los enemigos y empezar' }));
+    await waitFor(() => expect(gm.opened).toHaveLength(1));
+    expect(await foes()).toBe(2);
+  });
+
+  test('or plays it as it is, with some company advised', async () => {
+    const { gm, foes } = await table({ played: true, hard: true });
+    const asItIs = await screen.findByRole('button', { name: 'Jugarla tal cual' });
+    expect((await card()).textContent).toContain('1 de sus 1 combates os superan');
+    expect(screen.getByRole('link', { name: '«Plazas»' }).getAttribute('href')).toMatch(
+      /^\/bedian\/campanas\/[^/]+$/,
+    );
+    fireEvent.click(asItIs);
+    await waitFor(() => expect(gm.opened).toHaveLength(1));
+    expect(await foes()).toBe(9);
+  });
+
+  test('does not begin when the fitted foes cannot be saved, and still offers both', async () => {
+    const { gm } = await table({ played: true, hard: true, saveFails: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Adaptar los enemigos y empezar' }));
+    await waitFor(() => expect(screen.getByText(/conexión/)).toBeTruthy());
+    expect(gm.opened).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Jugarla tal cual' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+  });
+
+  test('does not warn once the group is somewhere', async () => {
+    await table({ played: true, hard: true, current: SCENE_1 });
+    await card();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByRole('button', { name: 'Jugarla tal cual' })).toBeNull();
   });
 
   test('stays when the opening fails and tries again from there', async () => {
