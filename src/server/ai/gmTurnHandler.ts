@@ -293,8 +293,8 @@ export function playGmTurn<Tool extends { name: string }>(
   const wantsDeeds = wrote !== '' && !wrote.includes('?');
   const acts = context.endTurn !== undefined && wantsDeeds;
   let fallDoubted = false;
-  const fallsWithLife = async ({ name, args }: ToolCall): Promise<boolean> => {
-    if (fallDoubted || !context.combat || name !== 'set_condition') return false;
+  const fallsWithLife = async ({ args }: ToolCall): Promise<boolean> => {
+    if (fallDoubted || !context.combat) return false;
     if (args.conditionId !== 'unconscious' || args.on !== true) return false;
     const tokens = await deps.combat.tokens(context.campaignId);
     fallDoubted = tokens.some(({ id, hpCurrent }) => id === args.tokenId && (hpCurrent ?? 0) > 0);
