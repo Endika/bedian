@@ -116,14 +116,10 @@ export function createServerSceneSource({
                 rooms: describeRooms(map, rooms, walking, knows),
                 doors: describeDoors(map, walking, knows, rooms),
               }),
-              ground: [
-                describeGround(map, shownAnchors(tokens), () => true),
-                ...(map.floor.includes('chasm')
-                  ? [describeChasms(map, walking, await data.known())]
-                  : []),
-              ]
-                .filter(Boolean)
-                .join('\n'),
+              ground: describeGround(map, shownAnchors(tokens), () => true),
+              ...(map.floor.includes('chasm') && {
+                chasms: describeChasms(map, walking, await data.known()),
+              }),
             },
             ambient: renderAmbient(
               await scriptsOn(ambientScripts, townsfolk, campaignId, tokens),

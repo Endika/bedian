@@ -13,6 +13,7 @@ export function describeChasms(
   known: (index: number) => boolean,
 ): string {
   const rows: GroundRow[] = [];
+  // Stryker disable next-line EqualityOperator: equivalent, there is no floor past the last row
   for (let y = 0; y < height; y++) {
     const ranges: [number, number][] = [];
     for (let x = 0; x < width; x++) {

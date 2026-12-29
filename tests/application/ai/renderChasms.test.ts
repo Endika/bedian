@@ -35,4 +35,18 @@ test('keeps the rows nearest to anyone in the party', () => {
     `${height - 3}: 0`,
   ]);
   expect(rows).not.toContain('3: 0');
+
+  const apart = rowsOf(
+    describeChasms(
+      map,
+      [
+        { x: 1, y: 0 },
+        { x: 1, y: height - 1 },
+      ],
+      all,
+    ),
+  );
+  expect(apart).toContain('0: 0');
+  expect(apart).toContain(`${height - 1}: 0`);
+  expect(apart).not.toContain(`${height / 2}: 0`);
 });
