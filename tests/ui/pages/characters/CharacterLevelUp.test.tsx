@@ -58,7 +58,10 @@ describe('a fighter going to level two', () => {
     expect(screen.getByText('Paso 1')).toBeTruthy();
     expect(step()).toBe('Clase');
     expect(
-      screen.getAllByRole('radio').map((option) => option.closest('label')?.textContent),
+      screen
+        .getAllByRole<HTMLInputElement>('radio')
+        .filter(({ disabled }) => !disabled)
+        .map((option) => option.closest('label')?.textContent),
     ).toStrictEqual([
       'BárbaraClase nuevaEmpiezas esta clase en el nivel 1.',
       'GuerreraPasa al nivel 2 de la clase.',
@@ -152,7 +155,11 @@ describe('only what the class allows', () => {
     });
     await openAt(path(FIGHTER_ID), [weak]);
     await loaded(/^Guerrera/);
-    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    const radios = screen.getAllByRole<HTMLInputElement>('radio');
+    expect(radios.map(({ disabled }) => disabled)).toStrictEqual([false, ...Array(11).fill(true)]);
+    expect(radios[1]?.closest('.wz-choice')?.textContent).toBe(
+      'BárbaraNecesitas Fuerza 13, y tienes 10. Para sumar otra clase a Guerrera necesitas Fuerza 13 o Destreza 13, y tienes 10 y 8.',
+    );
     expect(screen.queryByText('Clase nueva')).toBeNull();
   });
 

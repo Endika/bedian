@@ -1,3 +1,4 @@
+import { whyBarred } from '../../../../application/character/levelUp/barredClasses';
 import {
   bumped,
   currentScores,
@@ -21,6 +22,7 @@ import { genderedName, nameOfSubject } from '../../../../application/character/w
 import { nameOf } from '../../../../application/compendium/format';
 import { byLabel } from '../../../../application/compendium/normalize';
 import type {
+  BarredClass,
   ClassAdvancementOption,
   FeatureChoiceRequest,
 } from '../../../../domain/character/Advancement';
@@ -39,27 +41,34 @@ export interface StepContext {
   readonly state: LevelUpState;
   readonly plan: LevelUpPlan;
   readonly options: readonly ClassAdvancementOption[];
+  readonly barred: readonly BarredClass[];
   readonly dispatch: (action: LevelUpAction) => void;
 }
 
-export function ClassPick({ character, profile, state, options, dispatch }: StepContext) {
-  const gender = character.grammaticalGender;
+export function ClassPick({ character, profile, state, options, barred, dispatch }: StepContext) {
+  const nameOfClass = (classId: string) =>
+    genderedName(definitionOf(profile, classId).name, character.grammaticalGender);
+  const open = options.map((option) => ({
+    id: option.classId,
+    label: nameOfClass(option.classId),
+    note: option.isNew ? 'Clase nueva' : undefined,
+    detail: option.isNew
+      ? 'Empiezas esta clase en el nivel 1.'
+      : `Pasa al nivel ${option.newLevel} de la clase.`,
+  }));
+  const shut = barred.map((one) => ({
+    id: one.classId,
+    label: nameOfClass(one.classId),
+    detail: whyBarred(one, nameOfClass),
+    disabled: true,
+  }));
   return (
     <ChoiceGroup
       legend="¿En qué clase subes?"
       name="levelup-class"
       hint="Puedes seguir con una clase que ya tienes o, si cumples sus requisitos, abrir un camino nuevo."
       value={state.classId}
-      options={byLabel(
-        options.map((option) => ({
-          id: option.classId,
-          label: genderedName(definitionOf(profile, option.classId).name, gender),
-          note: option.isNew ? 'Clase nueva' : undefined,
-          detail: option.isNew
-            ? 'Empiezas esta clase en el nivel 1.'
-            : `Pasa al nivel ${option.newLevel} de la clase.`,
-        })),
-      )}
+      options={[...byLabel(open), ...byLabel(shut)]}
       onChange={(classId) => dispatch({ type: 'select-class', classId })}
     />
   );

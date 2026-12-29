@@ -186,6 +186,7 @@ function Flow({ profile, stored, repository, reload, reloaded }: Opened) {
     state,
     plan,
     options: options.classes,
+    barred: options.barred,
     dispatch,
   };
   const save = async (leveled: Character) => {
