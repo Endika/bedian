@@ -109,7 +109,7 @@ export const SCENE_TOOLS: readonly GmTool[] = [
   {
     name: 'touch',
     description:
-      'A character opens, lifts, pulls or touches something of the map that might hide a trap: a chest, a lever, an altar, a door. Call it before you tell what comes of it, with the cell of the thing, which must be next to the character: move it there first. You are never told of a trap that nobody has found, so call it for any such thing and say nothing of the check itself: the server knows whether one goes off, and rolls and writes all that it does.',
+      'A character opens, lifts, pulls or touches something of the map that might hide a trap: a chest, a lever, an altar, a door. Call it before you tell what comes of it, with the cell of the thing, which must be next to the character: move it there first. A closed door opens with it, and whoever opens it stays on this side; to go through one, move_token to the other side is enough. You are never told of a trap that nobody has found, so call it for any such thing and say nothing of the check itself: the server knows whether one goes off, and rolls and writes all that it does.',
     args: {
       tokenId: id('The token of who touches it'),
       x: coordinate('column of a cell of the thing'),

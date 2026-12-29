@@ -150,7 +150,7 @@ function routeFor(
   return found(findPathNear(map, mover, target, policy, rules), 'no_route_near');
 }
 
-const LOCKED_DOOR =
+export const LOCKED_DOOR =
   'a locked door is in the way: tell it, and let the players open it with a key, a check or by force; once they have, move with "unlock": true';
 
 const NO_ROOM_NEAR =
