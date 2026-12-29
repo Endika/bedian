@@ -494,6 +494,39 @@ describe('take_action', () => {
   });
 });
 
+describe('heal_with_feature', () => {
+  test('mends with it out of the turns', async () => {
+    const { combat, run } = setup();
+    combat.answers.effect = { ok: true, result: { poolLeft: 10 } };
+    const aim = { targetId: T2, amount: 5 };
+    const args = { tokenId: T1, action: 'lay-on-hands', ...aim };
+    expect(await run(context('k'), call('heal_with_feature', args))).toMatchObject({
+      ok: true,
+      data: { poolLeft: 10 },
+    });
+    expect(combat.calls).toStrictEqual([
+      {
+        method: 'effect',
+        args: [CAMPAIGN, 'k', { kind: 'feature', tokenId: T1, featureId: 'lay-on-hands', ...aim }],
+      },
+    ]);
+  });
+
+  test.each([
+    ['no_uses_left', 'nothing is left of that feature until a rest'],
+    ['not_poisoned', 'is not poisoned'],
+    ['combat_running', 'send take_action in the turn'],
+  ] as const)('says why nothing was mended: %s', async (error, why) => {
+    const { combat, run } = setup();
+    combat.answers.effect = { ok: false, error };
+    const cure = { tokenId: T1, action: 'cure-poison' };
+    expect(await run(context('k'), call('heal_with_feature', cure))).toMatchObject({
+      code: error,
+      detail: expect.stringContaining(why),
+    });
+  });
+});
+
 describe('what happens to creatures', () => {
   const asked = (combat: ReturnType<typeof setup>['combat']) => combat.calls[0]?.args.slice(1);
 

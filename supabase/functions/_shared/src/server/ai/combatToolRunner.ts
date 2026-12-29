@@ -1,4 +1,5 @@
 // Generated from src/server/ai/combatToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { HealingFeatureId } from '../../domain/character/ClassFeatures.ts';
 import type { ActReply } from '../combat/actHandler.ts';
 import type { AiCombat } from '../combat/aiCombat.ts';
 import type { EffectReply } from '../combat/effectHandler.ts';
@@ -116,6 +117,11 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
     'whoever is more than one size bigger cannot be grappled nor shoved: narrate that and ask what they do instead',
   already_active:
     'it is on already: whoever is held or on the ground cannot be so twice, a rage goes on by itself, and a mark or a curse passes to another creature only once the one that has it falls',
+  no_uses_left:
+    'nothing is left of that feature until a rest: narrate that, and heal nobody with it',
+  not_poisoned: 'whom it touches is not poisoned: narrate that there is no need',
+  combat_running:
+    'a combat is on, where it takes a turn: send take_action in the turn of whoever has it',
   no_metamagic:
     'its sheet does not list that metamagic, not enough points are left for it or it changes nothing of this spell: cast it without',
   one_slot_a_turn:
@@ -244,6 +250,13 @@ const effectOf = (call: ToolCall): EffectRequest | null => {
       };
     case 'stabilize':
       return { kind: 'stabilize', tokenId };
+    case 'heal_with_feature':
+      return {
+        kind: 'feature',
+        tokenId,
+        featureId: args.action as HealingFeatureId,
+        ...given(args, 'targetId', 'amount'),
+      };
     case 'creature_roll':
       return {
         kind: 'check',

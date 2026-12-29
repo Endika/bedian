@@ -13,7 +13,7 @@ import { healed } from './healing.ts';
 import type { LastingEffect } from './lastingEffects.ts';
 import type { CombatEvent, SheetChange, TokenChange } from './ports.ts';
 
-type MendContext = {
+export type MendContext = {
   actor: EventActor;
   policy: CombatPolicy;
   roll: RollDice;

@@ -278,6 +278,20 @@ describe('the sheets of the party', () => {
     );
   });
 
+  test('says what it has left to heal with and no spell, and only then', () => {
+    const member = { character: makeCharacter(), tokenId: null };
+    const healing = [
+      { id: 'lay-on-hands', left: 7, max: 15, cost: 1 },
+      { id: 'cure-poison', left: 7, max: 15, cost: 5 },
+    ] as const;
+    expect(renderParty([{ ...member, healing }], full, 'm')).toContain(
+      '\nHeals with no spell, with heal_with_feature and never with heal or set_condition (left until a rest): lay-on-hands (7 of 15), cure-poison (7 of 15, 5 each time)\n',
+    );
+    for (const none of [member, { ...member, healing: [] }]) {
+      expect(renderParty([none], full, 'm')).not.toContain('Heals with no spell');
+    }
+  });
+
   test('says when a smite is cast', () => {
     const paladin = makeCharacter({
       classes: [classLevels('paladin', 2)],

@@ -3,6 +3,7 @@ import { areaCells, cellCode } from '../../domain/board/areaCells.ts';
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { footprintCells } from '../../domain/board/footprint.ts';
 import { canFight, statusOf } from '../../domain/board/vitalStatus.ts';
+import type { HealingFeatureId } from '../../domain/character/ClassFeatures.ts';
 import { isPlainDamage } from '../../domain/dice/plainDamage.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { AbilityId } from '../../domain/rules/RuleProfile.ts';
@@ -14,7 +15,9 @@ import { canHeal } from './castTargets.ts';
 import { areaLines, checkLines, effectLines, fallLines, groupSees } from './combatLog.ts';
 import type { CombatRollFailure, RollDice } from './combatRoller.ts';
 import { hurt } from './damage.ts';
+import { sheetsOf } from './featureUse.ts';
 import { healed } from './healing.ts';
+import { healWith, isTouchable, touchesNobody } from './healingFeature.ts';
 import { castLines, mend, slotSpent } from './mending.ts';
 import type { CastError, Casters, Fighter, Fighters } from './ports.ts';
 import { clearLine, unsheltered } from './reach.ts';
@@ -35,6 +38,14 @@ export type EffectRequest =
       spellId: string;
       level?: number;
       targetIds: readonly string[];
+    }
+  /** On itself when nobody is named. */
+  | {
+      kind: 'feature';
+      tokenId: string;
+      featureId: HealingFeatureId;
+      targetId?: string;
+      amount?: number;
     };
 
 /** Nobody causes it. */
@@ -67,6 +78,9 @@ export type EffectError =
   | 'invalid_save'
   | 'target_not_found'
   | 'cannot_act'
+  | 'unknown_feature'
+  | 'no_uses_left'
+  | 'not_poisoned'
   | 'invalid_request'
   | CastError
   | CombatRollFailure;
@@ -317,6 +331,38 @@ async function castHealing(
   });
 }
 
+/** Whoever is healed is walked up to, as with a spell. */
+async function useFeature(
+  ctx: EffectContext,
+  user: BoardToken,
+  { featureId, targetId = user.id, amount }: Extract<EffectRequest, { kind: 'feature' }>,
+): Promise<EffectPlanReply> {
+  const { characterId } = user;
+  if (!isUp(user)) return refuse('cannot_act');
+  const fighter = (await ctx.fighters.of(ctx.board, [user])).get(user.id);
+  const feature = fighter?.features?.find(({ id }) => id === featureId);
+  if (characterId === null || !feature?.counter) return refuse('unknown_feature');
+  const { counter, spent, cost = 1 } = feature;
+  const pool = counter.max - spent;
+  if (pool < cost) return refuse('no_uses_left');
+  const target = touchesNobody(featureId)
+    ? user
+    : ctx.board.tokens.find(({ id }) => id === targetId);
+  if (!target) return refuse('target_not_found');
+  if (!isTouchable(target)) return refuse('invalid_target');
+  const says = { what: 'action', actionId: featureId } as const;
+  const said = await effectLines(ctx.actor, says, user, null, ctx.nextId);
+  const mended = await healWith(ctx, { ...feature, id: featureId }, target, { amount, pool });
+  if (!mended.ok) return refuse(mended.error);
+  const { change, sheet = null, uses = cost, events } = mended.done;
+  return done({
+    tokens: change ? [change] : [],
+    sheets: sheetsOf(characterId, sheet, { counterId: counter.id, max: counter.max, uses }),
+    events: [...said, ...events],
+    result: { poolLeft: pool - uses },
+  });
+}
+
 /** Amounts are final: defences are not applied again. */
 export async function planEffect(
   ctx: EffectContext,
@@ -343,5 +389,7 @@ export async function planEffect(
       return save(ctx, token, request);
     case 'cast':
       return castHealing(ctx, token, request);
+    case 'feature':
+      return useFeature(ctx, token, request);
   }
 }

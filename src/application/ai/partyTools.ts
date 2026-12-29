@@ -1,4 +1,5 @@
 import { AREA_SHAPES, MAX_AREA_FEET } from '../../domain/board/areaCells';
+import { HEALING_FEATURES } from '../../domain/character/ClassFeatures';
 import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy';
 import { MAX_KEEPSAKE_NAME } from '../character/sheet/edits';
 import {
@@ -128,6 +129,17 @@ export const PARTY_TOOLS: readonly GmTool[] = [
       ),
     },
     exactlyOne: [['targetIds'], ['aroundFeet'], ['areaShape', 'areaX', 'areaY', 'areaFeet']],
+  },
+  {
+    name: 'heal_with_feature',
+    description:
+      'With no combat on, have a character mend with a feature that its sheet lists under "Heals with no spell": "lay-on-hands" gives back hit points from its pool, all that are lacking or the amount you give; "cure-poison" ends the poisoned condition; "second-wind" rolls and heals only itself. The server applies it all and spends the feature: send no heal nor set_condition for it. Move it next to whom it touches first.',
+    args: {
+      tokenId: id('The token of the character who has the feature'),
+      action: oneOf(HEALING_FEATURES, 'The feature', true),
+      targetId: id('Whom it touches; itself when omitted', false),
+      amount: integer('The hit points "lay-on-hands" gives', 1, 100, false),
+    },
   },
   {
     name: 'recover_magic',

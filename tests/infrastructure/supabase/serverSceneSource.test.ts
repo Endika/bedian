@@ -1250,6 +1250,28 @@ describe('the combat in the scene of the game master', () => {
     );
   });
 
+  test('leaves what each has to mend with to the turn, and tells it on the sheet with none', async () => {
+    const sheetOf = async (combat: ReturnType<typeof createFakeCombatReader>) => {
+      const asked: unknown[] = [];
+      combat.healing = async (table, tokens) => {
+        asked.push(table);
+        const left = [{ id: 'second-wind', left: 1, max: 2, cost: 1 } as const];
+        return new Map(tokens.map(({ id }) => [id, left]));
+      };
+      const scene = await setup(worldWith(), 'srd', combat).load();
+      const party = scene?.blocks.find((b) => b.content.startsWith('# Party'))?.content;
+      return { asked, told: party?.includes('second-wind (1 of 2)') };
+    };
+    expect(await sheetOf(createFakeCombatReader())).toStrictEqual({
+      asked: [{ campaignId: CAMPAIGN, profileId: full.id }],
+      told: true,
+    });
+    expect(await sheetOf(createFakeCombatReader(combatBrief()))).toStrictEqual({
+      asked: [],
+      told: false,
+    });
+  });
+
   test('is not asked for when there is no scene to play', async () => {
     const combat = createFakeCombatReader(combatBrief());
     expect(await setup(worldWith(), 'none', combat).load()).toBeNull();

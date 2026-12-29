@@ -30,6 +30,14 @@ export const CLASS_FEATURES = [
 
 export type ClassFeatureId = (typeof CLASS_FEATURES)[number];
 
+/** They work with no combat on too. */
+export const HEALING_FEATURES = [
+  'second-wind',
+  'lay-on-hands',
+  'cure-poison',
+] as const satisfies readonly ClassFeatureId[];
+export type HealingFeatureId = (typeof HEALING_FEATURES)[number];
+
 /** Spent to use features, a number of times between rests; two features may share one. */
 export type FeatureCounter = {
   id: string;
@@ -78,3 +86,6 @@ export type FeatureLeft = {
   economy: ClassFeature['economy'];
   uses: { left: number; max: number } | null;
 };
+
+/** `cost` uses at a time. */
+export type HealingLeft = { id: HealingFeatureId; left: number; max: number; cost: number };

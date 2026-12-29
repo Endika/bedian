@@ -2,10 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { cellOfCode } from '../../../src/domain/board/areaCells';
 import type { GridMap } from '../../../src/domain/board/GridMap';
+import type { HealingFeatureId } from '../../../src/domain/character/ClassFeatures';
 import type { DirectSpell } from '../../../src/domain/character/DirectSpell';
 import { createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
 import type { EffectRequest } from '../../../src/server/combat/effectPlan';
-import type { CombatEvent } from '../../../src/server/combat/ports';
+import type { CombatEvent, Fighter } from '../../../src/server/combat/ports';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import { openMap, withWall } from '../../domain/board/moveFixtures';
 import { ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, KEY, ORC, SHADE, world } from './world';
@@ -1031,5 +1032,121 @@ describe('asking again', () => {
       error: 'conflict',
     });
     expect(tries).toBe(2);
+  });
+});
+
+describe('a feature that heals, with no combat on', () => {
+  const pool = { id: 'lay-on-hands', max: 15, onShortRest: 0 };
+  const resting = (spent = 0) => {
+    const w = world();
+    const hands = { economy: 'bonus', counter: pool, spent } as const;
+    const breath = { id: 'second-wind-uses', max: 2, onShortRest: 1 };
+    w.fighters.fighters.set(ARIA, {
+      initiativeModifier: 0,
+      attacksPerAction: 1,
+      features: [
+        { id: 'lay-on-hands', ...hands },
+        { id: 'cure-poison', cost: 5, ...hands },
+        { id: 'second-wind', economy: 'bonus', healing: '1d10+3', counter: breath, spent: 0 },
+      ],
+    });
+    Object.assign(w.token(ARIA), { hpCurrent: 4, hpMax: 28 });
+    Object.assign(w.token(BRAN), { hpCurrent: 2, hpMax: 10, x: 7, y: 7 });
+    const use = (featureId: HealingFeatureId, over: object = {}) =>
+      w.ai.effect(CAMPAIGN, EFFECT, { kind: 'feature', tokenId: ARIA, featureId, ...over });
+    return { ...w, use, written: spy(w) };
+  };
+  const no = (error: string) => ({ ok: false, error });
+
+  test('mends whoever is named, however far, and spends the points it gives', async () => {
+    const w = resting(3);
+    const reply = await w.use('lay-on-hands', { targetId: BRAN, amount: 5 });
+    expect(reply).toStrictEqual({ ok: true, result: { poolLeft: 7 } });
+    expect(w.token(BRAN).hpCurrent).toBe(7);
+    expect(w.written).toMatchObject([
+      {
+        sheets: [
+          { characterId: 'ch-bran', current: 7 },
+          { characterId: 'ch-aria', use: { counterId: 'lay-on-hands', max: 15, uses: 5 } },
+        ],
+      },
+    ]);
+    expect(bodies(w.combats.events)).toMatchObject([
+      { what: 'action', action_id: 'lay-on-hands', who: { token_id: ARIA } },
+      { what: 'heal', amount: 5, who: { token_id: BRAN } },
+    ]);
+  });
+
+  test('mends its own with nobody named, no further than the pool goes', async () => {
+    const w = resting(9);
+    expect(await w.use('lay-on-hands')).toStrictEqual({ ok: true, result: { poolLeft: 0 } });
+    expect(w.token(ARIA).hpCurrent).toBe(10);
+  });
+
+  test('ends a poisoning for 5 points of the pool', async () => {
+    const w = resting(10);
+    w.token(BRAN).conditions = ['poisoned', 'prone'];
+    const reply = await w.use('cure-poison', { targetId: BRAN });
+    expect(reply).toStrictEqual({ ok: true, result: { poolLeft: 0 } });
+    expect(w.token(BRAN).conditions).toStrictEqual(['prone']);
+    const paid = { characterId: 'ch-aria', use: { counterId: 'lay-on-hands', max: 15, uses: 5 } };
+    expect(w.written).toMatchObject([{ sheets: [paid] }]);
+    expect(await w.use('cure-poison', { targetId: BRAN })).toMatchObject({ replayed: true });
+  });
+
+  test('rolls a second wind for whoever takes it, whomever is named', async () => {
+    const w = resting();
+    w.dice.naturals.push(6);
+    const reply = await w.use('second-wind', { targetId: BRAN });
+    expect(reply).toStrictEqual({ ok: true, result: { poolLeft: 1 } });
+    expect(w.dice.requests[0]).toMatchObject({ spec: '1d10+3', purpose: 'Tomar aliento' });
+    expect([w.token(ARIA).hpCurrent, w.token(BRAN).hpCurrent]).toStrictEqual([13, 2]);
+    const paid = { current: 13, use: { counterId: 'second-wind-uses', max: 2, uses: 1 } };
+    expect(w.written).toMatchObject([{ sheets: [paid] }]);
+  });
+
+  test('is refused, writing nothing, when it is spent, not its own or for nobody it can mend', async () => {
+    const spent = resting(11);
+    spent.token(ARIA).conditions = ['poisoned'];
+    expect(await spent.use('cure-poison')).toStrictEqual(no('no_uses_left'));
+    expect(await resting(15).use('lay-on-hands')).toStrictEqual(no('no_uses_left'));
+    const w = resting();
+    expect(await w.use('lay-on-hands', { tokenId: BRAN })).toStrictEqual(no('unknown_feature'));
+    expect(await w.use('lay-on-hands', { tokenId: GOB1 })).toStrictEqual(no('unknown_feature'));
+    expect(await w.use('lay-on-hands', { targetId: KEY })).toStrictEqual(no('target_not_found'));
+    expect(await w.use('lay-on-hands', { targetId: GOB1 })).toStrictEqual(no('at_full_health'));
+    expect(await w.use('cure-poison')).toStrictEqual(no('not_poisoned'));
+    w.token(GOB1).copyOf = GOB2;
+    expect(await w.use('lay-on-hands', { targetId: GOB1 })).toStrictEqual(no('invalid_target'));
+    w.token(ARIA).hpCurrent = 0;
+    expect(await w.use('lay-on-hands')).toStrictEqual(no('cannot_act'));
+    expect(w.written).toStrictEqual([]);
+  });
+
+  test('waits for its turn in a combat', async () => {
+    const w = resting();
+    w.dice.naturals.push(10, 10);
+    const begun = await w.start(GM, {
+      campaignId: CAMPAIGN,
+      requestKey: KEY,
+      tokenIds: [ARIA, GOB1],
+    });
+    expect(begun.ok).toBe(true);
+    expect(await w.use('lay-on-hands')).toStrictEqual(no('combat_running'));
+    expect(w.written).toStrictEqual([]);
+  });
+
+  test('is of a character, with a counter', async () => {
+    const w = resting();
+    const { features = [], ...rest } = w.fighters.fighters.get(ARIA) as Fighter;
+    w.fighters.fighters.set(GOB1, { ...rest, features });
+    expect(await w.use('lay-on-hands', { tokenId: GOB1, targetId: BRAN })).toStrictEqual(
+      no('unknown_feature'),
+    );
+    w.fighters.fighters.set(ARIA, {
+      ...rest,
+      features: features.map((one) => ({ ...one, counter: null })),
+    });
+    expect(await w.use('lay-on-hands')).toStrictEqual(no('unknown_feature'));
   });
 });

@@ -65,13 +65,17 @@ async function foundBy(
 const shownAnchors = (tokens: readonly BoardToken[]): BoardToken[] =>
   tokens.filter(isShownToPlayers);
 
-const partyOf = (seated: readonly Seated[]): PartyMember[] =>
+const partyOf = (
+  seated: readonly Seated[],
+  healing?: Awaited<ReturnType<CombatReader['healing']>>,
+): PartyMember[] =>
   seated.map(({ character, token, companion, concentration }) => ({
     character,
     tokenId: token.id,
     companion,
     exhaustion: token.exhaustion,
     concentration,
+    healing: healing?.get(token.id),
   }));
 
 const authorOf = (seated: readonly Seated[], userId: string): string =>
@@ -99,13 +103,20 @@ export function createServerSceneSource({
       const rooms = await roomsAt(boardId);
       const walking = tokens.filter(looksForParty);
       const knows = rooms.length > 0 && (await data.known());
+      const fight = await combat.read(campaignId, 'gm');
+      const healing = fight
+        ? undefined
+        : await combat.healing(
+            { campaignId, profileId: profile.id },
+            seated.map(({ token }) => token),
+          );
       return {
         blocks: buildContext(
           {
             profile,
             table,
             dossier,
-            party: partyOf(seated),
+            party: partyOf(seated, healing),
             summaries: data.hasSessions ? await memory.gm(campaignId) : [],
             scene: {
               ...scene,
@@ -126,7 +137,7 @@ export function createServerSceneSource({
               await scriptsOn(ambientScripts, townsfolk, campaignId, tokens),
               placedAmbientOf(tokens),
             ),
-            combat: await combat.read(campaignId, 'gm'),
+            combat: fight,
             turns,
           },
           SCENE_BUDGET,

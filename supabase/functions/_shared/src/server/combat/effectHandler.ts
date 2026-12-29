@@ -15,7 +15,13 @@ export type EffectReply =
   | { ok: true; result: EffectResult; replayed?: true }
   | {
       ok: false;
-      error: EffectError | 'board_not_found' | 'unavailable' | 'turn_moved' | 'conflict';
+      error:
+        | EffectError
+        | 'board_not_found'
+        | 'unavailable'
+        | 'turn_moved'
+        | 'combat_running'
+        | 'conflict';
     };
 
 export type EffectDeps = {
@@ -51,6 +57,7 @@ export function createEffectCore(deps: EffectDeps) {
 
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const combat = await combats.current(campaignId);
+      if (combat && request.kind === 'feature') return { ok: false, error: 'combat_running' };
       const boardId = combat ? combat.boardId : campaign.activeBoardId;
       const board = boardId ? await store.load(boardId) : null;
       if (!board) return { ok: false, error: 'board_not_found' };
