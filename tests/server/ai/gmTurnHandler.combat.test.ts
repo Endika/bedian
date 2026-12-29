@@ -133,7 +133,9 @@ describe('the turns of a combat', () => {
         2,
       ],
     ])('%s', async (_what, toolCalls, narration, calls) => {
-      const { deps, combat, requests } = setup({ steps: [{ toolCalls, narration }, {}] });
+      const { deps, combat, requests } = setup({
+        steps: [{ toolCalls, narration }, { narration: told }],
+      });
       combat.answers.effect = { ok: true, result: { healed: 5 } };
       combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
       const reply = await playGmTurn(deps, answering(vi.fn()), scene);

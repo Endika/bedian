@@ -213,7 +213,10 @@ describe('the turns without the check of the request', () => {
     });
 
     test('read the scene again after a walk, and not after one refused', async () => {
-      const walked = await playing([{ toolCalls: [move('m1', T1, 3, 1)] }, {}]);
+      const walked = await playing([
+        { toolCalls: [move('m1', T1, 3, 1)] },
+        { narration: say('Vais.') },
+      ]);
       expect([walked.read, walked.seen]).toStrictEqual([[BOARD], ['yard', 'crypt']]);
       const refused = await playing([{ toolCalls: [move('m1', T1, 99, 1)] }, {}]);
       expect([refused.read, refused.seen]).toStrictEqual([[], ['yard', 'yard']]);

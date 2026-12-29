@@ -408,7 +408,7 @@ describe('a step that fails', () => {
 
   test('takes for an answer a turn that came to its end with nothing to tell', async () => {
     const { handler, turns } = setup({
-      steps: [{ narration: [], toolCalls: [walk] }, { narration: [] }],
+      steps: [{ narration: [], toolCalls: [walk] }, { narration: [] }, { narration: [] }],
     });
     await handler('u1', body);
     expect(turns.failed).toStrictEqual([]);

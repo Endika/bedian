@@ -98,6 +98,8 @@ const TARGET_FELL =
   'your target fell to the blow before this one: choose again, as the mode of the table says';
 const TOLD_ALREADY =
   '- narration refused: the table has read that already. Look at the scene again and tell what comes of what the player has just said, with the calls it needs.';
+const NOTHING_TOLD =
+  '- nothing was told: the table does not know what came of it. Tell it now, with no more calls.';
 const DISCARDED_CALLS =
   '- the tool calls of this step were not taken: send them again if you still want them';
 
@@ -219,6 +221,7 @@ export async function playTurn<Tool extends { name: string }>(
   const feedback: string[] = [];
   let refused = false;
   let askedAgain = false;
+  let askedToTell = false;
   /** What did not happen is told only when the player would otherwise get no answer. */
   let undone: readonly NarrationBlock[] = [];
   const startedAt = now();
@@ -237,6 +240,9 @@ export async function playTurn<Tool extends { name: string }>(
     const sound = raw.filter((block) => play.validateNarration([block]).ok);
     return sound.length === 0 ? verdict : play.validateNarration(sound);
   };
+
+  const owesAnswer = (): boolean =>
+    blocks.length === 0 && !play.maySayNothing && !play.endsAtAcceptedNarration;
 
   const finish = (stop: TurnStop): TurnReply => {
     const told = blocks.length > 0 || play.maySayNothing ? blocks : undone;
@@ -278,8 +284,7 @@ export async function playTurn<Tool extends { name: string }>(
 
     scene = (await play.refresh?.()) ?? scene;
     const isLast = steps > 0 && steps === limits.maxSteps - 1;
-    const mustTell =
-      isLast && blocks.length === 0 && !play.maySayNothing && !play.endsAtAcceptedNarration;
+    const mustTell = (isLast || askedToTell) && owesAnswer();
     await play.onStep?.({
       doing: mustTell ? 'telling' : doingAfter(sent),
       step: steps + 1,
@@ -341,6 +346,11 @@ export async function playTurn<Tool extends { name: string }>(
       continue;
     }
     if (narration.ok && (results.length === 0 || play.endsAtAcceptedNarration)) {
+      if (!askedToTell && owesAnswer() && tools.some(({ ok }) => ok)) {
+        askedToTell = true;
+        feedback.push(NOTHING_TOLD);
+        continue;
+      }
       return finish('done');
     }
     if (narration.ok && narration.blocks.length > 0 && play.closes?.(results)) {
