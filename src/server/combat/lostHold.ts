@@ -23,7 +23,9 @@ function isHeld(
     if (!mayReactTo(held, other)) return false;
     const fighter = fighters.get(other.id) as Fighter;
     const { canAct } = policy.allowance(
+      // Stryker disable next-line ObjectLiteral: equivalent, whether it can act hangs on its conditions alone
       { speedFeet: other.speedFeet, attacksPerAction: 1 },
+      // Stryker disable next-line BooleanLiteral: equivalent, who dodges can act
       { conditions: other.conditions, exhaustion: other.exhaustion, dodging: false },
     );
     const reach = Math.max(ARM_FEET, reactionAttack(fighter)?.reachFeet ?? 0);
@@ -41,8 +43,9 @@ export function createLostHold({
   return async (ctx: FlowContext, combat: State['combat'], tokenId: string): Promise<Hit> => {
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const board = await store.load(combat.boardId);
-      const held = board?.tokens.find(({ id }) => id === tokenId);
-      if (!board || !held?.conditions.includes(GRAPPLED)) return 'none';
+      if (!board) return 'none';
+      const held = board.tokens.find(({ id }) => id === tokenId);
+      if (!held?.conditions.includes(GRAPPLED)) return 'none';
       if (isHeld(ctx.policy, board, held, await fighters.of(board, board.tokens))) return 'none';
       const ids = idsFromKey(sha256, `lost-hold:${combat.id}:${combat.round}:${tokenId}`);
       const requestKey = await ids();

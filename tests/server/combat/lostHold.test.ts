@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { createLostHold } from '../../../src/server/combat/lostHold';
 import { bodyOf, fight, goblin } from './fight';
 import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, ORC } from './world';
 
@@ -19,6 +20,12 @@ async function held(change: (w: Awaited<ReturnType<typeof fight>>) => void = () 
 }
 const at = (w: Awaited<ReturnType<typeof fight>>, id: string, x: number) =>
   Object.assign(w.token(id), { x });
+/** Both goblins held, far from everybody, in the same turn. */
+const together = (w: Awaited<ReturnType<typeof fight>>) => {
+  at(w, GOB1, 10);
+  Object.assign(w.token(GOB2), { x: 11, conditions: ['grappled'] });
+  w.row(GOB2).position = w.row(GOB1).position;
+};
 
 describe('a creature that is grappled, as its turn begins', () => {
   test('stays so while a rival that can act is beside it', async () => {
@@ -67,6 +74,14 @@ describe('a creature that is grappled, as its turn begins', () => {
     expect(await arms(0, 2)).toBe(true);
   });
 
+  test('is free along with those that share its turn', async () => {
+    const w = await held(together);
+    await w.pass();
+    expect(w.token(GOB1).conditions).toStrictEqual(['poisoned']);
+    expect(w.token(GOB2).conditions).toStrictEqual([]);
+    expect(w.freed()).toHaveLength(2);
+  });
+
   test('is not looked at as the turn ends', async () => {
     const w = await held((one) => {
       at(one, GOB1, 10);
@@ -89,12 +104,15 @@ test('one that is not grappled writes nothing', async () => {
 });
 
 describe('when the board moves under it', () => {
-  const failing = async (...reasons: ('stale' | 'turn_moved' | 'replayed')[]) => {
-    const w = await held((one) => at(one, GOB1, 10));
+  type Reason = 'stale' | 'turn_moved' | 'replayed';
+  const failing = async (...reasons: Reason[]) => failingWith((one) => at(one, GOB1, 10), reasons);
+  const failingWith = async (change: Parameters<typeof held>[0], reasons: Reason[]) => {
+    const w = await held(change);
     const { apply } = w.combats;
     let tries = 0;
     w.combats.apply = async (input) => {
       tries += 1;
+      expect(input).toMatchObject({ sheets: [], spent: [] });
       const reason = reasons.shift();
       return reason ? { applied: false, reason } : apply(input);
     };
@@ -112,5 +130,15 @@ describe('when the board moves under it', () => {
   test('leaves the turn as another left it', async () => {
     expect(await failing('replayed')).toMatchObject({ reply: { ok: true }, tries: 1, freed: 0 });
     expect(await failing('turn_moved')).toMatchObject({ reply: { ok: true }, tries: 1 });
+    expect(await failingWith(together, ['turn_moved'])).toMatchObject({ tries: 1, freed: 0 });
+  });
+
+  test('nothing is left to free on a board or for a creature that is gone', async () => {
+    const w = await held();
+    const from = (load: typeof w.boards.load) =>
+      createLostHold({ ...w.aiDeps, store: { ...w.boards, load } });
+    const combat = { boardId: w.BOARD } as never;
+    expect(await from(async () => null)({} as never, combat, GOB1)).toBe('none');
+    expect(await from(w.boards.load)({} as never, combat, 'gone')).toBe('none');
   });
 });

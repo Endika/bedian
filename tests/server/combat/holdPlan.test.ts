@@ -145,12 +145,17 @@ describe('whom it reaches', () => {
     Object.assign(w.token(SHADE), { x: 0, y: 0, hidden: true });
     w.roll(1);
     expect(await w.hold('grapple', SHADE, GM)).toMatchObject({ works: true });
+    // It is not in the order, so it does not dodge.
+    expect(w.requests()[0]?.spec).toBe('1d20+0');
   });
 });
 
 test('a creature with no bare hands to strike with holds nobody', async () => {
   const w = await brawl();
   w.fighters.fighters.set(ARIA, aria);
+  expect(await w.hold()).toStrictEqual(refused('unknown_attack'));
+  const { attacks: _, ...unarmed } = aria;
+  w.fighters.fighters.set(ARIA, unarmed);
   expect(await w.hold()).toStrictEqual(refused('unknown_attack'));
 });
 
