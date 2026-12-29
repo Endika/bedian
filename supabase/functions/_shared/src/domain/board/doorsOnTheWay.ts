@@ -1,5 +1,5 @@
 // Generated from src/domain/board/doorsOnTheWay.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { cellsBesideEdge, withEdgeAt } from './doors.ts';
+import { cellsBesideEdge, touchesEdge, withEdgeAt } from './doors.ts';
 import type { Cell, EdgeAddress } from './edges.ts';
 import type { DoorState, GridMap, MapToken } from './GridMap.ts';
 
@@ -26,6 +26,16 @@ export const asIfOpened = (map: GridMap, locked: boolean): GridMap =>
       .filter(({ state }) => locked || state === 'closed')
       .map(({ edge }) => edge),
   );
+
+/** The one a token puts a hand on at `at`, a cell beside it; null in a cell of the token with several. */
+export function doorAtHand(map: GridMap, token: MapToken, at: Cell): ShutDoor | null {
+  const [door, ...more] = shutDoors(map).filter(
+    ({ edge }) =>
+      touchesEdge(map, token, edge) &&
+      cellsBesideEdge(map, edge).some(({ x, y }) => x === at.x && y === at.y),
+  );
+  return door && more.length === 0 ? door : null;
+}
 
 export function doorsOnTheWay(map: GridMap, token: MapToken, path: readonly Cell[]): ShutDoor[] {
   const steps = path.map((to, index) => ({ from: path[index - 1] ?? token, to }));

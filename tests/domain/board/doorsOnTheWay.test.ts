@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { toMapToken } from '../../../src/domain/board/BoardToken';
-import { asIfOpened, doorsOnTheWay } from '../../../src/domain/board/doorsOnTheWay';
+import { asIfOpened, doorAtHand, doorsOnTheWay } from '../../../src/domain/board/doorsOnTheWay';
 import type { Cell } from '../../../src/domain/board/edges';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type { DoorState, GridMap, MapToken } from '../../../src/domain/board/GridMap';
@@ -98,4 +98,23 @@ test('a map as if opened has its closed doors open, and the locked ones only whe
   const kept = ['secretDoor closed', 'door open', 'door open', 'door open'];
   expect(doors(asIfOpened(ringed(), false))).toStrictEqual(['door open', 'door locked', ...kept]);
   expect(doors(asIfOpened(ringed(), true))).toStrictEqual(['door open', 'door open', ...kept]);
+});
+
+describe('the door at hand', () => {
+  test.each([
+    ['the cell beyond it', { x: 1, y: 2 }, { edge: vertical(2, 2), state: 'closed' }],
+    ['one locked', { x: 2, y: 3 }, { edge: horizontal(2, 3), state: 'locked' }],
+    ['its own cell, with several around', { x: 2, y: 2 }, null],
+    ['a cell with no door', { x: 1, y: 1 }, null],
+  ])('of whoever touches %s', (_, cell, door) => {
+    expect(doorAtHand(ringed(), at(2, 2), cell)).toStrictEqual(door);
+  });
+
+  test('is the only one there is in its own cell, and none from farther away', () => {
+    const map = door(openMap(5, 5), { x: 1, y: 2 }, { x: 2, y: 2 }, 'closed');
+    const found = { edge: vertical(2, 2), state: 'closed' };
+    expect(doorAtHand(map, at(1, 2), { x: 1, y: 2 })).toStrictEqual(found);
+    expect(doorAtHand(map, at(0, 2), { x: 1, y: 2 })).toBeNull();
+    expect(doorAtHand(map, at(1, 2), { x: 1, y: 1 })).toBeNull();
+  });
 });

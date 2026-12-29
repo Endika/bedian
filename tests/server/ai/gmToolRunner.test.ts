@@ -149,8 +149,8 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     },
     boardOfPlace: async (campaignId, placeId) =>
       campaignId === BOARD_CAMPAIGN && placeId === KNOWN_PLACE ? (stub.known ?? null) : null,
-    touch: async (_board, token, at) => {
-      touched.push([token.id, at]);
+    touch: async (board, token, at) => {
+      touched.push([token.id, at, board.version]);
       return stub.touch ?? { ok: true, trap: null };
     },
     search: async (...asked) => {
@@ -445,13 +445,15 @@ describe('move_token that ends short', () => {
     });
   });
 
-  test('lets a character touch something, which says whether a trap goes off', async () => {
+  test('lets a character touch something, and tells of a trap only when one goes off', async () => {
     const { run, stub, touched } = setup();
     const touch = () => run(context(), call('touch', { tokenId: T1, x: 3, y: 1 }));
-    expect(await touch()).toMatchObject({ ok: true, data: { trap: false } });
-    expect(touched).toStrictEqual([[T1, { x: 3, y: 1 }]]);
+    expect(await touch()).toMatchObject({ ok: true, data: { done: true } });
+    expect((await touch()).data).toStrictEqual({ done: true });
+    expect(touched[0]).toStrictEqual([T1, { x: 3, y: 1 }, 7]);
     stub.touch = { ok: true, trap: { name: 'Cofre', harm: { damage: 7 } } };
     expect((await touch()).data).toStrictEqual({
+      done: true,
       trapWentOff: 'Cofre',
       trapDid: '{"damage":7}',
       trapNote: NOTE,
@@ -460,6 +462,46 @@ describe('move_token that ends short', () => {
     expect(await touch()).toMatchObject({
       code: 'out_of_reach',
       detail: expect.stringContaining('not next to that cell'),
+    });
+  });
+
+  describe('the door a character touches', () => {
+    const atDoor = (state: DoorState) => {
+      const map = withEdge(openMap(4, 1), { x: 0, y: 0 }, { x: 1, y: 0 }, { kind: 'door', state });
+      const made = setup({ tokens: [boardToken({ id: T1, x: 0, y: 0 })] }, map);
+      const touch = () => made.run(context(), call('touch', { tokenId: T1, x: 1, y: 0 }));
+      const states = () =>
+        made.boards.board.map.edges.vertical.flatMap((e) => ('state' in e ? [e.state] : []));
+      return { ...made, touch, states };
+    };
+
+    test('opens, and the character stays at this side', async () => {
+      const { touch, states, touched, boards } = atDoor('closed');
+      expect((await touch()).data).toStrictEqual({
+        done: true,
+        doorOpened: true,
+        doorNote: expect.stringContaining('move_token'),
+      });
+      expect(states()).toStrictEqual(['open']);
+      expect(touched).toStrictEqual([[T1, { x: 1, y: 0 }, 8]]);
+      expect(boards.board.tokens[0]).toMatchObject({ x: 0, y: 0 });
+    });
+
+    test('does not open with a lock, and nothing else happens', async () => {
+      const { touch, states, touched } = atDoor('locked');
+      expect(await touch()).toMatchObject({
+        ok: false,
+        code: 'door_locked',
+        detail: expect.stringContaining('"unlock": true'),
+      });
+      expect([states(), touched]).toStrictEqual([['locked'], []]);
+    });
+
+    test('says why it could not be written', async () => {
+      const { touch, stub, touched } = atDoor('closed');
+      stub.doors = { ok: false, error: 'stale_version' };
+      expect(await touch()).toMatchObject({ ok: false, code: 'stale_version' });
+      expect(touched).toStrictEqual([]);
     });
   });
 

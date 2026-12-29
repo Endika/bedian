@@ -1,4 +1,4 @@
-import { cellsBesideEdge, withEdgeAt } from './doors';
+import { cellsBesideEdge, touchesEdge, withEdgeAt } from './doors';
 import type { Cell, EdgeAddress } from './edges';
 import type { DoorState, GridMap, MapToken } from './GridMap';
 
@@ -25,6 +25,16 @@ export const asIfOpened = (map: GridMap, locked: boolean): GridMap =>
       .filter(({ state }) => locked || state === 'closed')
       .map(({ edge }) => edge),
   );
+
+/** The one a token puts a hand on at `at`, a cell beside it; null in a cell of the token with several. */
+export function doorAtHand(map: GridMap, token: MapToken, at: Cell): ShutDoor | null {
+  const [door, ...more] = shutDoors(map).filter(
+    ({ edge }) =>
+      touchesEdge(map, token, edge) &&
+      cellsBesideEdge(map, edge).some(({ x, y }) => x === at.x && y === at.y),
+  );
+  return door && more.length === 0 ? door : null;
+}
 
 export function doorsOnTheWay(map: GridMap, token: MapToken, path: readonly Cell[]): ShutDoor[] {
   const steps = path.map((to, index) => ({ from: path[index - 1] ?? token, to }));

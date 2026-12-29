@@ -1,5 +1,7 @@
 // Generated from src/server/ai/gmToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { toMapToken } from '../../domain/board/BoardToken.ts';
 import { withBreach } from '../../domain/board/breach.ts';
+import { doorAtHand, withOpenDoors } from '../../domain/board/doorsOnTheWay.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import { passageTo, type Side, wayOutBy } from '../../domain/board/passages.ts';
 import type { PatchReply } from '../board/patchHandler.ts';
@@ -17,7 +19,7 @@ import type { EndConcentration } from './endConcentration.ts';
 import type { ToolCall } from './gmPorts.ts';
 import type { GiveHomebrew } from './homebrewGift.ts';
 import type { KeepEffect } from './lastingEffectTool.ts';
-import { type MoveToolDeps, trapData } from './moveTool.ts';
+import { LOCKED_DOOR, type MoveToolDeps, trapData } from './moveTool.ts';
 import { oncePerSpell } from './oncePerSpell.ts';
 import type { TravelReply } from './placeTravel.ts';
 import { bringsDice, createRollTools, type RollToolDeps } from './rollTools.ts';
@@ -72,6 +74,9 @@ const STOPPED_ON_THE_WAY =
 const OUT_OF_REACH =
   'the character is not next to that cell: send together move_token with "near" and this call again';
 
+const STILL_OUTSIDE =
+  'the character has not gone through: if they said so, call move_token to a cell at the other side before you tell it';
+
 const NO_WALL =
   'nothing stands between those two cells, or they are more than 6 cells apart: give a cell at each side of the wall';
 
@@ -102,9 +107,23 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
 
   const touch = onToken(async (_, call, board, token) => {
     const { x, y } = call.args as Record<'x' | 'y', number>;
-    const reply = await deps.touch(board, token, { x, y });
+    const at = { x, y };
+    const door = doorAtHand(board.map, toMapToken(token), at);
+    if (door?.state === 'locked') return fail(call, 'door_locked', {}, LOCKED_DOOR);
+    let touched = board;
+    if (door) {
+      const map = withOpenDoors(board.map, [door.edge]);
+      const opened = await deps.changeMap(board, map);
+      if (!opened.ok) return fail(call, opened.error);
+      touched = { ...board, map, version: opened.version };
+    }
+    const reply = await deps.touch(touched, token, at);
     if (!reply.ok) return fail(call, reply.error, {}, OUT_OF_REACH);
-    return succeed(call, reply.trap ? trapData(reply.trap) : { trap: false });
+    return succeed(call, {
+      done: true,
+      ...(door ? { doorOpened: true, doorNote: STILL_OUTSIDE } : {}),
+      ...trapData(reply.trap),
+    });
   });
 
   const spawnToken: ToolRunner = async (context, call) => {
