@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.383.0](https://github.com/Endika/bedian/compare/v0.382.1...v0.383.0) (2026-12-29)
+
+
+### Features
+
+* send whoever is pushed over an edge down the chasm ([bee1674](https://github.com/Endika/bedian/commit/bee167466d2212a9ce0edeea4b00da82083292de))
+
 ## [0.382.1](https://github.com/Endika/bedian/compare/v0.382.0...v0.382.1) (2026-12-29)
 
 
