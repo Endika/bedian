@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.385.2](https://github.com/Endika/bedian/compare/v0.385.1...v0.385.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* bring the daily allowance of a person back to two dollars ([42bc2cf](https://github.com/Endika/bedian/commit/42bc2cf9206c41781d4bc54d15987305b59cb265))
+
 ## [0.385.1](https://github.com/Endika/bedian/compare/v0.385.0...v0.385.1) (2026-12-29)
 
 
