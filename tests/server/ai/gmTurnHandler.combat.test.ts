@@ -282,7 +282,9 @@ describe('the turns of a combat', () => {
       name: 'move_token',
       arguments: { tokenId, x: 2, y: 1, ...(said === undefined ? {} : { said }) },
     });
-    const asking = { narration: say('Desde ahí le darías a Drako. ¿Te mueves?') };
+    const asking = {
+      narration: [...say('Desde ahí le darías a Drako. ¿Te mueves?'), ...say('El fuego espera.')],
+    };
     const play = async (
       wrote: string | undefined,
       call: RawToolCall,
@@ -291,7 +293,10 @@ describe('the turns of a combat', () => {
     ) => {
       const played = setup({ steps: [{ toolCalls: [call] }, ...answers] });
       played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
-      played.combat.answers.tokens = [boardToken({ id: T1, characterId })];
+      played.combat.answers.tokens = [
+        boardToken({ id: T1, characterId }),
+        boardToken({ id: 'other', characterId: null }),
+      ];
       if (error) played.combat.answers.act = { ok: false, error };
       const reply = await playGmTurn(
         played.deps,
