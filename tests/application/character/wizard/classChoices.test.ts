@@ -87,12 +87,14 @@ describe('the languages', () => {
 
   test('without extras the offer is the standard table, without the language everyone knows', () => {
     expect(languageSelection(null, profile)).toEqual({
+      known: ['common'],
       max: 2,
       outsideTable: 0,
       table: rows,
       offered: rows,
     });
     expect(languageSelection(klass('fighter'), profile)).toEqual({
+      known: ['common'],
       max: 2,
       outsideTable: 0,
       table: rows,
@@ -115,9 +117,11 @@ describe('the languages', () => {
     expect(languageSelection(null, listed).table).toEqual(rows);
   });
 
-  test('a class that adds a language offers every language but the one everyone knows', () => {
-    const everyOther = profile.languages.map(({ id }) => id).filter((id) => id !== 'common');
+  test('a class that adds a language offers every language but those already known', () => {
+    const known = ['common', 'thieves-cant'];
+    const everyOther = profile.languages.map(({ id }) => id).filter((id) => !known.includes(id));
     const selection = languageSelection(klass('rogue'), profile);
+    expect(selection.known).toEqual(known);
     expect(selection.max).toBe(3);
     expect(selection.outsideTable).toBe(1);
     expect(selection.table).toEqual(rows);
