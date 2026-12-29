@@ -16,9 +16,11 @@ const views = new WeakMap<GridMap, { opacity: Opacity; from: Map<string, Opens> 
 
 function openFrom(map: GridMap, from: Footprint): Opens {
   const known = views.get(map) ?? { opacity: buildOpacity(map, SIGHT_SCALE), from: new Map() };
+  // Stryker disable next-line CallExpression: equivalent, forgetting it only takes longer
   views.set(map, known);
   const place = `${from.x},${from.y},${from.size}`;
   const open = known.from.get(place) ?? look(map, known.opacity, from);
+  // Stryker disable next-line CallExpression: equivalent, forgetting it only takes longer
   known.from.set(place, open);
   return open;
 }

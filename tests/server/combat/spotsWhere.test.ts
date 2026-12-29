@@ -60,6 +60,19 @@ describe('the cells from which something works', () => {
     });
   });
 
+  test('are only the nearest with a foe that is not beside it', () => {
+    const foe = {
+      side: 'foe',
+      visibleToParty: true,
+      characterId: null,
+      hpCurrent: 7,
+      hpMax: 7,
+    } as const;
+    const far = boardToken({ ...foe, id: 'foe', x: 7, y: 3 });
+    const all = (others: BoardToken[]) => spotsWhere(contextOf(others), 5, 99, () => true);
+    expect(all([far])).toStrictEqual(all([]));
+  });
+
   test('are tried with the caster standing there, and nowhere else', () => {
     const ids: string[][] = [];
     spotsWhere(contextOf([boardToken({ id: 'other', x: 9, y: 9 })]), 5, 1, ({ state, member }) => {
