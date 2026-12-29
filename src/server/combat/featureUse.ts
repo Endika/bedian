@@ -1,10 +1,12 @@
 import type { ClassFeature } from '../../domain/character/ClassFeatures';
 import type { AttackResult } from './attackPlan';
 import type { SheetChange } from './ports';
+import type { SaveResult } from './saveResolution';
 
 export type Own = ClassFeature & { spent: number };
 
-export type FeatureResult = { attack?: AttackResult };
+/** `works`: whom it was done to did not save. */
+export type FeatureResult = { attack?: AttackResult; saves?: SaveResult[]; works?: boolean };
 
 /** Null for a feature with no counter. */
 export const useOf = ({ counter }: Own): SheetChange['use'] | null =>

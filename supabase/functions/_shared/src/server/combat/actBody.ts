@@ -34,7 +34,16 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const isSlug = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 60 && SLUG.test(value);
 
-const ACTION_IDS = ['dash', 'disengage', 'dodge', 'stand', 'other', ...CLASS_FEATURES] as const;
+const ACTION_IDS = [
+  'dash',
+  'disengage',
+  'dodge',
+  'stand',
+  'grapple',
+  'knock-down',
+  'other',
+  ...CLASS_FEATURES,
+] as const;
 
 export const slug = that(isSlug);
 export const plainDamage = where(string, isPlainDamage);

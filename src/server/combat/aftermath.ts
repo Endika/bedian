@@ -14,6 +14,7 @@ import {
   type TurnEdge,
   turnEdge,
 } from './lastingEffects';
+import { createLostHold } from './lostHold';
 import type { CombatantRow, CombatEvent } from './ports';
 import { resolveSaves, type Save, type SaveResult } from './saveResolution';
 import { isUp } from './standing';
@@ -127,10 +128,11 @@ function createAftermathPlay(deps: Omit<LastingDeps, 'effects'>) {
   };
 }
 
-/** What the kept up spells do, and then what comes later to each. */
+/** What the kept up spells do, then what comes later to each and whether it is still held. */
 export function createTurnHarm(deps: LastingDeps): LastingEffects {
   const lasting = createLastingEffects(deps);
   const later = createAftermathPlay(deps);
+  const lostHold = createLostHold(deps);
 
   return async (ctx, combat, board, tokenIds, when) => {
     let outcome = await lasting(ctx, combat, board, tokenIds, when);
@@ -138,6 +140,12 @@ export function createTurnHarm(deps: LastingDeps): LastingEffects {
       if (outcome !== 'none' && outcome !== 'done') return outcome;
       const hit = await later(ctx, combat, tokenId, when);
       if (hit !== 'none') outcome = hit;
+    }
+    if (when === 'end') return outcome;
+    for (const tokenId of tokenIds) {
+      if (outcome !== 'none' && outcome !== 'done') return outcome;
+      const freed = await lostHold(ctx, combat, tokenId);
+      if (freed !== 'none') outcome = freed;
     }
     return outcome;
   };

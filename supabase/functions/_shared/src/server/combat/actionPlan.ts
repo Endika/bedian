@@ -6,6 +6,7 @@ import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import { planFeature } from './featurePlan.ts';
 import type { FeatureResult } from './featureUse.ts';
+import { isHold, planHold } from './holdPlan.ts';
 import type { SpentChange, TokenChange } from './ports.ts';
 import type { SaveContext } from './savePlan.ts';
 
@@ -26,6 +27,7 @@ export async function planAction(
 ): Promise<PlanReply<FeatureResult>> {
   const { action } = act;
   if (isClassFeature(action)) return planFeature(ctx, action, act);
+  if (isHold(action)) return planHold(ctx, action, act.targetId);
   const { member, policy, actor } = ctx;
   const { token, row } = member;
   const allowance = policy.allowance(

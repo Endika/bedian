@@ -27,21 +27,15 @@ describe('the foes in sight of the party', () => {
     ['a foe that hides', { hidden: true }],
     ['a copy', { copyOf: 'wolf' }],
     ['a foe that is down', { hpCurrent: 0 }],
-    ...[
-      'grappled',
-      'incapacitated',
-      'paralyzed',
-      'petrified',
-      'restrained',
-      'stunned',
-      'unconscious',
-    ].map((id): [string, Partial<BoardToken>] => [`a foe that is ${id}`, { conditions: [id] }]),
+    ...['incapacitated', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'].map(
+      (id): [string, Partial<BoardToken>] => [`a foe that is ${id}`, { conditions: [id] }],
+    ),
   ])('leave out %s', (_, over) => {
     expect(foesInSight([foe(over)], [])).toStrictEqual([]);
   });
 
-  test('keep one that is only on the ground', () => {
-    expect(foesInSight([foe({ conditions: ['prone'] })], [])).toStrictEqual(['orc']);
+  test.each(['prone', 'grappled'])('keep one that is only %s', (id) => {
+    expect(foesInSight([foe({ conditions: [id] })], [])).toStrictEqual(['orc']);
   });
 });
 

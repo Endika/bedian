@@ -111,8 +111,10 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
     'that is not among the spells its sheet lists as ready: narrate that the character cannot cast it and ask what they do instead, and cast no other spell for them',
   no_slots_left:
     'no slot that serves is left until a rest: narrate that and ask what they do instead, and cast no other spell for them',
+  too_big:
+    'whoever is more than one size bigger cannot be grappled nor shoved: narrate that and ask what they do instead',
   already_active:
-    'it is on already: a rage goes on by itself, and a mark or a curse passes to another creature only once the one that has it falls',
+    'it is on already: whoever is held or on the ground cannot be so twice, a rage goes on by itself, and a mark or a curse passes to another creature only once the one that has it falls',
   no_metamagic:
     'its sheet does not list that metamagic, not enough points are left for it or it changes nothing of this spell: cast it without',
   one_slot_a_turn:
@@ -157,10 +159,25 @@ export function castResult(call: ToolCall, reply: ActReply | EffectReply): ToolR
     : result;
 }
 
-function actResult(call: ToolCall, reply: ActReply): ToolResult {
+const NO_HANDS =
+  'only a character does that with its bare hands: a creature uses an action of its stat block, or force_save with "abilityId", "dc" and "conditionId"';
+
+function actResult(
+  call: ToolCall,
+  reply: ActReply,
+  why: Partial<Record<string, string>> = {},
+): ToolResult {
   if (!reply.ok) {
     const cellsThatServe = reply.from?.map(({ x, y }) => `${x},${y}`).join(' or ');
-    return fail(call, reply.error, present({ cellsThatServe }), WHY_REFUSED[reply.error]);
+    return fail(
+      call,
+      reply.error,
+      present({ cellsThatServe }),
+      {
+        ...WHY_REFUSED,
+        ...why,
+      }[reply.error],
+    );
   }
   const { ok: _ok, attack, saves, sheltered, cast, ...turn } = reply;
   const critical = attack?.outcome === 'crit' && attack.fell === undefined;
@@ -257,6 +274,9 @@ export function createCombatTools(combat: AiCombat, newKey: () => string) {
         return actResult(
           call,
           await combat.act(campaignId, key, args.tokenId as string, actionAct(args)),
+          args.action === 'grapple' || args.action === 'knock-down'
+            ? { unknown_attack: NO_HANDS }
+            : {},
         );
       case 'start_combat': {
         const reply = await combat.start(campaignId, key, {

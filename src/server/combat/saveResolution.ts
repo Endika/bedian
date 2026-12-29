@@ -1,6 +1,7 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { isFixedDamage } from '../../domain/dice/plainDamage';
-import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
+import type { CombatPolicy, SaveMode } from '../../domain/mechanics/CombatPolicy';
+import type { AbilityId } from '../../domain/rules/RuleProfile';
 import type { EventActor } from '../gamelog/ports';
 import { rollD20 } from './attackDice';
 import { effectLines, fallLines, groupNameOf, groupSees, saveLines } from './combatLog';
@@ -80,15 +81,12 @@ async function rollDamage(
 type Target = { token: BoardToken; fighter: Fighter; dodging: boolean };
 type Thrown = Pick<SaveResult, 'total' | 'natural' | 'outcome'>;
 
-async function rollSave(
-  ctx: SaveContext,
+const modeOf = (
+  policy: CombatPolicy,
   { token, fighter, dodging }: Target,
-  save: Save,
-  source: BoardToken | null,
-): Promise<Rolled<{ thrown: Thrown; events: CombatEvent[] }>> {
-  const { policy } = ctx;
-  const { dc } = save;
-  const mode = policy.saveMode(
+  save: Pick<Save, 'abilityId' | 'conditionId' | 'hinders' | 'favours'>,
+): SaveMode =>
+  policy.saveMode(
     {
       conditions: token.conditions,
       exhaustion: token.exhaustion,
@@ -100,6 +98,31 @@ async function rollSave(
     save.abilityId,
     save.conditionId,
   );
+
+const WORTH = { advantage: 5, normal: 0, disadvantage: -5 } as const;
+
+/** Which of them a target that may choose would roll; the first when they are worth the same. */
+export function easiestSave(
+  policy: CombatPolicy,
+  target: Target,
+  [first, second]: readonly [AbilityId, AbilityId],
+  conditionId: string | null,
+): AbilityId {
+  const worth = (abilityId: AbilityId): number =>
+    (target.fighter.saveBonuses?.[abilityId] ?? 0) +
+    WORTH[modeOf(policy, target, { abilityId, conditionId }).mode];
+  return worth(second) > worth(first) ? second : first;
+}
+
+async function rollSave(
+  ctx: SaveContext,
+  { token, fighter, dodging }: Target,
+  save: Save,
+  source: BoardToken | null,
+): Promise<Rolled<{ thrown: Thrown; events: CombatEvent[] }>> {
+  const { policy } = ctx;
+  const { dc } = save;
+  const mode = modeOf(policy, { token, fighter, dodging }, save);
   if (dc === null || mode.autoFail) {
     return { ok: true, thrown: { total: null, natural: null, outcome: 'failure' }, events: [] };
   }

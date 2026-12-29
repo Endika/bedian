@@ -31,6 +31,8 @@ export type ActReply =
       saves?: SaveResult[];
       /** Named, but behind a wall. */
       sheltered?: string[];
+      /** Of a grapple or a shove. */
+      works?: boolean;
       cast?: CastResult;
     }
   | ActRefusal;
@@ -57,6 +59,7 @@ type Planned = {
   attack?: AttackResult;
   saves?: SaveResult[];
   sheltered?: string[];
+  works?: boolean;
   cast?: CastResult;
 };
 

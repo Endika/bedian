@@ -64,6 +64,7 @@ describe('the text of an error', () => {
     action_left: 'Todavía te queda la acción: gástala antes.',
     already_active: 'Ya lo tiene en marcha.',
     not_poisoned: 'Esa criatura no está envenenada.',
+    too_big: 'Esa criatura es demasiado grande para agarrarla o derribarla.',
     at_full_health: 'No le falta ningún punto de golpe.',
     turn_moved:
       'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',

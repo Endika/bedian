@@ -17,6 +17,8 @@ const ACTIONS: Readonly<Record<string, string>> = {
   disengage: 'destrabarse',
   dodge: 'esquivar',
   stand: 'levantarse',
+  grapple: 'agarrar a su rival',
+  'knock-down': 'derribar a su rival',
   other: 'gastar la acción',
   'second-wind': 'tomar aliento',
   'action-surge': 'usar Acción súbita',

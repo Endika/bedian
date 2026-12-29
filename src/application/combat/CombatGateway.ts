@@ -28,6 +28,7 @@ export type CombatError =
   | 'action_left'
   | 'already_active'
   | 'not_poisoned'
+  | 'too_big'
   | 'at_full_health'
   | 'turn_moved'
   | 'token_down'
