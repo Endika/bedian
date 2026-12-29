@@ -5,6 +5,7 @@ import { effectLines } from './combatLog';
 import { leftOf, spentWhole } from './economy';
 import { planFeature } from './featurePlan';
 import type { FeatureResult } from './featureUse';
+import { isHold, planHold } from './holdPlan';
 import type { SpentChange, TokenChange } from './ports';
 import type { SaveContext } from './savePlan';
 
@@ -25,6 +26,7 @@ export async function planAction(
 ): Promise<PlanReply<FeatureResult>> {
   const { action } = act;
   if (isClassFeature(action)) return planFeature(ctx, action, act);
+  if (isHold(action)) return planHold(ctx, action, act.targetId);
   const { member, policy, actor } = ctx;
   const { token, row } = member;
   const allowance = policy.allowance(

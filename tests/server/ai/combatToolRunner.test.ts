@@ -432,6 +432,30 @@ describe('take_action', () => {
       { kind: 'action', ...hands },
     ]);
   });
+
+  test('says whether whom it grapples is held', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = { ok: true, round: 1, position: 2, works: true };
+    const hold = { tokenId: T1, action: 'grapple', targetId: T2 };
+    expect(await run(context('k'), call('take_action', hold))).toMatchObject({
+      ok: true,
+      data: { works: true },
+    });
+  });
+
+  test('says of a creature with no hands in its list how it holds somebody, and only then', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = { ok: false, error: 'unknown_attack' };
+    const why = async (action: string) => {
+      const reply = await run(context('k'), call('take_action', { tokenId: T1, action }));
+      return reply && 'detail' in reply ? reply.detail : undefined;
+    };
+    const hands =
+      'only a character does that with its bare hands: a creature uses an action of its stat block, or force_save with "abilityId", "dc" and "conditionId"';
+    expect(await why('grapple')).toBe(hands);
+    expect(await why('knock-down')).toBe(hands);
+    expect(await why('bonus-strike')).toBeUndefined();
+  });
 });
 
 describe('what happens to creatures', () => {

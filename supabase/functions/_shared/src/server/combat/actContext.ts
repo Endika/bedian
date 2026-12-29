@@ -37,6 +37,7 @@ export type ActError =
   | 'already_active'
   | 'at_full_health'
   | 'not_poisoned'
+  | 'too_big'
   | 'nobody_there'
   | 'friends_there'
   | 'no_room'

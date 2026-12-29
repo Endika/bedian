@@ -35,7 +35,13 @@ export type CombatEffectKind =
   | 'condition_off'
   | 'action';
 export type CombatActionId =
-  'dash' | 'disengage' | 'dodge' | ClassFeatureId | typeof RELENTLESS_ENDURANCE;
+  | 'dash'
+  | 'disengage'
+  | 'dodge'
+  | 'grapple'
+  | 'knock-down'
+  | ClassFeatureId
+  | typeof RELENTLESS_ENDURANCE;
 
 /** Set on the two versions of one line, for game master and party. */
 type Twinned = { twin?: string };
@@ -189,6 +195,8 @@ const effect = record(
       'dash',
       'disengage',
       'dodge',
+      'grapple',
+      'knock-down',
       ...CLASS_FEATURES,
       RELENTLESS_ENDURANCE,
     ),

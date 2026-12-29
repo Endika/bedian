@@ -49,6 +49,7 @@ const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
   already_active: ALREADY_ACTIVE,
   at_full_health: AT_FULL_HEALTH,
   not_poisoned: 'Esa criatura no está envenenada.',
+  too_big: 'Esa criatura es demasiado grande para agarrarla o derribarla.',
   turn_moved:
     'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',
   token_down: 'Alguna de las fichas está caída y no puede combatir.',

@@ -10,7 +10,7 @@ const HELPLESS: readonly string[] = [
 ];
 
 /** These take a foe out of the fight, like a prisoner or a sleeper. */
-const OUT_OF_THE_FIGHT: readonly string[] = [...HELPLESS, 'grappled', 'restrained'];
+const OUT_OF_THE_FIGHT: readonly string[] = [...HELPLESS, 'restrained'];
 
 export const isHelpless = ({ conditions }: BoardToken): boolean =>
   conditions.some((id) => HELPLESS.includes(id));
