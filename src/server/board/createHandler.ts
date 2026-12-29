@@ -121,8 +121,9 @@ export function createBoardMaker({
     const { map: stored } = loaded;
     if (stored.tokens.length > MAX_BOARD_TOKENS) return { ok: false, error: 'map_too_crowded' };
     const profileId = await profiles.profileOf(request.campaignId);
-    const vision = profileId === null ? null : visionFor(profileId);
-    if (profileId === null || !vision) return { ok: false, error: 'unavailable' };
+    if (profileId === null) return { ok: false, error: 'unavailable' };
+    const vision = visionFor(profileId);
+    if (!vision) return { ok: false, error: 'unavailable' };
 
     const ids = new Map(stored.tokens.map((token) => [token.id, newId()]));
     const whole = {
