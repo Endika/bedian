@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.379.0](https://github.com/Endika/bedian/compare/v0.378.2...v0.379.0) (2026-12-29)
+
+
+### Features
+
+* grapple and knock down by the rules ([b8245ab](https://github.com/Endika/bedian/commit/b8245ab884ad5739f01ccbb3e08e68920f6dadf8))
+
 ## [0.378.2](https://github.com/Endika/bedian/compare/v0.378.1...v0.378.2) (2026-12-29)
 
 
