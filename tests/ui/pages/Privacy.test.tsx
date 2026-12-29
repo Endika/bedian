@@ -11,7 +11,7 @@ test('says what is kept about characters, where, who sees it and how it goes', (
   expect(text).toContain('texto libre y opcional de personalidad');
   expect(text).toContain('en la UE, y solo las ves tú');
   expect(text).toContain(
-    'se eliminan al instante tu cuenta, tu perfil, tus personajes, tus mapas, tus campañas y tus tiradas',
+    'se eliminan al instante tu cuenta, tu perfil, tus personajes, tus mapas, tus campañas, tus tiradas y los mensajes que nos hayas mandado',
   );
   expect(text).toContain(
     'Si creas mapas, guardamos sus datos (nombre, rejilla, muros, zonas, luces y fichas) en las mismas condiciones.',

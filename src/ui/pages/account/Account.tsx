@@ -11,6 +11,7 @@ import { DeleteAccount } from './DeleteAccount';
 import { DiceColour } from './DiceColour';
 import { DisplayName } from './DisplayName';
 import { DownloadData } from './DownloadData';
+import { OpinionsLink } from './OpinionsLink';
 import { Usage } from './Usage';
 
 const TITLE = 'Tu cuenta';
@@ -70,6 +71,7 @@ export function Account() {
         />
       </section>
 
+      <OpinionsLink />
       <DownloadData />
 
       <section class="section" aria-labelledby="session-heading">

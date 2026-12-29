@@ -18,11 +18,13 @@ function stubFetch(): Request[] {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const unwatched = (send: typeof fetch) => send;
+
 const URL_BASE = 'http://localhost:54321';
 
 test('the account api updates profiles and calls the delete-account route', async () => {
   const requests = stubFetch();
-  const { account } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { account } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await account.from('profiles').update({ display_name: 'Ana' }).eq('id', 'u1');
   await account.functions.invoke('assets/delete-account', { body: {} });
   expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
@@ -33,7 +35,7 @@ test('the account api updates profiles and calls the delete-account route', asyn
 
 test('the characters api reads, writes and deletes through the rest endpoint', async () => {
   const requests = stubFetch();
-  const { characters } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { characters } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await characters
     .from('characters')
     .select('id, profile_id, schema_version, data, created_at, updated_at, portrait_asset_id')
@@ -51,7 +53,7 @@ test('the characters api reads, writes and deletes through the rest endpoint', a
 
 test('the maps api reads and deletes through the rest endpoint', async () => {
   const requests = stubFetch();
-  const { maps } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { maps } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await maps
     .from('maps')
     .select('id, name, schema_version, data, background_asset_id, created_at, updated_at')
@@ -69,14 +71,14 @@ test('the maps api reads and deletes through the rest endpoint', async () => {
 
 test('the gm api invokes the gm function', async () => {
   const requests = stubFetch();
-  const { gm } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { gm } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await gm.functions.invoke('gm', { body: { campaignId: 'c' } });
   expect(requests[0]?.url).toBe(`${URL_BASE}/functions/v1/gm`);
 });
 
 test('the turn api reads the table, calls the database and invokes the gm function', async () => {
   const requests = stubFetch();
-  const { turn } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { turn } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await turn.from('turn_states').select(TURN_COLUMNS).eq('campaign_id', 'c').maybeSingle();
   await turn.rpc('retry_turn', { p_campaign: 'c' });
   await turn.functions.invoke('gm', { body: {} });
@@ -89,14 +91,14 @@ test('the turn api reads the table, calls the database and invokes the gm functi
 
 test('the rest api invokes its function', async () => {
   const requests = stubFetch();
-  const { rest } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { rest } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await rest.functions.invoke('rest/view', { body: {} });
   expect(requests.map((r) => r.url)).toStrictEqual([`${URL_BASE}/functions/v1/rest/view`]);
 });
 
 test('the sessions api reads the granted columns of the table, calls its functions and invokes gm', async () => {
   const requests = stubFetch();
-  const { sessions } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { sessions } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await sessions
     .from('game_sessions')
     .select(SESSION_COLUMNS)
@@ -127,7 +129,7 @@ test('the sessions api reads the granted columns of the table, calls its functio
 
 test('the copilot, companions and assets apis invoke their functions', async () => {
   const requests = stubFetch();
-  const { copilot, companions, assets } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { copilot, companions, assets } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await copilot.functions.invoke('gm', { body: {} });
   await companions.functions.invoke('gm', { body: {} });
   await assets.functions.invoke('assets/sign', { body: {} });
@@ -140,7 +142,7 @@ test('the copilot, companions and assets apis invoke their functions', async () 
 
 test('the game log api reads the record, calls the table function and exports through rpc', async () => {
   const requests = stubFetch();
-  const { gameLog } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { gameLog } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await gameLog
     .from('game_events')
     .select(EVENT_COLUMNS)
@@ -165,7 +167,7 @@ test('the game log api reads the record, calls the table function and exports th
 
 test('the table events api opens a realtime channel for a topic and closes it', async () => {
   stubFetch();
-  const { tableEvents } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { tableEvents } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   const channel = tableEvents.channel('table:c1', {
     config: { postgres_changes_options: { wait: true } },
   });
@@ -185,7 +187,7 @@ test('the table events api opens a realtime channel for a topic and closes it', 
 
 test('the homebrew api reads its tables and calls its functions', async () => {
   const requests = stubFetch();
-  const { homebrew } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { homebrew } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await homebrew
     .from('homebrew_rulings')
     .select('character_id, item_id, content, verdict')
@@ -208,7 +210,7 @@ test('the homebrew api reads its tables and calls its functions', async () => {
 
 test('the ending api calls its functions of the database', async () => {
   const requests = stubFetch();
-  const { ending } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { ending } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await ending.rpc('campaign_ending', { p_campaign: 'c1' });
   expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
     ['POST', `${URL_BASE}/rest/v1/rpc/campaign_ending`],
@@ -217,7 +219,7 @@ test('the ending api calls its functions of the database', async () => {
 
 test('the towns api reads its table', async () => {
   const requests = stubFetch();
-  const { towns } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { towns } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await towns.from('place_townsfolk').select('data').eq('campaign_id', 'c1');
   expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
     ['GET', `${URL_BASE}/rest/v1/place_townsfolk?select=data&campaign_id=eq.c1`],
@@ -226,7 +228,7 @@ test('the towns api reads its table', async () => {
 
 test('the towns api asks the database for the people of a board', async () => {
   const requests = stubFetch();
-  const { towns } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { towns } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
   await towns.rpc('board_town', { p_board: 'b1' });
   expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
     ['POST', `${URL_BASE}/rest/v1/rpc/board_town`],

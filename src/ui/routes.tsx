@@ -13,6 +13,9 @@ import { staleChunkReload } from './staleChunk';
 const Credits = staleChunkReload.lazyPage(() =>
   import('./pages/Credits').then((module) => module.Credits),
 );
+const Opinions = staleChunkReload.lazyPage(() =>
+  import('./pages/Opinions').then((module) => module.Opinions),
+);
 const Table = staleChunkReload.lazyPage(() =>
   import('./pages/Table').then((module) => module.Table),
 );
@@ -124,6 +127,7 @@ export const routes: AppRoute[] = [
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },
   { path: '/cuenta', title: 'Cuenta', component: Account, inNav: false },
+  { path: '/opiniones', title: 'Opiniones', component: Opinions, inNav: false },
   { path: '/privacidad', title: 'Privacidad', component: Privacy, inNav: false },
   { path: '/creditos', title: 'Créditos', component: Credits, inNav: false },
   { path: '/*', title: 'No encontrado', component: NotFound, fallback: true },

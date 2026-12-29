@@ -3,6 +3,7 @@ import {
   type FunctionInvokeOptions,
   type RealtimeChannel,
 } from '@supabase/supabase-js';
+import type { Recorder } from '../../application/feedback/recorder';
 import type { SupabaseAccountApi } from './supabaseAccount';
 import type { SupabaseAssetsApi } from './supabaseAssets';
 import type { SupabaseAuthApi } from './supabaseAuth';
@@ -15,6 +16,7 @@ import type { SupabaseCopilotApi } from './supabaseCopilot';
 import type { SupabaseDiceApi } from './supabaseDice';
 import type { SupabaseDossiersApi } from './supabaseDossiers';
 import type { SupabaseEndingApi } from './supabaseEnding';
+import type { SupabaseFeedbackApi } from './supabaseFeedback';
 import type { SupabaseGameLogApi } from './supabaseGameLog';
 import type { SupabaseGmApi } from './supabaseGm';
 import type { SupabaseHomebrewApi } from './supabaseHomebrew';
@@ -29,6 +31,7 @@ import type { SupabaseTurnApi } from './supabaseTurn';
 export function createSupabaseApis(
   url: string,
   anonKey: string,
+  watch: Recorder['watch'],
 ): {
   auth: SupabaseAuthApi;
   account: SupabaseAccountApi;
@@ -40,6 +43,7 @@ export function createSupabaseApis(
   dice: SupabaseDiceApi;
   gameLog: SupabaseGameLogApi;
   board: SupabaseBoardApi;
+  feedback: SupabaseFeedbackApi;
   gm: SupabaseGmApi;
   copilot: SupabaseCopilotApi;
   companions: SupabaseCompanionApi;
@@ -54,7 +58,9 @@ export function createSupabaseApis(
   rest: SupabaseRestApi;
   accessToken(): Promise<string | null>;
 } {
-  const client = createClient(url, anonKey);
+  const client = createClient(url, anonKey, {
+    global: { fetch: watch((...args) => fetch(...args)) },
+  });
   // Checking against supabase-js's generic query builder exceeds the compiler's depth limit, so these are cast.
   const from = <From>(): From => client.from.bind(client) as unknown as From;
   const rpc = <Rpc>(): Rpc => client.rpc.bind(client) as unknown as Rpc;
@@ -100,6 +106,10 @@ export function createSupabaseApis(
     },
     board: {
       functions,
+      rpc: rpc(),
+      from: from(),
+    },
+    feedback: {
       rpc: rpc(),
       from: from(),
     },

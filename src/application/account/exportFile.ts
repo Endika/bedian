@@ -16,6 +16,7 @@ export type OwnDataSources = Pick<
   | 'copilot'
   | 'dice'
   | 'dossiers'
+  | 'feedback'
   | 'gameLog'
   | 'maps'
   | 'seats'
@@ -46,6 +47,7 @@ const PARTS: Readonly<Record<string, (from: OwnDataSources) => Promise<Told>>> =
   gameEvents: part(({ gameLog }) => gameLog.exportMine(), accountErrorMessage),
   gameSessions: part(({ gameLog }) => gameLog.exportSessions(), accountErrorMessage),
   characterWear: part(({ gameLog }) => gameLog.exportWear(), accountErrorMessage),
+  feedback: part(({ feedback }) => feedback.exportMine(), accountErrorMessage),
 };
 
 /** A file with a part missing is never given. */

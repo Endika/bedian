@@ -11,6 +11,8 @@ function renderAt(path: string) {
 }
 
 const HEADINGS: Record<string, string> = {
+  // Nobody but a reader is told that it is there.
+  '/opiniones': 'No encontrado',
   '/': 'Bedian',
   '/catalogo': 'Catálogo',
   '/compendio': 'Compendio',
@@ -33,9 +35,8 @@ describe('renders each route', () => {
   for (const route of routes.filter((r) => !r.fallback && !r.path.includes(':'))) {
     test(route.title, async () => {
       renderAt(`/bedian${route.path}`);
-      expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
-        HEADINGS[route.path],
-      );
+      const title = HEADINGS[route.path] as string;
+      expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy();
       const expected =
         route.path === '/' ? 'Bedian · Crónicas de Eriodor' : `${route.title} · Bedian`;
       await waitFor(() => expect(document.title).toBe(expected));
@@ -146,5 +147,5 @@ test('privacy page lists the AI processor', () => {
   ).toBeTruthy();
   expect(screen.getByText(/no los datos de tu cuenta/)).toBeTruthy();
   expect(screen.getByText(/Nunca enviamos tu email ni tu contraseña/)).toBeTruthy();
-  expect(screen.getByText(/Hoy no se envía nada/)).toBeTruthy();
+  expect(screen.getByText(/se envía a Amazon Bedrock/)).toBeTruthy();
 });

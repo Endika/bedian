@@ -52,7 +52,12 @@ export function Privacy() {
         comentarios fuera de personaje), con la fecha y quién los escribió. Lo ven quienes
         participan en la mesa, o solo el máster o la persona a quien va dirigido cuando así se
         indica; nadie lo modifica y se descarga en tu archivo, con lo que escribiste o se te dirigió
-        a ti. Se borra con la campaña o con tu cuenta.
+        a ti. Se borra con la campaña o con tu cuenta. Si nos mandas un mensaje con el pergamino,
+        guardamos lo que escribes y, salvo que quites la marca, lo que tenías en pantalla en ese
+        momento: la página, la versión de la web, tu navegador, el tamaño de tu pantalla, las
+        últimas peticiones y errores de la web y, si estabas en una mesa, el tablero, el combate y
+        las últimas líneas del registro tal como los veías. Solo lo lee la persona responsable, para
+        encontrar fallos y mejorar el juego; se incluye en tu descarga y se borra con tu cuenta.
       </p>
 
       <h2>Para qué los usamos</h2>
@@ -67,8 +72,8 @@ export function Privacy() {
       <p>
         Supabase (Unión Europea) aloja las cuentas y la base de datos en una región de la UE, con
         cláusulas contractuales tipo para cualquier acceso desde fuera de la UE. Si entras con
-        Google, Google nos facilita tu email y aplica su propia política. Cuando llegue la
-        inteligencia artificial, Amazon Bedrock (Unión Europea) procesará el texto de juego; el
+        Google, Google nos facilita tu email y aplica su propia política. Si juegas con el máster de
+        inteligencia artificial, Amazon Bedrock (Unión Europea) procesa el texto de juego; el
         detalle está en «Inteligencia artificial», más abajo. Cloudflare (R2, con jurisdicción de la
         Unión Europea) guarda los ficheros que subes y actúa como encargado del tratamiento. Además,
         Cloudflare Turnstile comprueba en el registro, el inicio de sesión y la recuperación de
@@ -84,22 +89,23 @@ export function Privacy() {
 
       <h2>Inteligencia artificial</h2>
       <p>
-        Cuando llegue el máster de inteligencia artificial, el texto de juego (lo que escribes en la
-        partida, lo que narra el máster y tus fichas de personaje, no los datos de tu cuenta) se
-        enviará a Amazon Bedrock (AWS), en una región de la Unión Europea, que actuará como
-        encargado del tratamiento. Nunca enviamos tu email ni tu contraseña. Según las condiciones
-        de AWS, esos textos no se usan para entrenar modelos. Evita escribir datos personales, tuyos
-        o de otras personas, en el texto de juego. Hoy no se envía nada; lo avisaremos aquí antes de
-        activar el máster, y podrás borrar tu cuenta cuando quieras, como se explica en «Tus
-        derechos».
+        Cuando usas la inteligencia artificial (el máster, los acompañantes o la ayuda para escribir
+        una campaña o un mapa), el texto de juego (lo que escribes en la partida, lo que narra el
+        máster y tus fichas de personaje, no los datos de tu cuenta) se envía a Amazon Bedrock
+        (AWS), en una región de la Unión Europea, que actúa como encargado del tratamiento. Nunca
+        enviamos tu email ni tu contraseña. Según las condiciones de AWS, esos textos no se usan
+        para entrenar modelos. Evita escribir datos personales, tuyos o de otras personas, en el
+        texto de juego. Puedes jugar con una persona como máster, sin enviar nada, y borrar tu
+        cuenta cuando quieras, como se explica en «Tus derechos».
       </p>
 
       <h2>Cuánto tiempo los guardamos</h2>
       <p>
         Mientras tengas la cuenta. Al borrarla se eliminan al instante tu cuenta, tu perfil, tus
-        personajes, tus mapas, tus campañas y tus tiradas, con los mensajes de la mesa; los
-        registros técnicos de seguridad del proveedor (IP y fecha de acceso) se borran solos pasado
-        un tiempo limitado. Tus ficheros se borran del almacén antes que la cuenta.
+        personajes, tus mapas, tus campañas, tus tiradas y los mensajes que nos hayas mandado, con
+        los de la mesa; los registros técnicos de seguridad del proveedor (IP y fecha de acceso) se
+        borran solos pasado un tiempo limitado. Tus ficheros se borran del almacén antes que la
+        cuenta.
       </p>
 
       <h2>Tus derechos</h2>

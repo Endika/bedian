@@ -691,6 +691,14 @@ supabase test db
 supabase stop --no-backup
 ```
 
+## The messages people send
+
+`feedback` keeps what a person writes in the parchment of the web, with the moment they opened it (`moment`,
+null for whoever takes the tick off; 400 kB at most). `send_feedback` is the only way in, twenty a day for each
+person. A person reads and exports their own; the people of `feedback_readers` read them all and settle them
+(`settle_feedback`). No role of the web can read or write `feedback_readers`: a reader is added by hand, by the
+owner of the database. Both go with the account.
+
 ## Replacing Supabase with plain Postgres
 
 1. Create the roles the migrations grant to: `anon` and `authenticated` (`nologin`).

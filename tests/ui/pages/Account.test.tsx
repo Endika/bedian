@@ -181,6 +181,7 @@ describe('download my data', () => {
       gameEvents: [],
       gameSessions: [],
       characterWear: [],
+      feedback: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });

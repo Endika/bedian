@@ -35,6 +35,7 @@ function sources(failing?: string, error = 'network'): OwnDataSources {
       exportSessions: reader('gameSessions'),
       exportWear: reader('characterWear'),
     },
+    feedback: { exportMine: reader('feedback') },
   } as unknown as OwnDataSources;
 }
 
@@ -53,6 +54,7 @@ test('the file holds the account and everything kept of the person, each part un
     'gameEvents',
     'gameSessions',
     'characterWear',
+    'feedback',
   ];
   const file = { ...own, ...Object.fromEntries(parts.map((name) => [name, [name]])) };
   expect(await ownDataFile(sources())).toStrictEqual({
