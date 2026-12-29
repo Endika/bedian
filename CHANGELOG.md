@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.370.0](https://github.com/Endika/bedian/compare/v0.369.0...v0.370.0) (2026-12-29)
+
+
+### Features
+
+* choose the level of the AI companions ([77d4222](https://github.com/Endika/bedian/commit/77d42229278780251682606fc0d96fd91f316a80))
+
 ## [0.369.0](https://github.com/Endika/bedian/compare/v0.368.0...v0.369.0) (2026-12-29)
 
 
