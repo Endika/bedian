@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.365.5](https://github.com/Endika/bedian/compare/v0.365.4...v0.365.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* give the creatures of a map their hit points ([6252733](https://github.com/Endika/bedian/commit/6252733a4ea4fd67bc4b2ddeb94b42d105a90b18))
+* spend no spell that its player did not ask for ([28c9e44](https://github.com/Endika/bedian/commit/28c9e44ca77636cd404e21a81381d9ac0cef2e91))
+
 ## [0.365.4](https://github.com/Endika/bedian/compare/v0.365.3...v0.365.4) (2026-12-29)
 
 
