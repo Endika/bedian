@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.384.1](https://github.com/Endika/bedian/compare/v0.384.0...v0.384.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* walk between the blows that a player asks for ([a1db8af](https://github.com/Endika/bedian/commit/a1db8afad0bb52cbe89c8303d866f90abf1547da))
+
 ## [0.384.0](https://github.com/Endika/bedian/compare/v0.383.0...v0.384.0) (2026-12-29)
 
 
