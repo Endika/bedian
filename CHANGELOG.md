@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.366.0](https://github.com/Endika/bedian/compare/v0.365.5...v0.366.0) (2026-12-29)
+
+
+### Features
+
+* let players send a message from where they are ([2055b1b](https://github.com/Endika/bedian/commit/2055b1b8da5f26bf01e031a1fe29e53439368059))
+
 ## [0.365.5](https://github.com/Endika/bedian/compare/v0.365.4...v0.365.5) (2026-12-29)
 
 
