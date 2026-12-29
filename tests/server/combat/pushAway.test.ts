@@ -36,6 +36,7 @@ test('goes aside of who is behind, and never nearer nor round', () => {
   expect(push(me, { others: behind })).toStrictEqual({ x: 5, y: 5 });
   behind.push(at('c', 5, 5));
   expect(push(me, { others: behind })).toBeNull();
+  expect(push(at('me', 4, 3), { others: [at('a', 4, 5)] })).toStrictEqual({ x: 3, y: 5 });
 });
 
 test('a wall, bad ground and the end of the map stop it', () => {
