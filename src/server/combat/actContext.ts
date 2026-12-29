@@ -1,3 +1,4 @@
+import type { Cell } from '../../domain/board/edges';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardRole } from '../board/playerView';
 import type { EventActor } from '../gamelog/ports';
@@ -51,7 +52,10 @@ export type Plan<Result> = {
   result: Result;
 };
 
-export type PlanReply<Result> = { ok: true; plan: Plan<Result> } | { ok: false; error: ActError };
+/** `from`: cells within its walk where it would not be refused for that. */
+export type ActRefusal = { ok: false; error: ActError; from?: readonly Cell[] };
+
+export type PlanReply<Result> = { ok: true; plan: Plan<Result> } | ActRefusal;
 
 export type ActContext = {
   role: BoardRole;

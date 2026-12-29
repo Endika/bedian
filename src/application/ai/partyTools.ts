@@ -79,7 +79,7 @@ export const PARTY_TOOLS: readonly GmTool[] = [
       x: coordinate('column of the cell where an area falls or towards which it runs', false),
       y: coordinate('row of that same cell', false),
       sparesFriends: flag(
-        'True when whoever casts it wants nobody of the group hurt ("sin quemar a Drako"): if the area cannot help catching one of them it is refused, and nothing is spent. Omitted when they say nothing of it: then it catches friends too, as the rules say',
+        'True when whoever casts it wants nobody of the group hurt ("sin quemar a Drako"): if the area cannot help catching one of them it is refused, and nothing is spent. When they step aside first for that, send this call before any move: refused, it says from which cells it can be cast. Omitted when they say nothing of it: then it catches friends too, as the rules say',
       ),
     },
   },

@@ -374,6 +374,72 @@ describe('the turns of a combat', () => {
     });
   });
 
+  describe('a step aside to cast from there', () => {
+    const step = (tokenId = T1): RawToolCall => ({
+      id: 'w1',
+      name: 'move_token',
+      arguments: { tokenId, x: 2, y: 1, said: 'me aparto' },
+    });
+    const cast: RawToolCall = {
+      id: 's1',
+      name: 'cast_spell',
+      arguments: { characterId: 'ch1', spellId: 'burning-hands' },
+    };
+    const stopped = async (
+      calls: RawToolCall[],
+      {
+        wrote = 'Vale, me aparto y lo lanzo.',
+        mayEnd = true,
+        characterId = 'ch1' as string | null,
+      } = {},
+    ) => {
+      const told = { narration: say('¿Qué más?') };
+      const played = setup({
+        steps: [...calls.map((call) => ({ toolCalls: [call] })), told, told],
+      });
+      played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      played.combat.answers.tokens = [
+        boardToken({ id: T1, characterId }),
+        boardToken({ id: 'other', characterId: null }),
+      ];
+      await playGmTurn(
+        played.deps,
+        context({
+          combat: { combatId: 'k1', round: 1, position: 1, plays: false },
+          wrote,
+          ...(mayEnd ? { endTurn: () => undefined } : {}),
+        }),
+        scene,
+      );
+      const read = JSON.stringify(played.requests.at(-1));
+      return { times: read.split('error cast_first').length - 1, read };
+    };
+
+    test('waits until the spell has said from where it can be cast', async () => {
+      const { times, read } = await stopped([step()]);
+      expect(times).toBe(1);
+      expect(read).toContain('they step aside to cast from there: send cast_spell first');
+    });
+
+    test('is made when it is sent again, or after the spell', async () => {
+      expect((await stopped([step(), step()])).times).toBe(1);
+      expect((await stopped([cast, step()])).times).toBe(0);
+    });
+
+    test('does not stop a turn in which the player wrote nothing', async () => {
+      expect((await stopped([step()], { wrote: '' })).times).toBe(0);
+    });
+
+    test.each([
+      ['a player who casts nothing', [step()], { wrote: 'Me aparto.' }],
+      ['a creature', [step()], { characterId: null }],
+      ['a turn that is not of a player', [step()], { mayEnd: false }],
+      ['another call', [attack('a1')], {}],
+    ])('does not stop %s', async (_, calls, extra) => {
+      expect((await stopped(calls, extra)).times).toBe(0);
+    });
+  });
+
   describe('whose calls were all refused', () => {
     const fighting = (plays: boolean) =>
       context({

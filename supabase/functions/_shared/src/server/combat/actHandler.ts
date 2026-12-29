@@ -8,7 +8,7 @@ import type { CampaignRoles } from '../board/ports.ts';
 import { cellsSeenNow } from '../board/sight.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { type Act, type ActBody, parseActBody } from './actBody.ts';
-import type { ActError, PlanReply } from './actContext.ts';
+import type { ActRefusal, PlanReply } from './actContext.ts';
 import { planAction } from './actionPlan.ts';
 import { type AttackResult, planAttack } from './attackPlan.ts';
 import { type CastContext, type CastResult, planCast } from './castPlan.ts';
@@ -33,7 +33,7 @@ export type ActReply =
       sheltered?: string[];
       cast?: CastResult;
     }
-  | { ok: false; error: ActError };
+  | ActRefusal;
 
 export type ActCoreDeps = {
   combats: CombatStore;

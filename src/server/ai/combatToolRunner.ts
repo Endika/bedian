@@ -103,7 +103,7 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
   nobody_there:
     'nobody who can be hurt is where the area falls: aim it at another cell or creature',
   friends_there:
-    'they asked to hurt nobody of the group, and wherever it falls from there the area catches one of them, so nothing was cast or spent. If they also asked to step aside first, send move_token to a cell from which its target is in sight and it runs clear of friends, and cast it again. If not, cast nothing: tell who would be caught and ask whether they cast it all the same, move or do something else',
+    'they asked to hurt nobody of the group, and wherever it falls from there the area catches one of them, so nothing was cast or spent. If they also asked to step aside first, send move_token to the first of "cellsThatServe" ("x,y", the best first) and cast it again; if none is listed, no place near it serves, so move nobody and tell that. If not, cast nothing: tell who would be caught and ask whether they cast it all the same, step aside to where it runs clear or do something else, and never name a cell to them',
   no_room: 'every cell around there is taken: aim it at another cell',
   at_full_health: 'whom it heals lacks no hit points: narrate that there is no need',
   spell_not_ready:
@@ -158,7 +158,8 @@ export function castResult(call: ToolCall, reply: ActReply | EffectReply): ToolR
 
 function actResult(call: ToolCall, reply: ActReply): ToolResult {
   if (!reply.ok) {
-    return fail(call, reply.error, {}, WHY_REFUSED[reply.error]);
+    const cellsThatServe = reply.from?.map(({ x, y }) => `${x},${y}`).join(' or ');
+    return fail(call, reply.error, present({ cellsThatServe }), WHY_REFUSED[reply.error]);
   }
   const { ok: _ok, attack, saves, sheltered, cast, ...turn } = reply;
   const critical = attack?.outcome === 'crit' && attack.fell === undefined;

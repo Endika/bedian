@@ -22,3 +22,12 @@ export function saidToMove(quoted: string, wrote: string): boolean {
   if (!` ${plainWords(wrote)} `.includes(` ${words} `)) return false;
   return AGREES.test(wrote) || WALKS.some((walk) => ` ${words}`.includes(` ${walk}`));
 }
+
+const ASIDE = [' apart', ' atras', ' retroced', ' retir', ' alej'];
+const CASTS = [' lanz', ' conjur', ' hechiz'];
+
+/** Whether a player steps back or aside and casts from there. */
+export function castsFromAside(wrote: string): boolean {
+  const words = ` ${plainWords(wrote)}`;
+  return [ASIDE, CASTS].every((starts) => starts.some((start) => words.includes(start)));
+}

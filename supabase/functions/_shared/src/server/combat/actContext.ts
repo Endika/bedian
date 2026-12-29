@@ -1,4 +1,5 @@
 // Generated from src/server/combat/actContext.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { Cell } from '../../domain/board/edges.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { BoardRole } from '../board/playerView.ts';
 import type { EventActor } from '../gamelog/ports.ts';
@@ -52,7 +53,10 @@ export type Plan<Result> = {
   result: Result;
 };
 
-export type PlanReply<Result> = { ok: true; plan: Plan<Result> } | { ok: false; error: ActError };
+/** `from`: cells within its walk where it would not be refused for that. */
+export type ActRefusal = { ok: false; error: ActError; from?: readonly Cell[] };
+
+export type PlanReply<Result> = { ok: true; plan: Plan<Result> } | ActRefusal;
 
 export type ActContext = {
   role: BoardRole;
