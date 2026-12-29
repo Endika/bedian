@@ -224,7 +224,7 @@ describe('the editor', () => {
     const canvas = await canvasOf();
     fireEvent.click(button('Suelo'));
     const palette = within(screen.getByRole('group', { name: 'Material del suelo' }));
-    expect(palette.getAllByRole('button')).toHaveLength(15);
+    expect(palette.getAllByRole('button')).toHaveLength(16);
     expect(button('Piedra').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(button('Barro'));
     drag(canvas, point(0.5, 0.5), point(0.5, 0.5));

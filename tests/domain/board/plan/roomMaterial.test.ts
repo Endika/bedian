@@ -10,6 +10,7 @@ describe('the materials of a room', () => {
     for (const material of PLAN_MATERIALS) expect(MATERIALS).toContain(material);
     expect(PLAN_MATERIALS).not.toContain('deep');
     expect(PLAN_MATERIALS).not.toContain('lava');
+    expect(PLAN_MATERIALS).not.toContain('chasm');
     for (const material of PLAN_MATERIALS) {
       expect(['normal', 'difficult']).toContain(RULE_OF_MATERIAL[material]);
     }

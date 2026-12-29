@@ -103,6 +103,7 @@ const EDGE_VALUES: readonly Edge[] = [
 
 const TERRAIN_VALUES: readonly Terrain[] = ['normal', 'difficult', 'water', 'impassable'];
 
+/** Four bits hold sixteen, and there are sixteen: one more needs another version of the data. */
 const FLOOR_VALUES: readonly (Material | null)[] = [null, ...MATERIALS];
 
 const DIAGONAL_VALUES: readonly Diagonal[] = DIAGONALS;
@@ -307,10 +308,8 @@ function unpack(data: MapData): VersionedBody | null {
   if (!edgeCodes || !terrainCodes || !floorCodes) return null;
   const edges: (Edge | undefined)[] = edgeCodes.map((code) => EDGE_VALUES[code]);
   const terrain: (Terrain | undefined)[] = terrainCodes.map((code) => TERRAIN_VALUES[code]);
-  const floor: (Material | null | undefined)[] = floorCodes.map((code) => FLOOR_VALUES[code]);
-  if (edges.includes(undefined) || terrain.includes(undefined) || floor.includes(undefined)) {
-    return null;
-  }
+  const floor = floorCodes.map((code) => FLOOR_VALUES[code] as Material | null);
+  if (edges.includes(undefined) || terrain.includes(undefined)) return null;
   return {
     width,
     height,
@@ -321,7 +320,7 @@ function unpack(data: MapData): VersionedBody | null {
       vertical: edges.slice(horizontalLength) as Edge[],
     },
     terrain: terrain as Terrain[],
-    floor: floor as (Material | null)[],
+    floor,
     zones: data.zones,
     lights: data.lights,
     tokens: data.tokens,
