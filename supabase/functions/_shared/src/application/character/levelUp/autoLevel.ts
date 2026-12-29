@@ -33,11 +33,7 @@ function pickRequests(
   option: ClassAdvancementOption,
   profile: RuleProfile,
 ): LevelUpState {
-  const plan = planOf(
-    { totalLevel: 0, xpRequired: null, blocked: null, classes: [option], barred: [] },
-    start,
-    character,
-  );
+  const plan = planOf({ classes: [option] }, start, character);
   return plan.requests.reduce((state, request) => {
     const view = requestView(request, option, character, profile, state.picks);
     const held = picksOf(state.picks, request);
@@ -99,11 +95,7 @@ function pickSpells(
   option: ClassAdvancementOption,
   profile: RuleProfile,
 ): LevelUpState {
-  const plan = planOf(
-    { totalLevel: 0, xpRequired: null, blocked: null, classes: [option], barred: [] },
-    start,
-    character,
-  );
+  const plan = planOf({ classes: [option] }, start, character);
   const limits = plan.spells;
   if (limits === null) return start;
   const granted = grantedSpellIds(character, option, start.subclassId, start.picks, profile);

@@ -65,7 +65,7 @@ const asksMulticlass = ({ multiclass }: ClassAdvancementOption): boolean =>
   multiclass !== null && multiclass.skills.count + multiclass.tools.count > 0;
 
 export function planOf(
-  options: LevelUpOptions,
+  options: Pick<LevelUpOptions, 'classes'>,
   state: LevelUpState,
   character: Character,
 ): LevelUpPlan {
