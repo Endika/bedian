@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.371.0](https://github.com/Endika/bedian/compare/v0.370.0...v0.371.0) (2026-12-29)
+
+
+### Features
+
+* offer campaign ideas from other worlds ([6744323](https://github.com/Endika/bedian/commit/67443239a732454f48b0ea91df26381175a24952))
+
 ## [0.370.0](https://github.com/Endika/bedian/compare/v0.369.0...v0.370.0) (2026-12-29)
 
 
