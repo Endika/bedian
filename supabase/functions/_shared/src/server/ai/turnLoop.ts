@@ -79,6 +79,8 @@ export type TurnPlay = ToolContext & {
   maySayNothing?: boolean;
   /** Said once to a turn that did nothing, or had it all `refused`; undefined lets it be. */
   ifIdle?(refused: boolean, asks: boolean): Promise<string | undefined>;
+  /** Said once to a turn that did only part of what was asked. */
+  leftUndone?(): string | undefined;
   /** True ends the turn: the results hold nothing the narration did not know. */
   closes?(results: readonly ToolResult[]): boolean;
   /** Told before each step; it never stops the turn. */
@@ -340,6 +342,12 @@ export async function playTurn<Tool extends { name: string }>(
     if (idle) {
       askedAgain = true;
       feedback.push(`- nothing was done: ${idle}`);
+      continue;
+    }
+    const undoneYet = !askedAgain && results.length === 0 ? play.leftUndone?.() : undefined;
+    if (undoneYet) {
+      askedAgain = true;
+      feedback.push(`- not all was done: ${undoneYet}`);
       continue;
     }
     if (!askedAgain && isSilent(shapeBlocks(play.role, blocks, earlier))) {

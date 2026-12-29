@@ -232,11 +232,21 @@ describe('the economy of a turn', () => {
   test('allows the attacks of the action, then nothing', async () => {
     const w = await fight();
     w.roll(12, 1, 12, 4);
-    ok(await w.swing(ANA, GOB1));
+    expect(await w.swing(ANA, GOB1)).toMatchObject({ attack: { attacksLeft: 1 } });
     expect(w.row(ARIA)).toMatchObject({ attacksMade: 1, actionUsed: true, bonusUsed: false });
-    ok(await w.swing(ANA, GOB1));
+    const last = await w.swing(ANA, GOB1);
+    expect(last).toMatchObject({ ok: true });
+    expect(last).not.toHaveProperty('attack.attacksLeft');
     expect(w.row(ARIA)).toMatchObject({ attacksMade: 2 });
     expect(await w.swing(ANA, GOB1)).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('says nothing of the attacks of the action after one that spends something else', async () => {
+    const w = await fight();
+    w.roll(12, 1);
+    const reply = await w.swing(ANA, GOB1, undefined, { economy: 'bonus' });
+    expect(reply).toMatchObject({ ok: true });
+    expect(reply).not.toHaveProperty('attack.attacksLeft');
   });
 });
 
@@ -259,7 +269,7 @@ describe('an attack that hits', () => {
       ok: true,
       round: 1,
       position: expect.any(Number),
-      attack: { total: 17, natural: 12, outcome: 'hit', damage: 6 },
+      attack: { total: 17, natural: 12, outcome: 'hit', damage: 6, attacksLeft: 1 },
     });
   });
 
@@ -353,7 +363,7 @@ describe('the damage', () => {
       ok: true,
       round: 1,
       position: expect.any(Number),
-      attack: { total: 17, natural: 12, outcome: null },
+      attack: { total: 17, natural: 12, outcome: null, attacksLeft: 1 },
     });
     expect(w.token(GOB1).hpCurrent).toBe(30);
     expect(rollLinesOf(w.lines())).toHaveLength(1);
@@ -407,7 +417,7 @@ describe('an illusory copy', () => {
       ok: true,
       round: 1,
       position: expect.any(Number),
-      attack: { total: 17, natural: 12, outcome: null },
+      attack: { total: 17, natural: 12, outcome: null, attacksLeft: 1 },
     });
     expect(w.requests()).toHaveLength(1);
     const [gm, all] = rollLinesOf(w.lines());
