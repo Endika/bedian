@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import type { SizeCategory } from '../../../src/domain/board/GridMap';
+import type { SizeCategory, Zone } from '../../../src/domain/board/GridMap';
 import type { Fighter, FighterAttack } from '../../../src/server/combat/ports';
 import { withEdge } from '../../domain/board/moveFixtures';
 import { aria, bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
-import { ANA, ARIA, GM, GOB1, GOB2, SHADE } from './world';
+import { ANA, ARIA, CAMPAIGN, GM, GOB1, GOB2, SHADE } from './world';
 
 const hands: FighterAttack = {
   source: 'weapon',
@@ -14,6 +14,24 @@ const hands: FighterAttack = {
   normalFeet: null,
   longFeet: null,
   damage: [{ dice: '4', damageTypeId: 'bludgeoning' }],
+};
+
+const slab: Zone = {
+  id: 'losa',
+  kind: 'trap',
+  name: 'Losa',
+  dc: 13,
+  skillId: null,
+  cells: [40 + 3],
+  trap: {
+    abilityId: 'dex',
+    dc: 13,
+    damage: '2d6',
+    damageTypeId: 'fire',
+    halfOnSuccess: true,
+    conditionId: null,
+    rearms: false,
+  },
 };
 
 /** Aria, with bare hands that add 5, beside a goblin that saves with `theirs`. */
@@ -215,5 +233,27 @@ describe('a push', () => {
     w.roll(12);
     expect(await w.hold('knock-down')).not.toHaveProperty('moved');
     expect(w.token(GOB1)).toMatchObject({ x: 2, y: 1 });
+  });
+
+  test('sets off the trap it sends them onto, whose numbers players are not told', async () => {
+    const onto = async (roll: number, act: (w: Awaited<ReturnType<typeof brawl>>) => unknown) => {
+      const w = await brawl();
+      Object.assign(w.token(GOB2), { x: 9 });
+      w.boards.board.map = { ...w.boards.board.map, zones: [slab] };
+      w.roll(roll);
+      return { reply: await act(w), hurt: w.traps.effects.map(({ request }) => request.tokenId) };
+    };
+    const byMaster = (w: Awaited<ReturnType<typeof brawl>>) =>
+      w.ai.act(CAMPAIGN, w.nextKey(), ARIA, { kind: 'action', action: 'push', targetId: GOB1 });
+    expect(await onto(12, byMaster)).toMatchObject({
+      reply: { moved: true, trap: { name: 'Losa', harm: {} } },
+      hurt: [GOB1],
+    });
+    const played = await onto(12, (w) => w.hold('push'));
+    expect(played).toMatchObject({ reply: { ok: true, moved: true }, hurt: [GOB1] });
+    expect(played.reply).not.toHaveProperty('trap');
+    const saved = await onto(13, byMaster);
+    expect(saved.hurt).toStrictEqual([]);
+    expect(saved.reply).not.toHaveProperty('trap');
   });
 });

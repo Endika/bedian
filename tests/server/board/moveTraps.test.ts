@@ -175,17 +175,42 @@ describe('a walk that is not cut', () => {
     }
   });
 
-  test('is not for foes, copies or the game master’s free move', async () => {
-    const foe = setup();
-    await foe.core(
-      'gm',
-      foe.body(FOE, [
-        [4, 3],
-        [4, 2],
-        [3, 1],
-      ]),
-    );
-    expect(foe.traps.fake.reads).toBe(0);
+  const foeGoes = async (token: object = {}) => {
+    const warning = zone('aviso', [at(2, 1)], 'trigger');
+    const foe = setup({
+      zones: [zone('losa', [at(3, 1)]), warning],
+      tokens: [
+        boardToken({
+          id: FOE,
+          side: 'foe',
+          ownerId: null,
+          x: 1,
+          y: 1,
+          label: 'Orco',
+          visibleToParty: true,
+          ...token,
+        }),
+      ],
+    });
+    expect(await foe.core('gm', foe.body(FOE, EAST))).toMatchObject({ ok: true });
+    return foe;
+  };
+
+  test('goes off under a foe too, which warns of nothing', async () => {
+    const { store, traps } = await foeGoes();
+    expect(store.board.tokens[0]).toMatchObject({ x: 3, y: 1 });
+    expect(store.secretWrites).toMatchObject([
+      { steps: [], trap: { lines: [{ text: 'Orco activa una trampa: Losa suelta.' }] } },
+    ]);
+    expect(traps.fake.effects).toMatchObject([{ request: { tokenId: FOE } }]);
+  });
+
+  test('is not for whom the players do not see, copies or the game master’s free move', async () => {
+    for (const unseen of [{ hidden: true }, { visibleToParty: false }]) {
+      const { store, traps } = await foeGoes(unseen);
+      expect(traps.fake.reads).toBe(0);
+      expect(store.board.tokens[0]).toMatchObject({ x: 5, y: 1 });
+    }
     const copy = setup({
       tokens: [boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1, copyOf: T2 })],
     });

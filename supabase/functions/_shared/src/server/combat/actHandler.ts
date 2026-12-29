@@ -4,7 +4,9 @@ import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import type { ByProfile } from '../ByProfile.ts';
+import type { Sprung } from '../board/moveTraps.ts';
 import type { CampaignRoles } from '../board/ports.ts';
+import type { Landed } from '../board/setOff.ts';
 import { cellsSeenNow } from '../board/sight.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { type Act, type ActBody, parseActBody } from './actBody.ts';
@@ -35,6 +37,8 @@ export type ActReply =
       works?: boolean;
       /** False when a wall or somebody stops who is pushed. */
       moved?: boolean;
+      /** The one a push sends somebody into. */
+      trap?: Sprung;
       cast?: CastResult;
     }
   | ActRefusal;
@@ -48,6 +52,7 @@ export type ActCoreDeps = {
   combatFor: ByProfile<CombatPolicy>;
   visionFor: ByProfile<VisionPolicy>;
   sha256: Sha256;
+  landed: Landed;
 };
 
 export type ActHandlerDeps = ActCoreDeps & { roles: CampaignRoles };
@@ -81,7 +86,7 @@ const ATTEMPTS = 2;
 
 /** Dice are keyed by the request, so a retry or a moved board rolls the same. */
 export function createActCore(deps: ActCoreDeps) {
-  const { combats, fighters, casters, flow, roller, combatFor, visionFor, sha256 } = deps;
+  const { combats, fighters, casters, flow, roller, combatFor, visionFor, sha256, landed } = deps;
 
   return async (seat: ActSeat, campaign: CombatCampaign, request: ActBody): Promise<ActReply> => {
     const policy = combatFor(campaign.profileId);
@@ -152,7 +157,11 @@ export function createActCore(deps: ActCoreDeps) {
         spent: plan.spent,
         events: plan.events,
       });
-      if (applied.applied) return { ok: true, ...where, ...plan.result };
+      if (applied.applied) {
+        const pushed = plan.tokens.find(({ to }) => to);
+        const trap = pushed?.to && (await landed(board, pushed.id, pushed.to));
+        return { ok: true, ...where, ...plan.result, ...(trap && { trap }) };
+      }
       if (applied.reason === 'replayed') return { ok: true, ...where, replayed: true };
       if (applied.reason === 'turn_moved') return { ok: false, error: 'turn_moved' };
     }
@@ -160,6 +169,7 @@ export function createActCore(deps: ActCoreDeps) {
   };
 }
 
+/** Drops the trap, whose numbers players do not read. */
 export function createActHandler(deps: ActHandlerDeps) {
   const { roles, combats } = deps;
   const act = createActCore(deps);
@@ -170,7 +180,7 @@ export function createActHandler(deps: ActHandlerDeps) {
     const role = await roles.roleOf(request.campaignId, userId);
     const campaign = role && (await combats.campaignOf(request.campaignId));
     if (!role || !campaign) return { ok: false, error: 'campaign_not_found' };
-    return act(
+    const reply = await act(
       {
         role,
         actor: { kind: 'person', userId },
@@ -179,5 +189,8 @@ export function createActHandler(deps: ActHandlerDeps) {
       campaign,
       request,
     );
+    if (!reply.ok) return reply;
+    const { trap: _, ...shown } = reply;
+    return shown;
   };
 }

@@ -40,6 +40,7 @@ describe('the first refusals', () => {
       combatFor: () => srdCombat,
       visionFor: () => null,
       sha256: webCryptoSha256,
+      landed: async () => null,
     });
     const reply = await blind(GM, {
       campaignId: CAMPAIGN,

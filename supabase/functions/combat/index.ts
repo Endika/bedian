@@ -2,6 +2,7 @@ import { observing } from '../_runtime/observing.ts';
 import { connect } from '../_runtime/project.ts';
 import { directSpell } from '../_shared/src/application/character/directSpell.ts';
 import type { CombatRoute } from '../_shared/src/application/shared/functionRoutes.ts';
+import { composeTraps } from '../_shared/src/composition/boardTraps.ts';
 import { composeConcentration } from '../_shared/src/composition/concentration.ts';
 import { composeTurnFlow } from '../_shared/src/composition/turnFlow.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
@@ -31,6 +32,7 @@ import {
   type ServerCombatApi,
 } from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
 import type { ServerConcentrationApi } from '../_shared/src/infrastructure/supabase/serverConcentrations.ts';
+import { createServerConditions } from '../_shared/src/infrastructure/supabase/serverConditions.ts';
 import {
   createServerFighters,
   type ServerFightersApi,
@@ -50,6 +52,8 @@ import {
   createServerSettings,
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
+import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
+import { createLanded } from '../_shared/src/server/board/setOff.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createActHandler } from '../_shared/src/server/combat/actHandler.ts';
 import { createCasters } from '../_shared/src/server/combat/casters.ts';
@@ -73,6 +77,7 @@ const admin = project.admin<
     ServerConcentrationApi &
     ServerLastingApi &
     ServerRollsApi &
+    ServerTrapApi &
     ServerVitalsApi
 >();
 
@@ -117,6 +122,14 @@ const { combats, concentrations, store } = composeConcentration(admin, {
   onLost: () => {},
 });
 const flow = composeTurnFlow(admin, { store, combats, fighters, roller, sha256 });
+const casters = createCasters({
+  sheets: createServerAwardStore(admin),
+  profiles,
+  concentrations,
+  readSpell: directSpell,
+});
+const fighting = { store, combats, fighters, casters, roller, combatFor, visionFor, sha256 };
+const traps = composeTraps(admin, { ...fighting, conditions: createServerConditions(profiles) });
 
 Deno.serve(
   createEndpoint<CombatRoute>({
@@ -138,20 +151,10 @@ Deno.serve(
         sha256,
       }),
       act: createActHandler({
+        ...fighting,
         roles,
-        combats,
-        fighters,
-        casters: createCasters({
-          sheets: createServerAwardStore(admin),
-          profiles,
-          concentrations,
-          readSpell: directSpell,
-        }),
         flow,
-        roller,
-        combatFor,
-        visionFor,
-        sha256,
+        landed: createLanded({ store, visionFor, traps }),
       }),
       'end-turn': createEndTurnHandler({ roles, combats, flow, combatFor, sha256 }),
       end: createEndHandler({ roles, combats, combatFor }),

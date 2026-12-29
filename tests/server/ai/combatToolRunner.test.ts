@@ -443,6 +443,22 @@ describe('take_action', () => {
     });
   });
 
+  test('says what the trap did onto which it pushes somebody', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = {
+      ok: true,
+      round: 1,
+      position: 2,
+      works: true,
+      moved: true,
+      trap: { name: 'Losa', harm: { saves: '[]' } },
+    };
+    const push = { tokenId: T1, action: 'push', targetId: T2 };
+    const data = (await run(context('k'), call('take_action', push)))?.data;
+    expect(data).toMatchObject({ moved: true, trapWentOff: 'Losa', trapDid: '[]' });
+    expect(data).not.toHaveProperty('trap');
+  });
+
   test('says of a creature with no hands in its list how it holds somebody, and only then', async () => {
     const { combat, run } = setup();
     combat.answers.act = { ok: false, error: 'unknown_attack' };

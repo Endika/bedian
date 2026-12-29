@@ -1,5 +1,5 @@
 // Generated from src/server/board/moveTraps.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { type BoardToken, looksForParty } from '../../domain/board/BoardToken.ts';
+import { type BoardToken, isShownToPlayers, looksForParty } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import type { Trap } from '../../domain/board/GridMap.ts';
 import { newTriggers, type TrapCut, trapCut } from '../../domain/board/secrets/walkSecrets.ts';
@@ -44,13 +44,16 @@ export function createWalkTraps(deps: TrapDeps) {
     };
   }
 
-  /** Null when the token does not look for the party or the zones cannot be read: it just moves. */
+  /**
+   * Whoever the players see sets them off, whatever its side: one that nobody sees would be given
+   * away. Null for that one, for a copy and when the zones cannot be read: it just moves.
+   */
   return async (
     board: LoadedBoard,
     token: BoardToken,
     path: readonly Cell[],
   ): Promise<WalkedTraps | null> => {
-    if (!looksForParty(token)) return null;
+    if (token.copyOf !== null || !isShownToPlayers(token)) return null;
     const read = await deps.states.read(board.id).catch(() => null);
     if (read === null) return null;
     const states = new Map(read.states.map((state) => [state.zoneId, state]));
@@ -66,7 +69,9 @@ export function createWalkTraps(deps: TrapDeps) {
     return {
       cut,
       async met(cells) {
-        const steps = newTriggers(board.map, stepped, start, cells, token.size);
+        const steps = looksForParty(token)
+          ? newTriggers(board.map, stepped, start, cells, token.size)
+          : [];
         const trap =
           cut && cells.length === cut.steps
             ? await spring(board, token, cut, states.get(cut.zone.id)?.timesSprung ?? 0)

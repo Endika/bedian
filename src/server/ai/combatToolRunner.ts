@@ -3,6 +3,7 @@ import type { AiCombat } from '../combat/aiCombat';
 import type { EffectReply } from '../combat/effectHandler';
 import type { EffectRequest } from '../combat/effectPlan';
 import type { ToolCall } from './gmPorts';
+import { trapData } from './moveTool';
 import { fail, type ResultData, succeed, type ToolContext, type ToolResult } from './toolResult';
 
 type Args = ToolCall['args'];
@@ -179,7 +180,7 @@ function actResult(
       }[reply.error],
     );
   }
-  const { ok: _ok, attack, saves, sheltered, cast, ...turn } = reply;
+  const { ok: _ok, attack, saves, sheltered, cast, trap, ...turn } = reply;
   const critical = attack?.outcome === 'crit' && attack.fell === undefined;
   return succeed(
     call,
@@ -187,6 +188,7 @@ function actResult(
       ...turn,
       ...attack,
       ...standing(attack),
+      ...trapData(trap),
       saves: JSON.stringify(eachStanding(saves)),
       ...(sheltered && { shelteredByAWall: JSON.stringify(sheltered) }),
       cast: JSON.stringify(
