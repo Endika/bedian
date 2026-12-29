@@ -778,6 +778,31 @@ describe('the turns of a combat', () => {
         expect((await answer(wrote, steps)).requests).toHaveLength(asked);
       });
 
+      describe('and wrote of another before the blow', () => {
+        const three = 'Me acerco a Snag, le ataco y luego corro hasta la puerta.';
+        const comes = walk('Me acerco a Snag');
+        const cast = {
+          ...told,
+          toolCalls: [
+            { id: 'c1', name: 'cast_spell', arguments: { tokenId: T1, spellId: 'bless' } },
+          ],
+        };
+        const looks = {
+          ...told,
+          toolCalls: [{ id: 's1', name: 'search', arguments: { tokenId: T1 } }],
+        };
+
+        test.each([
+          ['is asked for the second one', three, [comes, blow, told, told, told], 4],
+          ['is asked for it after a spell too', three, [comes, cast, told, told, told], 4],
+          ['is not once both are made', three, [comes, blow, comes, told, told], 4],
+          ['is not when nothing was done since the walk', three, [comes, looks, told, told], 3],
+          ['is not when they wrote of one', 'Me acerco y le ataco.', [comes, blow, told, told], 3],
+        ])('%s', async (_, wrote, steps, asked) => {
+          expect((await answer(wrote, steps)).requests).toHaveLength(asked);
+        });
+      });
+
       test('is not asked for it in the turn of somebody else', async () => {
         expect((await answer(both, [blow, told, told], false)).requests).toHaveLength(2);
       });

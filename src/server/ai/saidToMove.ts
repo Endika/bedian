@@ -15,11 +15,19 @@ const plainWords = (text: string): string =>
     .trim()
     .toLowerCase();
 
+const walks = (words: string): boolean => WALKS.some((walk) => ` ${words}`.includes(` ${walk}`));
+
+const CLAUSES = /\p{P}|\s(?:y|e|luego|despu[eé]s|entonces)\s/iu;
+
+/** Whether a player writes of one walk and then of another, as who comes closer, strikes and leaves. */
+export const saysTwoWalks = (wrote: string): boolean =>
+  wrote.split(CLAUSES).filter((clause) => walks(plainWords(clause))).length > 1;
+
 /** Whether the words that the model quotes are of the player, and say that somebody walks. */
 export function saidToMove(quoted: string, wrote: string): boolean {
   const words = plainWords(quoted);
   if (!` ${plainWords(wrote)} `.includes(` ${words} `)) return false;
-  return AGREES.test(wrote) || WALKS.some((walk) => ` ${words}`.includes(` ${walk}`));
+  return AGREES.test(wrote) || walks(words);
 }
 
 /** Whether a player says, by its name in the rules, that they take the action that spares them the blows of leaving. */
