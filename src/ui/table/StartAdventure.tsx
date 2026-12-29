@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { hardnessOf } from '../../application/campaign/play/fitAdventure';
 import { startAdventure } from '../../application/campaign/play/startAdventure';
 import { monstersOrNone, travel } from '../../application/campaign/play/travel';
 import { storyBegun } from '../../application/gamelog/storyBegun';
@@ -21,11 +22,16 @@ type Props = {
 
 /** Names no scene, so nothing is given away. */
 export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
-  const { board, dossiers, compendium, gm, sessions } = useServices();
+  const { board, dossiers, compendium, ending, gm, profiles, sessions } = useServices();
   const library = useMapShelf();
   const { state } = useLoad(() => dossiers.currentScene(campaignId), [dossiers, campaignId]);
+  const { state: measured } = useLoad(
+    () => hardnessOf({ dossiers, ending, compendium, profiles }, campaignId),
+    [dossiers, ending, compendium, profiles, campaignId, nobody],
+  );
   const [status, setStatus] = useState('');
   const [failed, setFailed] = useState(false);
+  const [chosen, setChosen] = useState(false);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [mapless, setMapless] = useState<DossierPlace | null>(null);
@@ -37,7 +43,24 @@ export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
   if (!unopened || done || library.shelf.status !== 'ready') return null;
   const { maps } = library.shelf;
 
+  // Once the group is somewhere its foes may already stand there.
+  const hardness =
+    measured.status === 'ready' && !arrived && !nobody && !chosen ? measured.data : null;
+
+  const adapt = async () => {
+    setBusy(true);
+    const problem = await hardness?.adapt();
+    if (problem) {
+      setBusy(false);
+      setFailed(true);
+      setStatus(problem);
+      return;
+    }
+    await begin();
+  };
+
   const begin = async () => {
+    setChosen(true);
     setBusy(true);
     setFailed(false);
     const outcome = await startAdventure(
@@ -100,7 +123,23 @@ export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
           propias: elígelo o créalo en «Plazas».
         </p>
       ) : null}
+      {hardness ? (
+        <p class="form-note start-hard">
+          <strong>
+            Es dura para vuestro nivel: {hardness.hard} de sus {hardness.fights} combates os
+            superan.
+          </strong>{' '}
+          Al adaptarla hay menos enemigos o más flojos, y la historia no cambia. Si la jugáis tal
+          cual, os vendrá bien sumar compañeros de la IA en{' '}
+          <a href={withBase(`/campanas/${campaignId}`)}>«Plazas»</a>.
+        </p>
+      ) : null}
       <div class="dossier-actions">
+        {hardness ? (
+          <button type="button" class="button" disabled={busy} onClick={() => void adapt()}>
+            Adaptar los enemigos y empezar
+          </button>
+        ) : null}
         {nobody ? (
           <a class="cta" href={withBase(`/campanas/${campaignId}`)}>
             Elegir personajes
@@ -108,11 +147,11 @@ export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
         ) : null}
         <button
           type="button"
-          class={nobody ? 'button button-quiet' : 'button'}
+          class={nobody || hardness ? 'button button-quiet' : 'button'}
           disabled={busy}
           onClick={() => void begin()}
         >
-          {failed ? 'Probar otra vez' : 'Empezar la aventura'}
+          {hardness ? 'Jugarla tal cual' : failed ? 'Probar otra vez' : 'Empezar la aventura'}
         </button>
       </div>
       <p class={failed ? 'form-error' : 'form-note'} role="status">
