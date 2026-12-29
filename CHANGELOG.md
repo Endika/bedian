@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.384.2](https://github.com/Endika/bedian/compare/v0.384.1...v0.384.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* make the walk that follows a blow after coming closer ([8ec4e98](https://github.com/Endika/bedian/commit/8ec4e98eeabe899a9cb9747b9f18302c33aab341))
+
 ## [0.384.1](https://github.com/Endika/bedian/compare/v0.384.0...v0.384.1) (2026-12-29)
 
 
