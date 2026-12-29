@@ -61,6 +61,32 @@ describe('the number of steps', () => {
   });
 });
 
+describe('a turn that did something and told nothing', () => {
+  const done = { toolCalls: [rollCall('r')] };
+  const playing = async (...steps: Step[]) => {
+    const { handler, requests } = setup({ limits: { maxSteps: 6 }, steps });
+    const { blocks } = ok(await handler(GM, body()));
+    return { blocks, requests };
+  };
+
+  test('is asked to tell it before it ends', async () => {
+    const { blocks, requests } = await playing(done, {}, { narration: say('Falla.') });
+    expect(blocks).toStrictEqual(say('Falla.'));
+    expect(requests.map(({ mustTell }) => mustTell)).toStrictEqual([undefined, undefined, true]);
+    expect(JSON.stringify(requests[2])).toContain('- nothing was told: the table does not know');
+  });
+
+  test('is asked only once', async () => {
+    expect((await playing(done, {}, {}, {})).requests).toHaveLength(3);
+  });
+
+  test('is let be when it was told along with the calls, or when nothing was done', async () => {
+    const told = { ...done, narration: say('Falla.') };
+    expect((await playing(told, {}, {})).requests).toHaveLength(2);
+    expect((await playing({}, {}, {})).requests).toHaveLength(1);
+  });
+});
+
 describe('the time budget', () => {
   test('no new step starts once the budget is spent, to the millisecond', async () => {
     const { handler, requests } = setup({
