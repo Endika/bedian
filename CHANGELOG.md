@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.384.0](https://github.com/Endika/bedian/compare/v0.383.0...v0.384.0) (2026-12-29)
+
+
+### Features
+
+* raise the daily allowance of a person to six dollars ([ae0d8fb](https://github.com/Endika/bedian/commit/ae0d8fbf9505b2fa51e6763974618cd3e07f117b))
+
 ## [0.383.0](https://github.com/Endika/bedian/compare/v0.382.1...v0.383.0) (2026-12-29)
 
 
