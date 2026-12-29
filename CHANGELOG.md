@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.378.0](https://github.com/Endika/bedian/compare/v0.377.0...v0.378.0) (2026-12-29)
+
+
+### Features
+
+* say from which cells a spell spares the friends of its caster ([3eb16df](https://github.com/Endika/bedian/commit/3eb16dfabefb627831a2163fd25e6fe7c68083e4))
+
 ## [0.377.0](https://github.com/Endika/bedian/compare/v0.376.0...v0.377.0) (2026-12-29)
 
 
