@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.381.0](https://github.com/Endika/bedian/compare/v0.380.0...v0.381.0) (2026-12-29)
+
+
+### Features
+
+* let traps go off under any creature ([552d6e2](https://github.com/Endika/bedian/commit/552d6e25b6ce3af29174dce5fdfd19727797321f))
+
 ## [0.380.0](https://github.com/Endika/bedian/compare/v0.379.1...v0.380.0) (2026-12-29)
 
 
