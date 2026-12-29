@@ -33,6 +33,12 @@ test('has seen nothing before the first call', () => {
   });
 });
 
+test('a list that is not of the diary leaves no lines', async () => {
+  const { recorder, ask } = setup();
+  await ask('/rest/v1/maps?campaign_id=eq.c1', [{ seq: 1 }]);
+  expect(recorder.seen()).toMatchObject({ campaignId: null, lines: [] });
+});
+
 test('an answer that is not JSON leaves nothing to keep', async () => {
   const { recorder } = setup();
   await recorder.watch(async () => new Response('oops'))(`${URL_BASE}/functions/v1/combat/view`);
