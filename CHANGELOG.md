@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.374.0](https://github.com/Endika/bedian/compare/v0.373.0...v0.374.0) (2026-12-29)
+
+
+### Features
+
+* delete the settled messages of players ([7baf974](https://github.com/Endika/bedian/commit/7baf9747117af2d98483d9fd49076b9d3064a3bc))
+
 ## [0.373.0](https://github.com/Endika/bedian/compare/v0.372.0...v0.373.0) (2026-12-29)
 
 
