@@ -3,8 +3,8 @@ export type BudgetLimits = {
   monthlyTotalMicrousd: number;
 };
 
-/** Proposed figures, 2 USD a day per person and 10 USD a month overall; still to be confirmed. */
+/** 4 USD a day per person and 10 USD a month overall. */
 export const DEFAULT_LIMITS: BudgetLimits = {
-  dailyPerPersonMicrousd: 2_000_000,
+  dailyPerPersonMicrousd: 4_000_000,
   monthlyTotalMicrousd: 10_000_000,
 };
