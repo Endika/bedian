@@ -10,7 +10,7 @@ import type { FeatureResult } from './featureUse';
 import { GRAPPLED } from './lostHold';
 import type { Fighter } from './ports';
 import { clearLine } from './reach';
-import { easiestSave, resolveSaves } from './saveResolution';
+import { easiestSave, resolveSaves, type SaveResult } from './saveResolution';
 
 const HOLDS = {
   grapple: { name: 'Agarre', conditionId: GRAPPLED },
@@ -74,6 +74,7 @@ export async function planHold(
       ),
       dc: BASE_DC + hands.bonus,
       damage: [],
+      // Stryker disable next-line BooleanLiteral: equivalent, there is no damage to halve
       halfOnSuccess: false,
       conditionId,
     },
@@ -90,7 +91,7 @@ export async function planHold(
       sheets,
       spent: [spentOn('action', token.id)],
       events: [...said, ...events],
-      result: { saves, works: saves.every(({ outcome }) => outcome === 'failure') },
+      result: { saves, works: (saves[0] as SaveResult).outcome === 'failure' },
     },
   };
 }
