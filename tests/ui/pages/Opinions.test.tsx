@@ -87,6 +87,30 @@ test('settles one and counts those that wait', async () => {
   expect(screen.getByText('Sin resolver: 1')).toBeTruthy();
 });
 
+test('deletes a settled one for good, only once it is confirmed', async () => {
+  const settled = { ...bug, settled: true };
+  const feedback = await open(createFakeFeedback({ reader: true, opinions: [settled, praise] }));
+  await screen.findByText('Sin resolver: 1');
+  const ask = () => fireEvent.click(screen.getByRole('button', { name: 'Borrar' }));
+  const dialog = () => within(screen.getByRole('alertdialog'));
+  ask();
+  fireEvent.click(dialog().getByRole('button', { name: 'Conservar' }));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(feedback.opinions).toHaveLength(2);
+  feedback.fail('network');
+  ask();
+  fireEvent.click(dialog().getByRole('button', { name: 'Borrar' }));
+  expect((await dialog().findByRole('alert')).textContent).not.toBe('');
+  fireEvent.click(dialog().getByRole('button', { name: 'Conservar' }));
+  ask();
+  expect(dialog().queryByRole('alert')).toBeNull();
+  feedback.fail(null);
+  fireEvent.click(dialog().getByRole('button', { name: 'Borrar' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(screen.queryByText('La puerta no abre.')).toBeNull();
+  expect(feedback.opinions.map(({ id }) => id)).toStrictEqual(['f2']);
+});
+
 test('does not exist for anybody else, nor its link in the account', async () => {
   await open(createFakeFeedback({ opinions: [bug] }));
   expect(await screen.findByRole('heading', { name: 'No encontrado' })).toBeTruthy();

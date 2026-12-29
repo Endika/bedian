@@ -20,6 +20,7 @@ export type SupabaseFeedbackApi = {
     args: { p_kind: FeedbackKind; p_message: string; p_moment: Moment | null },
   ): Reply;
   rpc(fn: 'settle_feedback', args: { p_id: string; p_settled: boolean }): Reply;
+  rpc(fn: 'delete_feedback', args: { p_id: string }): Reply;
   rpc(fn: 'reads_feedback' | 'export_feedback'): Reply;
   /** Row level security: their own, or everything for a reader. */
   from(table: 'feedback'): {
@@ -45,6 +46,10 @@ const readRows = reader(
 const isRows = (data: unknown): data is object[] => Array.isArray(data);
 
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
+
+/** The database answers whether it found it and let the person. */
+const whetherDone = (data: unknown): FeedbackResult<null> =>
+  data === true ? { ok: true, value: null } : UNKNOWN;
 
 export function createSupabaseFeedback(api: SupabaseFeedbackApi): FeedbackGateway {
   const asked = <T>(
@@ -90,10 +95,8 @@ export function createSupabaseFeedback(api: SupabaseFeedbackApi): FeedbackGatewa
         },
       ),
     settle: (id, settled) =>
-      asked(
-        () => api.rpc('settle_feedback', { p_id: id, p_settled: settled }),
-        (data) => (data === true ? { ok: true, value: null } : UNKNOWN),
-      ),
+      asked(() => api.rpc('settle_feedback', { p_id: id, p_settled: settled }), whetherDone),
+    remove: (id) => asked(() => api.rpc('delete_feedback', { p_id: id }), whetherDone),
     exportMine: () =>
       asked(
         () => api.rpc('export_feedback'),

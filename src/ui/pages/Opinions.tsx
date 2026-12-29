@@ -7,7 +7,9 @@ import { useSessionState } from '../auth/SessionProvider';
 import { SeenBoard } from '../feedback/SeenBoard';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
+import { ConfirmDialog } from './characters/ConfirmDialog';
 import { NotFound } from './NotFound';
+import './characters/sheet/sheet.css';
 import './opinions.css';
 
 const SEEN_AS: Readonly<Record<string, string>> = { gm: 'el máster', [PARTY_VIEWER]: 'el grupo' };
@@ -83,7 +85,9 @@ function MomentDetail({ moment }: { moment: ToldMoment }) {
   );
 }
 
-function OpinionItem({ opinion, onSettle }: { opinion: Opinion; onSettle(): void }) {
+type ItemProps = { opinion: Opinion; onSettle(): void; onRemove(): void };
+
+function OpinionItem({ opinion, onSettle, onRemove }: ItemProps) {
   const [open, setOpen] = useState(false);
   const moment = open ? readMoment(opinion.moment) : null;
   return (
@@ -110,6 +114,11 @@ function OpinionItem({ opinion, onSettle }: { opinion: Opinion; onSettle(): void
         <button type="button" class="button button-quiet" onClick={onSettle}>
           {opinion.settled ? 'Volver a abrir' : 'Marcar como resuelto'}
         </button>
+        {opinion.settled ? (
+          <button type="button" class="button button-quiet" onClick={onRemove}>
+            Borrar
+          </button>
+        ) : null}
       </div>
       {!open ? null : moment ? (
         <MomentDetail moment={moment} />
@@ -128,6 +137,9 @@ export function Opinions() {
   const [reader, setReader] = useState<boolean | null>(null);
   const [opinions, setOpinions] = useState<readonly Opinion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Opinion | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
@@ -155,6 +167,23 @@ export function Opinions() {
       );
   };
 
+  const keep = () => {
+    setRemoving(null);
+    setRemoveError(null);
+  };
+
+  const remove = async ({ id }: Opinion) => {
+    setBusy(true);
+    const answer = await feedback.remove(id);
+    setBusy(false);
+    if (!answer.ok) {
+      setRemoveError(feedbackErrorMessage(answer.error));
+      return;
+    }
+    keep();
+    setOpinions((all) => all?.filter((known) => known.id !== id) ?? null);
+  };
+
   if (reader === null) return <PageHeader title="Un momento…" />;
   if (!reader) return <NotFound />;
   const waiting = opinions?.filter(({ settled }) => !settled).length;
@@ -168,9 +197,27 @@ export function Opinions() {
       {opinions?.length === 0 ? <p>Todavía no ha llegado ningún mensaje.</p> : null}
       <ul class="opinions">
         {opinions?.map((opinion) => (
-          <OpinionItem key={opinion.id} opinion={opinion} onSettle={() => settle(opinion)} />
+          <OpinionItem
+            key={opinion.id}
+            opinion={opinion}
+            onSettle={() => settle(opinion)}
+            onRemove={() => setRemoving(opinion)}
+          />
         ))}
       </ul>
+      {removing ? (
+        <ConfirmDialog
+          id="remove-opinion"
+          title="¿Borrar este mensaje?"
+          body="Se borra para siempre, con lo que se veía en pantalla. No se puede deshacer."
+          confirmLabel="Borrar"
+          cancelLabel="Conservar"
+          busy={busy}
+          error={removeError}
+          onConfirm={() => remove(removing)}
+          onCancel={keep}
+        />
+      ) : null}
     </>
   );
 }

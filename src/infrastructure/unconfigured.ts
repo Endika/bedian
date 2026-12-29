@@ -276,7 +276,7 @@ export function createUnconfiguredTowns(): TownGateway {
 
 export function createUnconfiguredFeedback(): FeedbackGateway {
   const off = async () => UNAVAILABLE;
-  return { send: off, isReader: off, list: off, settle: off, exportMine: off };
+  return { send: off, isReader: off, list: off, settle: off, remove: off, exportMine: off };
 }
 
 export function createUnconfiguredEnding(): EndingGateway {

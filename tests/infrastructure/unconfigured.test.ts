@@ -338,5 +338,6 @@ test('the feedback adapter answers network', async () => {
   expect(await feedback.isReader()).toStrictEqual(network);
   expect(await feedback.list()).toStrictEqual(network);
   expect(await feedback.settle('id', true)).toStrictEqual(network);
+  expect(await feedback.remove('id')).toStrictEqual(network);
   expect(await feedback.exportMine()).toStrictEqual(network);
 });
