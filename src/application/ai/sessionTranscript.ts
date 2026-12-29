@@ -100,6 +100,7 @@ function sentence(
     }
     case 'session':
     case 'gm_mode':
+    case 'gm_lost':
     case 'combat_area':
     case 'map_wanted':
       return null;

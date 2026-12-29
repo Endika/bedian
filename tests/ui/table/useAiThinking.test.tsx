@@ -18,15 +18,15 @@ test('the table waits for the AI, and no longer than it could take since its las
   const { result, rerender } = renderHook(({ state }) => useAiThinking(state, true), {
     initialProps: { state: at(1) },
   });
-  expect(result.current).toBe('El máster está pensando…');
+  expect(result.current).toStrictEqual({ text: 'El máster está pensando…', step: null });
   pass(GIVE_UP_MS - 1);
   rerender({ state: at(2) });
   pass(GIVE_UP_MS - 1);
-  expect(result.current).toBe('El máster está pensando…');
+  expect(result.current).toStrictEqual({ text: 'El máster está pensando…', step: null });
   pass(1);
   expect(result.current).toBeNull();
   rerender({ state: at(3) });
-  expect(result.current).toBe('El máster está pensando…');
+  expect(result.current).toStrictEqual({ text: 'El máster está pensando…', step: null });
   rerender({ state: turnState() });
   expect(result.current).toBeNull();
 });

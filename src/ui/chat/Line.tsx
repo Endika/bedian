@@ -62,6 +62,12 @@ export function Line({ line, speakers, now, face }: LineProps) {
       return <Separator seq={line.seq} label={sessionLabel(line, now())} />;
     case 'gm_mode':
       return <Separator seq={line.seq} label={gmModeLabel(line.mode)} />;
+    case 'gm_lost':
+      return (
+        <li data-seq={line.seq} class="chat-line chat-lost">
+          {time} {line.text}
+        </li>
+      );
     case 'rest':
       return (
         <Separator seq={line.seq} label={line.endsDay ? restSeparator(line.day, line.days) : null}>

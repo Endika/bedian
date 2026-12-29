@@ -17,6 +17,9 @@ const row = {
   last_error: 'timeout',
   busy_until: null,
   updated_at: '2027-05-30T10:00:00+00:00',
+  doing: 'moving',
+  step: 2,
+  max_steps: 6,
 };
 
 describe('turnStateFromRow', () => {
@@ -32,7 +35,12 @@ describe('turnStateFromRow', () => {
       lastError: 'timeout',
       busyUntil: null,
       updatedAt: Date.parse('2027-05-30T10:00:00Z'),
+      progress: { doing: 'moving', step: 2, maxSteps: 6 },
     });
+  });
+
+  test.each(['doing', 'step', 'max_steps'])('has no progress without its %s', (column) => {
+    expect(turnStateFromRow({ ...row, [column]: null })?.progress).toBeNull();
   });
 
   test.each(['out_of_budget'])('knows the error %s', (error) => {
@@ -42,6 +50,7 @@ describe('turnStateFromRow', () => {
   test.each([
     ['an instant that is a number', { updated_at: 5 }],
     ['a game master phase with no step', { gm_step: null }],
+    ['a deed it does not know', { doing: 'plotting' }],
   ])('refuses %s', (_name, change) => {
     expect(turnStateFromRow({ ...row, ...change })).toBeNull();
   });

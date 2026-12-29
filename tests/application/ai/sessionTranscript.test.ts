@@ -105,6 +105,7 @@ describe('what a line says', () => {
 
   test('the line that says who runs the game is no part of what happened', () => {
     expect(transcriptOf('gm', [line(1, { kind: 'gm_mode', mode: 'ia' })])).toStrictEqual([]);
+    expect(transcriptOf('gm', [line(1, { kind: 'gm_lost', reason: 'timeout' })])).toStrictEqual([]);
     expect(
       transcriptOf('gm', [line(1, { kind: 'map_wanted', placeId: 'p', companionIds: [] })]),
     ).toStrictEqual([]);

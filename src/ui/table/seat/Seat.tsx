@@ -10,6 +10,7 @@ import { fightOn } from '../../../application/effects/combatDice';
 import { storyBegun } from '../../../application/gamelog/storyBegun';
 import { mayAskForRest } from '../../../application/rest/askForRest';
 import { sessionClosed } from '../../../application/table/sessionClosed';
+import { turnBanner } from '../../../application/table/turnBanner';
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import { type BoardChoice, BoardMenu } from '../../board/BoardMenu';
 import { TableBoard } from '../../board/TableBoard';
@@ -79,6 +80,15 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
   const [cellFeet, setCellFeet] = useState<number | null>(null);
   const sheet = useSheetShown(boardTokens, { userId, isGm }, seats);
+  const closed = gmMode === 'ia' && sessionClosed(record.events);
+  const turnNote = turnBanner(
+    turn.state,
+    { isGm },
+    seats,
+    turn.aiAvailable,
+    combat.view,
+    closed,
+  ).text;
   const withCopilot = isGm && gmMode === 'copiloto';
   const layout = useSeatLayout(wide, {
     copilot: withCopilot,
@@ -187,7 +197,8 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
           isGm={isGm}
           seats={seats}
           combat={combat}
-          closed={gmMode === 'ia' && sessionClosed(record.events)}
+          closed={closed}
+          quiet={chatVisible}
         >
           <TurnBar
             campaignId={campaignId}
@@ -287,6 +298,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             companions={companions}
             queued={gmMode !== 'humano' && turn.state.phase !== 'players'}
             thinking={thinking}
+            turnNote={turnNote}
             onReading={() => layout.setAbsorbed(true)}
             active={chatVisible}
             rolling={

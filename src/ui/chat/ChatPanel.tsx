@@ -7,6 +7,7 @@ import type { GameActor } from '../../application/gamelog/GameEvent';
 import { foldRuns, holds } from '../../application/gamelog/runs';
 import { type TimelineEntry, toTimeline } from '../../application/gamelog/timeline';
 import type { Speakers } from '../../application/table/speakers';
+import type { Waiting } from '../../application/table/turnBanner';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { usePortraits } from '../board/usePortraits';
 import { Composer } from './Composer';
@@ -27,7 +28,8 @@ type Props = {
   /** The round is past the players: what is said now waits for the game master's next answer. */
   queued?: boolean;
   /** While the AI answers nobody may write; null when nothing is awaited. */
-  thinking?: string | null;
+  thinking?: Waiting | null;
+  turnNote?: string | null;
   onReading?(): void;
   /** A hidden chat goes back to the newest line when it shows. */
   active?: boolean;
@@ -60,6 +62,7 @@ export function ChatPanel({
   whoOf,
   queued = false,
   thinking = null,
+  turnNote = null,
   onReading,
   active = true,
   rolling,
@@ -186,6 +189,7 @@ export function ChatPanel({
         aiRuns={aiRuns}
         queued={queued}
         thinking={thinking}
+        turnNote={turnNote}
         tokens={tokens}
         selectedId={selectedId}
         turnOf={turnOf}

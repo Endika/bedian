@@ -249,6 +249,8 @@ describe('the line of the mode of the game master', () => {
     expect(
       toChatLines([event(2, { kind: 'map_wanted', placeId: 'p', companionIds: [] })], who),
     ).toStrictEqual([]);
+    const [lost] = toChatLines([event(1, { kind: 'gm_lost', reason: 'out_of_budget' })], who);
+    expect(lost).toMatchObject({ kind: 'gm_lost', seq: 1, text: expect.stringContaining('IA') });
     const [line] = toChatLines([event(2, { kind: 'gm_mode', mode: 'humano' })], who);
     expect(line).toStrictEqual({
       seq: 2,

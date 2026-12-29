@@ -1,3 +1,4 @@
+import { GM_DOINGS, type GmDoing } from '../../domain/campaign/gmDoing';
 import {
   integer,
   literal,
@@ -11,7 +12,7 @@ import {
 
 /** Only the granted columns, never the lease. */
 export const TURN_COLUMNS =
-  'round, phase, gm_step, opened_by, acting_seat_id, attempts, retry_at, last_error, busy_until, updated_at';
+  'round, phase, gm_step, opened_by, acting_seat_id, attempts, retry_at, last_error, busy_until, updated_at, doing, step, max_steps';
 
 /** Per step, before the round gives up. */
 export const MAX_ATTEMPTS = 3;
@@ -35,7 +36,11 @@ export type TurnState = {
   lastError: TurnFailure | null;
   busyUntil: number | null;
   updatedAt: number;
+  /** What the AI game master is at; null before its first step. */
+  progress: GmProgress | null;
 };
+
+export type GmProgress = { doing: GmDoing; step: number; maxSteps: number };
 
 /** A table that never had a round is with the players. */
 export const IDLE_TURN: TurnState = {
@@ -49,6 +54,7 @@ export const IDLE_TURN: TurnState = {
   lastError: null,
   busyUntil: null,
   updatedAt: 0,
+  progress: null,
 };
 
 const instant: Parser<number> = (value) => {
@@ -77,6 +83,9 @@ const row = shape({
   ),
   busy_until: nullable(instant),
   updated_at: instant,
+  doing: nullable(literal<GmDoing>(...GM_DOINGS)),
+  step: nullable(integer),
+  max_steps: nullable(integer),
 });
 
 export function turnStateFromRow(raw: unknown): TurnState | null {
@@ -93,6 +102,10 @@ export function turnStateFromRow(raw: unknown): TurnState | null {
     lastError: read.last_error,
     busyUntil: read.busy_until,
     updatedAt: read.updated_at,
+    progress:
+      read.doing === null || read.step === null || read.max_steps === null
+        ? null
+        : { doing: read.doing, step: read.step, maxSteps: read.max_steps },
   };
 }
 

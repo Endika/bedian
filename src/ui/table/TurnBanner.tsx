@@ -14,6 +14,8 @@ type Props = {
   combat: CombatState;
   /** The last session is over and nobody has gone on playing. */
   closed?: boolean;
+  /** The chat in sight says the same: only what asks for something takes room. */
+  quiet?: boolean;
   children?: ComponentChildren;
 };
 
@@ -23,7 +25,15 @@ const LABELS = {
   'end-turn': END_TURN,
 } as const satisfies Record<NonNullable<Banner['action']>, string>;
 
-export function TurnBanner({ turn, isGm, seats, combat, closed = false, children }: Props) {
+export function TurnBanner({
+  turn,
+  isGm,
+  seats,
+  combat,
+  closed = false,
+  quiet = false,
+  children,
+}: Props) {
   const banner = turnBanner(turn.state, { isGm }, seats, turn.aiAvailable, combat.view, closed);
   const busy = banner.action === 'end-turn' ? combat.busy : turn.busy;
   const run = () => {
@@ -31,8 +41,15 @@ export function TurnBanner({ turn, isGm, seats, combat, closed = false, children
     if (banner.action === 'retry') return turn.retry();
     return banner.action === 'end-turn' ? combat.endTurn() : turn.endAnswer();
   };
+  const idle =
+    quiet &&
+    combat.view === null &&
+    banner.action === null &&
+    !turn.asking &&
+    turn.error === null &&
+    combat.error === null;
   return (
-    <section class="turn-banner" aria-label="Turno de la mesa">
+    <section class={idle ? 'visually-hidden' : 'turn-banner'} aria-label="Turno de la mesa">
       {turn.asking ? (
         <NobodyStanding isGm={isGm} onGoOn={turn.goOn} onEnd={combat.end} />
       ) : (

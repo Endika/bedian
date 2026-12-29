@@ -177,6 +177,28 @@ describe('a line of the mode of the game master', () => {
   );
 });
 
+describe('a line of a game master that gave up', () => {
+  const lost = (body: unknown) => gameEventFromRow(row({ kind: 'gm_lost', body }))?.content;
+
+  test.each(['unavailable', 'timeout', 'invalid_reply', 'out_of_budget'])(
+    'reads that it was for %s, and what it was doing if it says so',
+    (reason) => {
+      expect(lost({ reason })).toStrictEqual({ kind: 'gm_lost', reason });
+      expect(lost({ reason, doing: 'moving' })).toStrictEqual({
+        kind: 'gm_lost',
+        reason,
+        doing: 'moving',
+      });
+    },
+  );
+
+  test('is left out when it says neither in known words', () => {
+    expect(lost({ reason: 'boredom' })).toBeUndefined();
+    expect(lost({ reason: 'timeout', doing: 'plotting' })).toBeUndefined();
+    expect(lost({})).toBeUndefined();
+  });
+});
+
 describe('a line of a place that waits for its map', () => {
   const wanted = (body: unknown) => gameEventFromRow(row({ kind: 'map_wanted', body }))?.content;
 

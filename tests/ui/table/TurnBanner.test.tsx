@@ -19,18 +19,23 @@ afterEach(cleanup);
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const seats = [{ id: 's1', characters: [{ id: 'c1', name: 'Ada', principal: true }] }];
 
-function Banner({ isGm }: { isGm: boolean }) {
+function Banner({ isGm, quiet }: { isGm: boolean; quiet: boolean }) {
   const turn = useTurn(CAMPAIGN, 'viewer');
   const combat = useCombat(CAMPAIGN, 'party');
-  return <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat} />;
+  return <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat} quiet={quiet} />;
 }
 
-function mount(turn: FakeTurn, isGm = false, combat: FakeCombat = createFakeCombat()) {
+function mount(
+  turn: FakeTurn,
+  isGm = false,
+  combat: FakeCombat = createFakeCombat(),
+  quiet = false,
+) {
   render(
     <ServicesProvider
       services={{ turn, combat, tableEvents: createFakeTableEvents() } as unknown as Services}
     >
-      <Banner isGm={isGm} />
+      <Banner isGm={isGm} quiet={quiet} />
     </ServicesProvider>,
   );
 }
@@ -42,6 +47,19 @@ describe('the banner above the chat', () => {
     mount(createFakeTurn());
     expect(status().textContent).toBe('Os toca: ¿qué hacéis?');
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('takes no room beside a chat that says the same, unless it asks for something', async () => {
+    const region = () => screen.getByRole('region', { name: 'Turno de la mesa' }).className;
+    mount(createFakeTurn());
+    expect(region()).toBe('turn-banner');
+    cleanup();
+    mount(createFakeTurn(), false, createFakeCombat(), true);
+    expect(region()).toBe('visually-hidden');
+    expect(status().textContent).toBe('Os toca: ¿qué hacéis?');
+    cleanup();
+    mount(createFakeTurn(turnState({ lastError: 'timeout' })), false, createFakeCombat(), true);
+    await waitFor(() => expect(region()).toBe('turn-banner'));
   });
 
   test('says the AI is thinking, and which attempt it is on', async () => {
