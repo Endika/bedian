@@ -36,3 +36,15 @@ export const toolInputSchema = (tool: GmTool): JsonSchema => ({
     .map(([name]) => name),
   additionalProperties: false,
 });
+
+/** Of what the table hears. */
+export const blockSchema: JsonSchema = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: ['narration', 'speech'] },
+    speakerId: { type: 'string' },
+    text: { type: 'string' },
+  },
+  required: ['kind', 'text'],
+  additionalProperties: false,
+};

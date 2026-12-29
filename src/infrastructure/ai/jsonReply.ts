@@ -1,7 +1,7 @@
 import type { ContextBlock } from '../../application/ai/GameMasterAI';
 import type { GmTool, RawToolCall } from '../../application/ai/toolSpec';
 import { isObject } from '../../domain/shared/schema';
-import { type JsonSchema, toolInputSchema } from './toolSchema';
+import { blockSchema, type JsonSchema, toolInputSchema } from './toolSchema';
 
 /** For models without tool calling of their own. */
 export type JsonReply = { narration: unknown; toolCalls: RawToolCall[] };
@@ -18,17 +18,6 @@ const callSchema = (tool: GmTool): JsonSchema => ({
   required: ['id', 'name', 'arguments'],
   additionalProperties: false,
 });
-
-const blockSchema: JsonSchema = {
-  type: 'object',
-  properties: {
-    kind: { type: 'string', enum: ['narration', 'speech'] },
-    speakerId: { type: 'string' },
-    text: { type: 'string' },
-  },
-  required: ['kind', 'text'],
-  additionalProperties: false,
-};
 
 /** So a provider that can constrain its output does. */
 export const replySchema = (tools: readonly GmTool[]): JsonSchema => ({
