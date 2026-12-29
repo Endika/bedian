@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { castsFromAside, saidToMove, saysDisengage } from '../../../src/server/ai/saidToMove';
+import {
+  castsFromAside,
+  saidToMove,
+  saysDisengage,
+  saysTwoWalks,
+} from '../../../src/server/ai/saidToMove';
 
 describe('whether a player said that their character moves', () => {
   test.each([
@@ -85,4 +90,20 @@ test.each([
   ['Lo dejo todo entredestrabado.', false],
 ])('«%s» disengages: %s', (wrote, does) => {
   expect(saysDisengage(wrote)).toBe(does);
+});
+
+test.each([
+  ['Me acerco a Snag y le ataco, luego corro hasta la puerta.', true],
+  ['Corro a la mesa y salto.', true],
+  ['Avanzo. Retrocedo.', true],
+  ['Avanzo después retrocedo', true],
+  ['Avanzo despues retrocedo', true],
+  ['Avanzo entonces retrocedo', true],
+  ['Avanzo e intento huir', true],
+  ['Corro hasta la puerta y le ataco.', false],
+  ['Corro corriendo hasta la puerta.', false],
+  ['Vale, me acerco y le ataco.', false],
+  ['Le ataco y le ataco.', false],
+])('«%s» tells of two walks: %s', (wrote, does) => {
+  expect(saysTwoWalks(wrote)).toBe(does);
 });
