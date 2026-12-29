@@ -55,12 +55,14 @@ export const isTooHard = (
   return groups !== null && total(groups) > most;
 };
 
-/** A monster that goes by a name passes for a person. */
-const kindOf = ({ foe, name }: Group): string =>
-  foe.type === 'monstrosity' && name !== undefined ? 'humanoid' : foe.type;
+const PASS_FOR_PEOPLE = ['monstrosity', 'fey'];
 
-/** The strongest of its kind worth at most `most`, better if of its size, or the weakest there is. */
-function weaker(group: Group, groups: readonly Group[], bestiary: readonly Foe[], most: number) {
+/** A shapeshifter or a hag that goes by a name stays in the shape of a person. */
+const kindOf = ({ foe, name }: Group): string =>
+  name !== undefined && PASS_FOR_PEOPLE.includes(foe.type) ? 'humanoid' : foe.type;
+
+/** The next weaker of its kind, better if of its size. */
+function weaker(group: Group, groups: readonly Group[], bestiary: readonly Foe[]) {
   const kin = bestiary
     .filter(
       ({ id, type, challengeRating }) =>
@@ -69,20 +71,17 @@ function weaker(group: Group, groups: readonly Group[], bestiary: readonly Foe[]
         !groups.some(({ foe }) => foe.id === id),
     )
     .sort((a, b) => b.challengeRating - a.challengeRating || a.id.localeCompare(b.id));
-  const fits = kin.filter(({ challengeRating }) => xpOfRating(challengeRating) <= most);
-  const alike = fits.find(({ sizes }) => sizes.some((size) => group.foe.sizes.includes(size)));
-  return alike ?? fits[0] ?? kin.at(-1);
+  return kin.find(({ sizes }) => sizes.some((size) => group.foe.sizes.includes(size))) ?? kin[0];
 }
 
 /** One foe less, a weaker one in its place, or one kind of the nameless less; null when nothing more can give. */
-function eased(groups: readonly Group[], bestiary: readonly Foe[], most: number): Group[] | null {
+function eased(groups: readonly Group[], bestiary: readonly Foe[]): Group[] | null {
   const crowd = groups.reduce((most, group) => (group.count > most.count ? group : most));
   if (crowd.count > 1) {
     return groups.map((group) => (group === crowd ? { ...group, count: group.count - 1 } : group));
   }
   const chief = groups.reduce((top, group) => (xpOf(group) > xpOf(top) ? group : top));
-  const left = most - (total(groups) - xpOf(chief));
-  const foe = weaker(chief, groups, bestiary, left);
+  const foe = weaker(chief, groups, bestiary);
   if (foe) {
     const name = chief.name ?? chief.foe.name;
     return groups.map((group) => (group === chief ? { ...group, foe, name } : group));
@@ -99,16 +98,14 @@ function fitEncounter(
   let groups = groupsOf(encounter.foeList, bestiary);
   if (groups === null || total(groups) <= most) return encounter;
   while (total(groups) > most) {
-    const next = eased(groups, bestiary, most);
+    const next = eased(groups, bestiary);
     if (next === null) break;
     groups = next;
   }
   return {
     ...encounter,
     foes: groups
-      .map(({ foe, count, name }) =>
-        foePartOf({ count, name: foe.name, ...(name === undefined ? {} : { called: name }) }),
-      )
+      .map(({ foe, count, name }) => foePartOf({ count, name: foe.name, called: name }))
       .join(FOE_SEPARATOR),
     foeList: groups.map(({ foe, count, name }) => ({
       monsterId: foe.id,

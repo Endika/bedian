@@ -6,7 +6,7 @@ const FOE = /^([1-9]\d?) × (\S.*?)(?: \((\S[^()]*)\))?$/;
 export type FoePart = {
   count: number;
   name: string;
-  called?: string;
+  called?: string | undefined;
 };
 
 export function parseFoePart(part: string): FoePart | null {
