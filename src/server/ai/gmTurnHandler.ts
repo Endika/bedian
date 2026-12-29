@@ -371,11 +371,11 @@ export function playGmTurn<Tool extends { name: string }>(
     }
     return result;
   };
-  let walkTried = false;
-  let actedSince = false;
+  /** Whether the walk was the last thing done; null with none sent. */
+  let walked: 'last' | 'before' | null = null;
   const run: ToolRunner = async (table, call) => {
-    if (call.name === 'move_token') walkTried = true;
-    if (ACTS.has(call.name) || call.name === 'cast_spell') actedSince = call.name !== 'move_token';
+    if (call.name === 'move_token') walked = 'last';
+    else if (walked && (ACTS.has(call.name) || call.name === 'cast_spell')) walked = 'before';
     const result = await attempt(table, call);
     if (!result.ok && ASKS_FIRST.has(result.code)) asksFirst = true;
     return result;
@@ -418,7 +418,7 @@ export function playGmTurn<Tool extends { name: string }>(
       leftUndone: () =>
         acts &&
         !asksFirst &&
-        (walkTried ? actedSince && saysTwoWalks(wrote) : saidToMove(wrote, wrote))
+        (walked ? walked === 'before' && saysTwoWalks(wrote) : saidToMove(wrote, wrote))
           ? WALK_TOO
           : undefined,
       closes,

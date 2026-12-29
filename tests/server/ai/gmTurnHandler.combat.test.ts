@@ -716,7 +716,7 @@ describe('the turns of a combat', () => {
       played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
       played.combat.answers.act = { ok: true, round: 1, position: 1 };
       const reply = await playGmTurn(
-        played.deps,
+        { ...played.deps, award: async (_context, call) => succeed(call, {}) },
         context({
           combat: { combatId: 'k1', round: 1, position: 1, plays: false },
           wrote,
@@ -784,7 +784,7 @@ describe('the turns of a combat', () => {
         const cast = {
           ...told,
           toolCalls: [
-            { id: 'c1', name: 'cast_spell', arguments: { tokenId: T1, spellId: 'bless' } },
+            { id: 'c1', name: 'cast_spell', arguments: { characterId: 'c1', spellId: 'bless' } },
           ],
         };
         const looks = {
@@ -793,13 +793,19 @@ describe('the turns of a combat', () => {
         };
 
         test.each([
-          ['is asked for the second one', three, [comes, blow, told, told, told], 4],
-          ['is asked for it after a spell too', three, [comes, cast, told, told, told], 4],
-          ['is not once both are made', three, [comes, blow, comes, told, told], 4],
-          ['is not when nothing was done since the walk', three, [comes, looks, told, told], 3],
-          ['is not when they wrote of one', 'Me acerco y le ataco.', [comes, blow, told, told], 3],
+          ['is asked for the second one', three, [comes, blow, told, told], true],
+          ['is asked for it after a spell too', three, [comes, cast, told, told], true],
+          ['is not once both are made', three, [comes, blow, comes, told, told], false],
+          ['is not when nothing was done since the walk', three, [comes, looks, told, told], false],
+          [
+            'is not when they wrote of one',
+            'Me acerco y le ataco.',
+            [comes, blow, told, told],
+            false,
+          ],
         ])('%s', async (_, wrote, steps, asked) => {
-          expect((await answer(wrote, steps)).requests).toHaveLength(asked);
+          const { requests } = await answer(wrote, steps);
+          expect(JSON.stringify(requests).includes('not all was done')).toBe(asked);
         });
       });
 
