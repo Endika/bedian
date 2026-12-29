@@ -67,6 +67,7 @@ export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter((tool) =>
   const {
     free: _repositioning,
     unlock: _unlocking,
+    said: _quoting,
     withIds: _group,
     amount: _fixed,
     ...args

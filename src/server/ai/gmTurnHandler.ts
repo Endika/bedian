@@ -9,6 +9,7 @@ import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner';
 import { madeUp, wasWhole } from './oncePerSpell';
 import { namedObjects, namesOf } from './proposalNames';
 import type { ProposalStore } from './proposalPorts';
+import { saidToMove } from './saidToMove';
 import { fail, succeed, type ToolResult, type ToolRunner } from './toolResult';
 import { playTurn, type TurnPlay, type TurnReply, type TurnStop } from './turnLoop';
 
@@ -103,6 +104,14 @@ const ONLY_TOLD =
 
 const ALL_REFUSED =
   'every call was refused, so nothing that the answer tells has happened: nobody has walked, opened, struck or taken anything. Send now the calls that do what the player said, move_token first for who has to walk; if it cannot be done, tell only that';
+
+/** What these say is a question for the player, not a call to put right. */
+const ASKS_FIRST: ReadonlySet<string> = new Set(['not_said_to_move', 'friends_there']);
+const NOT_SAID_TO_MOVE =
+  'the player has not said that their character moves, and a walk may cost it a blow: it stays where it is. If their words do say that they move, step back or come closer, send it again with those words in "said", copied as they wrote them. Words that only strike, cast or aim at somebody, hand to hand too, say no walk. If there are none, move nobody: tell what cannot be done from there and ask whether they move or do something else';
+
+const ASK_THEM =
+  'the player waits for a question: tell it again in few words, and end by asking whether they do it all the same, move or do something else';
 
 /** Words a player gives up the turn with (the table's button does it otherwise). */
 const GIVES_UP =
@@ -214,6 +223,20 @@ export function playGmTurn<Tool extends { name: string }>(
       statusOf(target) !== 'up'
     );
   };
+  const movesUnasked = async ({ name, args }: ToolCall): Promise<boolean> => {
+    const { wrote } = context;
+    if (
+      !context.endTurn ||
+      !wrote ||
+      name !== 'move_token' ||
+      saidToMove(String(args.said), wrote)
+    ) {
+      return false;
+    }
+    const tokens = await deps.combat.tokens(context.campaignId);
+    return tokens.some(({ id, characterId }) => id === args.tokenId && characterId !== null);
+  };
+  let asksFirst = false;
   let endDoubted = false;
   const foesLeft = async (): Promise<string> =>
     (await deps.combat.tokens(context.campaignId))
@@ -249,7 +272,7 @@ export function playGmTurn<Tool extends { name: string }>(
   let rolled = false;
   const doubted = new Set<string>();
   const handed = new Set<string>();
-  const run: ToolRunner = async (table, call) => {
+  const attempt: ToolRunner = async (table, call) => {
     if (call.name === END_TURN) return endTurn(call);
     if (began && LOOSE_BLOWS.has(call.name)) return fail(call, 'combat_began', {}, WAITS_ITS_TURN);
     if (call.name === 'end_combat' && !endDoubted) {
@@ -259,6 +282,7 @@ export function playGmTurn<Tool extends { name: string }>(
     }
     const sent = JSON.stringify([call.name, call.args]);
     if (handed.has(sent)) return fail(call, 'already_done', {}, ALREADY_DONE);
+    if (await movesUnasked(call)) return fail(call, 'not_said_to_move', {}, NOT_SAID_TO_MOVE);
     if (await strikesFallen(call)) return fail(call, 'target_fell', {}, SPARED);
     if (await improvises(call)) return fail(call, 'maybe_a_spell', {}, MAYBE_A_SPELL);
     const tokenId = call.args.tokenId as string;
@@ -299,6 +323,11 @@ export function playGmTurn<Tool extends { name: string }>(
     }
     return result;
   };
+  const run: ToolRunner = async (table, call) => {
+    const result = await attempt(table, call);
+    if (!result.ok && ASKS_FIRST.has(result.code)) asksFirst = true;
+    return result;
+  };
   const refresh = async () => {
     if (!changed) return null;
     changed = false;
@@ -328,7 +357,8 @@ export function playGmTurn<Tool extends { name: string }>(
       stepKey: context.stepKey,
       onStep: context.onStep,
       maySayNothing: combat?.plays === true,
-      ifIdle: async (allRefused) => {
+      ifIdle: async (allRefused, asks) => {
+        if (asksFirst) return asks ? undefined : ASK_THEM;
         if (allRefused) return wantsDeeds ? ALL_REFUSED : undefined;
         if (acts) return ONLY_TOLD;
         return combat?.plays ? upInTurn() : undefined;

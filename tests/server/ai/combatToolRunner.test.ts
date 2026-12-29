@@ -166,14 +166,14 @@ describe('attack', () => {
       code: 'out_of_range',
       data: {},
       detail:
-        'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again',
+        'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again. The character of a player moves only if its player said so: if not, ask them',
     });
     combat.answers.act = { ok: false, error: 'no_line_of_sight' };
     expect(
       await run(context('k'), call('attack', { tokenId: T1, targetId: T2, entry: 'x' })),
     ).toMatchObject({
       detail:
-        'a wall or a closed door is between them, and it shelters from an area too: send together move_token next to the target and the attack again, or strike at somebody it sees',
+        'a wall or a closed door is between them, and it shelters from an area too: send together move_token next to the target and the attack again, or strike at somebody it sees. The character of a player moves only if its player said so: if not, ask them',
     });
     combat.answers.act = { ok: false, error: 'no_combat' };
     expect(
