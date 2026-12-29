@@ -23,6 +23,7 @@ export const MATERIAL_LABELS: Readonly<Record<Material, string>> = {
   shallow: 'Agua poco profunda',
   deep: 'Agua profunda',
   lava: 'Lava',
+  chasm: 'Precipicio',
 };
 
 export type FloorChoice = Material | null;

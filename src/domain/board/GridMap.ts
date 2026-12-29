@@ -69,6 +69,7 @@ export const MATERIALS = [
   'shallow',
   'deep',
   'lava',
+  'chasm',
 ] as const;
 export type Material = (typeof MATERIALS)[number];
 
@@ -87,6 +88,7 @@ export const RULE_OF_MATERIAL: Readonly<Record<Material, Terrain>> = {
   shallow: 'difficult',
   deep: 'water',
   lava: 'impassable',
+  chasm: 'impassable',
 };
 
 export type ZoneKind = 'trap' | 'secret' | 'trigger' | 'area';

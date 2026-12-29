@@ -35,7 +35,7 @@ describe('tonesOf', () => {
 
   test('every material has four hex colours, and no two materials share a ground', () => {
     const grounds = MATERIALS.map((material) => tonesOf(material, false).base);
-    expect(new Set(grounds).size).toBe(14);
+    expect(new Set(grounds).size).toBe(15);
     for (const material of MATERIALS) {
       for (const colour of Object.values(tonesOf(material, true))) {
         expect(colour).toMatch(/^#[0-9a-f]{6}$/);
@@ -88,7 +88,7 @@ describe('makeFloor', () => {
       b.paint(material);
     }
     expect(JSON.stringify(first.made)).toBe(JSON.stringify(second.made));
-    expect(new Set(first.made.map((tile) => JSON.stringify(tile.calls))).size).toBe(14);
+    expect(new Set(first.made.map((tile) => JSON.stringify(tile.calls))).size).toBe(15);
   });
 
   test('every tile starts from the ground of its material over the whole tile', () => {

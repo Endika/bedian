@@ -1,8 +1,8 @@
 import type { Material } from '../GridMap';
 
 /**
- * Those a whole room can be made of and still be walked through. Deep water and lava are left to
- * the editor.
+ * Those a whole room can be made of and still be walked through. Deep water, lava and
+ * chasms are left to the editor.
  */
 export const PLAN_MATERIALS = [
   'stone',

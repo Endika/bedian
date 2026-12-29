@@ -17,7 +17,7 @@ const at = (x: number, y: number) => y * 6 + x;
 describe('the names of the materials', () => {
   test('every material has one, in Spanish and different from the rest', () => {
     expect(Object.keys(MATERIAL_LABELS).sort()).toStrictEqual([...MATERIALS].sort());
-    expect(new Set(Object.values(MATERIAL_LABELS)).size).toBe(14);
+    expect(new Set(Object.values(MATERIAL_LABELS)).size).toBe(15);
     expect(MATERIAL_LABELS.cave).toBe('Roca de cueva');
     expect(MATERIAL_LABELS.shallow).toBe('Agua poco profunda');
   });

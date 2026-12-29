@@ -13,7 +13,13 @@ import {
   toValidColumns,
 } from '../../../src/application/board/mapCodec';
 import { emptyEdges, horizontalCount, verticalCount } from '../../../src/domain/board/edges';
-import type { Edge, GridMap, Light, Zone } from '../../../src/domain/board/GridMap';
+import {
+  type Edge,
+  type GridMap,
+  type Light,
+  MATERIALS,
+  type Zone,
+} from '../../../src/domain/board/GridMap';
 import { simpleMap as paintedMap, randomMap } from '../../domain/board/mapFixtures';
 
 /** The fixture map with no material anywhere, which is what versions before 4 could store. */
@@ -350,16 +356,15 @@ describe('the floor', () => {
     expect(migrateMapData(dataOf(paintedMap()), 4)).not.toBeNull();
   });
 
-  test('is refused when it is not text, has the wrong size, a spare nibble or an unknown code', () => {
+  test('is refused when it is not text, or has the wrong size', () => {
     const map = paintedMap();
-    const { floor } = dataOf(map) as MapData;
     expect(fromRecord(withData(map, { floor: 5 }))).toBeNull();
     expect(fromRecord(withData(map, { floor: 'AAAA' }))).toBeNull();
     expect(fromRecord(withData(map, { floor: '!!' }))).toBeNull();
-    const unknown = retouched(floor as string, (bytes) => {
-      bytes[0] = 0xf0;
-    });
-    expect(fromRecord(withData(map, { floor: unknown }))).toBeNull();
+  });
+
+  test('has a code of four bits for each material', () => {
+    expect(MATERIALS.length + 1).toBeLessThanOrEqual(16);
   });
 });
 

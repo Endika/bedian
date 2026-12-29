@@ -22,6 +22,7 @@ const DAY: Readonly<Record<Material, Tones>> = {
   shallow: { base: '#7fc0c8', light: '#a9dde0', dark: '#4f9aa8', accent: '#e8f6f2' },
   deep: { base: '#2d5f86', light: '#437ca6', dark: '#17385a', accent: '#9cc9e6' },
   lava: { base: '#8a2a0c', light: '#e8591a', dark: '#3a0e05', accent: '#ffc65a' },
+  chasm: { base: '#1c1820', light: '#3a3340', dark: '#050407', accent: '#57506a' },
 };
 
 /** Share of brightness kept by night; what glows or shines keeps more. */
@@ -367,6 +368,13 @@ const paintLava: Painter = (ctx, tones, next) => {
   blots(ctx, next, tones.accent, 6, [1.5, 3.5], 0.5);
 };
 
+const paintChasm: Painter = (ctx, tones, next) => {
+  ground(ctx, tones.base);
+  blots(ctx, next, tones.dark, 14, [12, 26], 0.55);
+  blots(ctx, next, tones.light, 6, [8, 18], 0.18);
+  cracks(ctx, next, tones.accent, 3, 1, 0.3);
+};
+
 const PAINTERS: Readonly<Record<Material, Painter>> = {
   stone: paintStone,
   cobble: paintCobble,
@@ -382,6 +390,7 @@ const PAINTERS: Readonly<Record<Material, Painter>> = {
   shallow: paintShallow,
   deep: paintDeep,
   lava: paintLava,
+  chasm: paintChasm,
 };
 
 /** Apart from the seeds of the terrain textures. */
