@@ -13,6 +13,7 @@ import {
   createUnconfiguredDice,
   createUnconfiguredDossiers,
   createUnconfiguredEnding,
+  createUnconfiguredFeedback,
   createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredHomebrew,
@@ -328,4 +329,14 @@ test('who lives on a board answers network', async () => {
   const network = { ok: false, error: 'network' };
   expect(await towns.everybody('c')).toStrictEqual(network);
   expect(await towns.onBoard('b')).toStrictEqual(network);
+});
+
+test('the feedback adapter answers network', async () => {
+  const feedback = createUnconfiguredFeedback();
+  const network = { ok: false, error: 'network' };
+  expect(await feedback.send('bug', 'x', null)).toStrictEqual(network);
+  expect(await feedback.isReader()).toStrictEqual(network);
+  expect(await feedback.list()).toStrictEqual(network);
+  expect(await feedback.settle('id', true)).toStrictEqual(network);
+  expect(await feedback.exportMine()).toStrictEqual(network);
 });

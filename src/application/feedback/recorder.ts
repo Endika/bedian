@@ -66,7 +66,7 @@ export function createRecorder(clock: { now(): Date }): Recorder {
   };
 
   const keep = (url: URL, sent: unknown, answer: unknown) => {
-    if (url.pathname.endsWith('/rest/v1/game_events') && Array.isArray(answer)) {
+    if (url.pathname === '/rest/v1/game_events' && Array.isArray(answer)) {
       at(url.searchParams.get('campaign_id')?.replace('eq.', '') ?? null);
       table = { ...table, lines: joined(table.lines, answer) };
     } else if (url.pathname.endsWith('/combat/view')) {

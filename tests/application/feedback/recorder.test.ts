@@ -22,6 +22,23 @@ const setup = () => {
 
 const events = (campaign: string) => `/rest/v1/game_events?select=seq&campaign_id=eq.${campaign}`;
 
+test('has seen nothing before the first call', () => {
+  expect(setup().recorder.seen()).toStrictEqual({
+    calls: [],
+    errors: [],
+    campaignId: null,
+    board: null,
+    combat: null,
+    lines: [],
+  });
+});
+
+test('an answer that is not JSON leaves nothing to keep', async () => {
+  const { recorder } = setup();
+  await recorder.watch(async () => new Response('oops'))(`${URL_BASE}/functions/v1/combat/view`);
+  expect(recorder.seen().combat).toBeNull();
+});
+
 describe('the last calls', () => {
   test('are kept without their query, with what was asked and how it went', async () => {
     const { recorder, ask } = setup();
