@@ -17,10 +17,16 @@ const player = { isGm: false };
 const ai = (changes = {}) => turnState({ phase: 'gm', gmStep: 'ai', ...changes });
 
 test('the table waits, and says for whom, only while the AI that runs it answers', () => {
-  expect(aiThinking(ai(), true)).toBe('El máster está pensando…');
-  expect(aiThinking(turnState({ phase: 'companions' }), true)).toBe(
-    'Los compañeros están pensando su turno…',
-  );
+  expect(aiThinking(ai(), true)).toStrictEqual({ text: 'El máster está pensando…', step: null });
+  const progress = { doing: 'moving', step: 2, maxSteps: 6 } as const;
+  expect(aiThinking(ai({ progress }), true)).toStrictEqual({
+    text: 'El máster está moviendo las fichas…',
+    step: 'paso 2 de 6',
+  });
+  expect(aiThinking(turnState({ phase: 'companions', progress }), true)).toStrictEqual({
+    text: 'Los compañeros están pensando su turno…',
+    step: null,
+  });
   expect(aiThinking(ai(), false)).toBeNull();
   expect(aiThinking(turnState(), true)).toBeNull();
   expect(aiThinking(turnState({ phase: 'gm', gmStep: 'person' }), true)).toBeNull();
@@ -40,6 +46,14 @@ describe('the players', () => {
       text: 'La sesión está cerrada. Para seguir jugando, escribid en el chat.',
       detail: null,
       action: null,
+    });
+  });
+
+  test('are told that a board is what the game master lacks', () => {
+    expect(turnBanner(turnState({ lastError: 'no_board' }), player, seats, true)).toStrictEqual({
+      text: 'El máster no puede seguir sin un tablero. Quien dirige tiene que llevar al grupo a uno.',
+      detail: null,
+      action: 'retry',
     });
   });
 

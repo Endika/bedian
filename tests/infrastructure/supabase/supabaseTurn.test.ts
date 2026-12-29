@@ -18,6 +18,9 @@ const row = {
   last_error: null,
   busy_until: null,
   updated_at: '2027-05-30T10:00:00+00:00',
+  doing: null,
+  step: null,
+  max_steps: null,
 };
 
 type Reply = { data?: unknown; error?: unknown } | { throws: unknown };

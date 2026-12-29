@@ -9,6 +9,7 @@ import {
 } from '../../application/gamelog/composer';
 import { speakerChoice } from '../../application/gamelog/speakerChoice';
 import { browserStorage } from '../../application/shared/storage';
+import type { Waiting } from '../../application/table/turnBanner';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import {
   cleanMessageText,
@@ -16,6 +17,7 @@ import {
   type MessageStyle,
 } from '../../domain/gamelog/message';
 import { Icon } from '../layout/icons';
+import { Thinking } from './Thinking';
 import type { GameLogView } from './useGameLog';
 
 const WAIT_PLACEHOLDER = 'Espera un momento…';
@@ -28,7 +30,9 @@ type Props = {
   aiRuns: boolean;
   queued: boolean;
   /** While set nobody writes; null otherwise. */
-  thinking: string | null;
+  thinking: Waiting | null;
+  /** Whose turn it is, for who looks at the chat and not at the banner. */
+  turnNote: string | null;
   tokens: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'characterId' | 'label'>[];
   selectedId: string | null;
   /** Empty out of a combat. */
@@ -53,6 +57,7 @@ export function Composer({
   aiRuns,
   queued,
   thinking,
+  turnNote,
   tokens,
   selectedId,
   turnOf,
@@ -160,16 +165,12 @@ export function Composer({
           </label>
         )}
       </div>
-      {thinking === null ? null : (
-        <p class="chat-thinking" aria-hidden="true">
-          <span class="chat-thinking-dots">
-            <span />
-            <span />
-            <span />
-          </span>
-          {thinking.replace('…', '')}
+      {thinking === null ? null : <Thinking {...thinking} />}
+      {thinking === null && turnNote !== null ? (
+        <p class="chat-turn" aria-hidden="true">
+          {turnNote}
         </p>
-      )}
+      ) : null}
       {queued && thinking === null ? (
         <p class="chat-note" role="status">
           Se tendrá en cuenta en la próxima respuesta del máster

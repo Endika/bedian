@@ -5,6 +5,7 @@ import { awardText } from './awardText';
 import { COMBAT_BODIES } from './combatEvents';
 import { called, combatSpeech, UNKNOWN_NAME } from './combatLines';
 import type { GameActor, GameEvent, SessionStep } from './GameEvent';
+import { lostText } from './lostText';
 
 export type Opened = { total: number; success: boolean | null };
 
@@ -35,6 +36,7 @@ export type ChatLine = {
   | ({ kind: 'reveal' } & Opened)
   | { kind: 'session'; step: SessionStep; number: number }
   | { kind: 'gm_mode'; mode: GmMode }
+  | { kind: 'gm_lost'; text: string }
   /** `endsDay` when the rest ends the day. */
   | { kind: 'rest'; day: number; days: number; text: string; endsDay: boolean }
   | { kind: 'award'; text: string }
@@ -190,6 +192,8 @@ export function toChatLines(
         return [{ ...base, kind: 'session', step: content.step, number: content.number }];
       case 'gm_mode':
         return [{ ...base, kind: 'gm_mode', mode: content.mode }];
+      case 'gm_lost':
+        return [{ ...base, kind: 'gm_lost', text: lostText(content) }];
       case 'combat_area':
       case 'map_wanted':
         return [];

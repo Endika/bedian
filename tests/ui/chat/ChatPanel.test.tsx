@@ -45,6 +45,7 @@ type Extras = Pick<
   | 'now'
   | 'tokens'
   | 'thinking'
+  | 'turnNote'
   | 'onReading'
   | 'isGm'
   | 'selectedId'
@@ -121,8 +122,12 @@ const send = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar' }
 
 describe('while the AI works out its answer', () => {
   test('says so, keeps what was written and lets nobody send', async () => {
-    const { fake } = setup(undefined, [K1], {}, true, { thinking: 'El máster está pensando…' });
+    const { fake } = setup(undefined, [K1], {}, true, {
+      thinking: { text: 'El máster está pensando…', step: null },
+      turnNote: 'Os toca: ¿qué hacéis?',
+    });
     expect(screen.getByText('El máster está pensando')).toBeTruthy();
+    expect(screen.queryByText('Os toca: ¿qué hacéis?')).toBeNull();
     expect(screen.queryByText(/próxima respuesta/)).toBeNull();
     const box = screen.getByLabelText<HTMLTextAreaElement>('Tu mensaje');
     expect(box.readOnly).toBe(true);
@@ -132,6 +137,14 @@ describe('while the AI works out its answer', () => {
     expect(box.value).toBe('Abro la puerta');
     expect(screen.queryByRole('button', { name: 'Enviar' })?.hasAttribute('disabled')).toBe(true);
     expect(await fake.as('ana').latest(CAMPAIGN)).toMatchObject({ value: { events: [] } });
+  });
+
+  test('says whose turn it is where people write, when nobody is awaited', () => {
+    setup(undefined, [K1], {}, undefined, { turnNote: 'Os toca: ¿qué hacéis?' });
+    expect(screen.getByText('Os toca: ¿qué hacéis?').className).toBe('chat-turn');
+    cleanup();
+    setup();
+    expect(document.querySelector('.chat-turn')).toBeNull();
   });
 
   test('tells who reads or writes', () => {
@@ -1109,6 +1122,27 @@ describe('the runs of a fight, in the chat', () => {
     await fight(turn);
     expect(await screen.findByText('Turno de Orco')).toBeTruthy();
     expect(document.querySelector('.chat-run')).toBeNull();
+  });
+});
+
+describe('a game master that gave up, in the chat', () => {
+  test('leaves what it was doing, at its hour', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      actor: { kind: 'ai_gm' },
+      kind: 'gm_lost',
+      body: { reason: 'timeout', doing: 'fighting' },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    } as never);
+    setup(fake.as('ana'));
+    const line = (await screen.findByText(/llevando el combate/)).closest('li');
+    expect(line?.className).toBe('chat-line chat-lost');
+    expect(line?.dataset.seq).toBe('1');
+    expect(line?.textContent).toMatch(/^\d\d:\d\d El máster estaba llevando el combate/);
   });
 });
 

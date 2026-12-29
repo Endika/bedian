@@ -2,6 +2,7 @@ import type { Seat } from '../campaign/CampaignSeats';
 import { principalOf } from '../campaign/seats';
 import type { CombatEntry, CombatView } from '../combat/CombatGateway';
 import { currentEntry, entryName, roundText } from '../combat/combatTexts';
+import { GM_DOING_TEXT } from './gmDoingText';
 import { MAX_ATTEMPTS, type TurnState, waitsForAi } from './TurnState';
 
 export type Banner = {
@@ -24,6 +25,9 @@ const banner = (
   action,
 });
 
+const FAILED = 'El máster no ha podido responder. Vuestras acciones siguen guardadas.';
+const NO_BOARD =
+  'El máster no puede seguir sin un tablero. Quien dirige tiene que llevar al grupo a uno.';
 const NOT_ANSWERED = 'El máster no ha podido responder: escríbelo otra vez si hace falta.';
 export const GM_THINKING = 'El máster está pensando…';
 const SESSION_CLOSED = 'La sesión está cerrada. Para seguir jugando, escribid en el chat.';
@@ -76,10 +80,15 @@ function handTurn(
     : null;
 }
 
+export type Waiting = { text: string; step: string | null };
+
 /** Null when it waits for nobody and may write. */
-export const aiThinking = (state: TurnState, aiRuns: boolean): string | null => {
+export const aiThinking = (state: TurnState, aiRuns: boolean): Waiting | null => {
   if (!aiRuns || !waitsForAi(state)) return null;
-  return state.phase === 'companions' ? COMPANIONS_THINKING : GM_THINKING;
+  if (state.phase === 'companions') return { text: COMPANIONS_THINKING, step: null };
+  if (state.progress === null) return { text: GM_THINKING, step: null };
+  const { doing, step, maxSteps } = state.progress;
+  return { text: `El máster está ${GM_DOING_TEXT[doing]}…`, step: `paso ${step} de ${maxSteps}` };
 };
 
 /**
@@ -107,11 +116,7 @@ export function turnBanner(
   switch (state.phase) {
     case 'players':
       if (state.lastError !== null) {
-        return banner(
-          'El máster no ha podido responder. Vuestras acciones siguen guardadas.',
-          null,
-          'retry',
-        );
+        return banner(state.lastError === 'no_board' ? NO_BOARD : FAILED, null, 'retry');
       }
       return banner(closed ? SESSION_CLOSED : 'Os toca: ¿qué hacéis?');
     case 'companions': {

@@ -1,4 +1,5 @@
 // Generated from src/application/gamelog/GameEvent.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { GM_DOINGS, type GmDoing } from '../../domain/campaign/gmDoing.ts';
 import { GM_MODES, type GmMode } from '../../domain/campaign/tableSettings.ts';
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message.ts';
 import type { Share } from '../../domain/mechanics/NeedsPolicy.ts';
@@ -70,6 +71,8 @@ export type EventContent =
   | { kind: 'session'; step: SessionStep; number: number }
   /** Written by the database when the mode changes. */
   | { kind: 'gm_mode'; mode: GmMode }
+  /** The AI game master gave up without an answer. */
+  | ({ kind: 'gm_lost' } & GmLost)
   | {
       kind: 'rest';
       what: RestWhat;
@@ -86,6 +89,11 @@ export type EventContent =
   /** Only the game master reads it. */
   | { kind: 'map_wanted'; placeId: string; companionIds: readonly string[] }
   | CombatContent;
+
+export type GmLost = {
+  reason: 'unavailable' | 'timeout' | 'invalid_reply' | 'out_of_budget';
+  doing?: GmDoing;
+};
 
 export type GameEvent = {
   /** Later events have larger numbers. */
@@ -217,6 +225,21 @@ const restLine = (value: unknown) => {
   };
 };
 
+const lossReason = literal<GmLost['reason']>(
+  'unavailable',
+  'timeout',
+  'invalid_reply',
+  'out_of_budget',
+);
+
+const gmLost: Parser<GmLost> = (value) => {
+  const lost = fields(value);
+  return {
+    reason: lossReason(lost.reason),
+    ...presentOf(lost, 'doing', literal<GmDoing>(...GM_DOINGS)),
+  };
+};
+
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   ...COMBAT_BODIES,
   message: (value) => {
@@ -243,6 +266,7 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   },
   session: (value) => ({ kind: 'session', ...sessionLine(value) }),
   gm_mode: (value) => ({ kind: 'gm_mode', ...gmModeLine(value) }),
+  gm_lost: (value) => ({ kind: 'gm_lost', ...gmLost(value) }),
   award: (value) => ({ kind: 'award', ...awardLine(value) }),
   map_wanted: (value) => {
     const { place_id: placeId, companion_ids: companionIds } = mapWanted(value);

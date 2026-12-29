@@ -64,7 +64,8 @@ describe('the round', () => {
   test('asks the players what they do when it is their turn, and the chat has no note', async () => {
     const { auth, campaigns } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns });
-    expect(await screen.findByText('Os toca: ¿qué hacéis?')).toBeTruthy();
+    const said = await screen.findAllByText('Os toca: ¿qué hacéis?');
+    expect(said.map(({ className }) => className)).toContain('chat-turn');
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
@@ -104,7 +105,8 @@ describe('the layout of the table', () => {
     expect(screen.getByRole('region', { name: 'Tablero' }).id).toBe('table-panel-board');
     expect(screen.getByRole('region', { name: 'Chat' }).id).toBe('table-panel-chat');
     const stage = document.querySelector('.table-stage') as HTMLElement;
-    expect(stage.children[0]?.className).toBe('turn-banner');
+    // The chat beside it says whose turn it is.
+    expect(stage.children[0]?.className).toBe('visually-hidden');
   });
 
   test('the dice are in the chat, behind its «Tirada» mode, and there is no tab for them', async () => {
