@@ -114,14 +114,14 @@ select is(
     where table_schema = 'public' and table_name = 'turn_states'),
   array['campaign_id', 'round', 'phase', 'gm_step', 'proposal_id', 'opened_by', 'opened_seq', 'answering_upto',
     'answered_seq', 'companion_after', 'acting_seat_id', 'attempts', 'retry_at', 'last_error', 'busy_until',
-    'lease_id', 'updated_at', 'combat_id', 'step_combat_id', 'step_kind'],
+    'lease_id', 'updated_at', 'combat_id', 'step_combat_id', 'step_kind', 'doing', 'step', 'max_steps'],
   'a turn has the columns of the design');
 select ok((select relrowsecurity from pg_class where oid = 'public.turn_states'::regclass), 'it has row level security on');
 select is(
   (select array_agg(column_name::text order by column_name) from information_schema.column_privileges
     where table_schema = 'public' and table_name = 'turn_states' and grantee = 'authenticated' and privilege_type = 'SELECT'),
-  array['acting_seat_id', 'answered_seq', 'attempts', 'busy_until', 'campaign_id', 'combat_id', 'companion_after',
-    'gm_step', 'last_error', 'opened_by', 'opened_seq', 'phase', 'retry_at', 'round', 'updated_at'],
+  array['acting_seat_id', 'answered_seq', 'attempts', 'busy_until', 'campaign_id', 'combat_id', 'companion_after', 'doing',
+    'gm_step', 'last_error', 'max_steps', 'opened_by', 'opened_seq', 'phase', 'retry_at', 'round', 'step', 'updated_at'],
   'a person reads all but the lease, the proposal and what the answer covers');
 select ok(not has_table_privilege('authenticated', 'public.turn_states', 'insert'), 'nobody inserts from the browser');
 select ok(not has_table_privilege('authenticated', 'public.turn_states', 'update'), 'nor updates');
@@ -135,12 +135,12 @@ select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
     and p.proname <> 'turn_states'),
-  19, 'nineteen functions keep the turn');
+  22, 'twenty-two functions keep the turn');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
     and p.prosecdef and p.proconfig = array['search_path=""']),
-  19, 'all of them run as the owner with an empty search path');
+  22, 'all of them run as the owner with an empty search path');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
@@ -155,7 +155,7 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
     and has_function_privilege('service_role', p.oid, 'execute')),
-  array['claim_turn_step', 'fail_turn_step', 'finish_turn_step'], 'and the service role runs the three of the steps');
+  array['claim_turn_step', 'fail_turn_step', 'finish_turn_step', 'turn_progress'], 'and the service role runs the four of the steps');
 
 -- Nothing is there until it is used, and a claim finds nothing to do in a table with the players.
 select is((select count(*)::int from public.turn_states where campaign_id = 'f3000000-0000-0000-0000-000000000001'), 0, 'a table has no turn until it is used');

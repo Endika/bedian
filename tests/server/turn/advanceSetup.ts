@@ -97,6 +97,7 @@ export type Options = {
   boardGone?: boolean;
   modelConfigured?: boolean;
   walkThrows?: boolean;
+  progressThrows?: boolean;
 };
 
 export const say = (text: string) => [{ kind: 'narration', text }];
@@ -122,6 +123,7 @@ export function setup(options: Options = {}) {
     claim: options.claim === undefined ? gmClaim() : options.claim,
     position: options.position === undefined ? players : options.position,
     ...(options.after === undefined ? {} : { after: options.after }),
+    progressThrows: options.progressThrows === true,
     ...(options.board === undefined ? {} : { board: options.board }),
     ...(options.companion === undefined ? {} : { companion: options.companion }),
   });

@@ -10,7 +10,7 @@ import { madeUp, wasWhole } from './oncePerSpell';
 import { namedObjects, namesOf } from './proposalNames';
 import type { ProposalStore } from './proposalPorts';
 import { fail, succeed, type ToolResult, type ToolRunner } from './toolResult';
-import { playTurn, type TurnReply, type TurnStop } from './turnLoop';
+import { playTurn, type TurnPlay, type TurnReply, type TurnStop } from './turnLoop';
 
 /** Keeps a turn under an Edge Function's 150 s; the estimate is 10 000 tokens read, 1 000 written. */
 export const DEFAULT_TURN_LIMITS: TurnLimits = {
@@ -69,6 +69,7 @@ export type GmTurnContext = {
   wrote?: string | undefined;
   /** The scene as it is now, on the board the party has gone to. */
   reload?: ((boardId: string) => Promise<GmTurnScene | null>) | undefined;
+  onStep?: TurnPlay['onStep'];
   /** Only for a step that answers a player in their turn. */
   endTurn?: (() => void) | undefined;
 };
@@ -321,6 +322,7 @@ export function playGmTurn<Tool extends { name: string }>(
       refresh,
       earlier: context.earlier,
       stepKey: context.stepKey,
+      onStep: context.onStep,
       maySayNothing: combat?.plays === true,
       ...(combat?.plays ? { ifIdle: upInTurn } : {}),
       ...(acts ? { ifIdle: async () => ONLY_TOLD } : {}),

@@ -26,6 +26,16 @@ export type ServerTurnApi = {
     fn: 'fail_turn_step',
     args: { p_campaign: string; p_lease: string; p_error: string; p_retryable: boolean },
   ): Reply<unknown>;
+  rpc(
+    fn: 'turn_progress',
+    args: {
+      p_campaign: string;
+      p_lease: string;
+      p_doing: string;
+      p_step: number;
+      p_max_steps: number;
+    },
+  ): Reply<unknown>;
   from(table: 'turn_states'): {
     select(columns: typeof POSITION_COLUMNS): {
       eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<unknown> };
@@ -161,6 +171,18 @@ export function createServerTurnStore(api: ServerTurnApi): TurnStore {
         }),
       );
       return data === null ? null : positionOf(data, false);
+    },
+
+    async progress(campaignId, leaseId, { doing, step, maxSteps }) {
+      await read(
+        api.rpc('turn_progress', {
+          p_campaign: campaignId,
+          p_lease: leaseId,
+          p_doing: doing,
+          p_step: step,
+          p_max_steps: maxSteps,
+        }),
+      );
     },
 
     async fail(campaignId, leaseId, error: StepFailure, retryable) {

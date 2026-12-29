@@ -221,6 +221,32 @@ describe('finish', () => {
   });
 });
 
+describe('progress', () => {
+  const progress = { doing: 'moving', step: 2, maxSteps: 6 } as const;
+
+  test('sends what is being done under the lease', async () => {
+    const { api, calls } = fakeApi({ turn_progress: { data: false } });
+    await createServerTurnStore(api).progress(CAMPAIGN, LEASE, progress);
+    expect(calls).toStrictEqual([
+      {
+        rpc: 'turn_progress',
+        args: {
+          p_campaign: CAMPAIGN,
+          p_lease: LEASE,
+          p_doing: 'moving',
+          p_step: 2,
+          p_max_steps: 6,
+        },
+      },
+    ]);
+  });
+
+  test('throws when the database refuses it', async () => {
+    const { api } = fakeApi({ turn_progress: { error: {} } });
+    await expect(createServerTurnStore(api).progress(CAMPAIGN, LEASE, progress)).rejects.toThrow();
+  });
+});
+
 describe('fail', () => {
   test('sends the error and whether it may be retried, and reads the time of the retry', async () => {
     const { api, calls } = fakeApi({

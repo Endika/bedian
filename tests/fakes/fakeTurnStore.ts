@@ -1,4 +1,5 @@
 import type { TurnLine } from '../../src/server/ai/gmPorts';
+import type { GmProgress } from '../../src/server/ai/gmProgress';
 import type {
   RoundLog,
   RoundLogQuery,
@@ -19,6 +20,7 @@ export type FakeTurnStore = TurnStore & {
   }[];
   failed: { campaignId: string; leaseId: string; error: StepFailure; retryable: boolean }[];
   positions: string[];
+  told: { leaseId: string; progress: GmProgress }[];
 };
 
 type Options = {
@@ -30,6 +32,7 @@ type Options = {
   after?: TurnPosition | null;
   board?: string | null;
   companion?: string | null;
+  progressThrows?: boolean;
 };
 
 /** A turn store that follows the contract of the three functions of the database, for a single step. */
@@ -40,6 +43,11 @@ export function createFakeTurnStore(options: Options): FakeTurnStore {
     finished: [],
     failed: [],
     positions: [],
+    told: [],
+    async progress(_campaignId, leaseId, progress) {
+      if (options.progressThrows) throw new Error('no progress');
+      fake.told.push({ leaseId, progress });
+    },
     async claim(campaignId, leaseSeconds) {
       fake.claims.push({ campaignId, leaseSeconds });
       return options.claim;
