@@ -1,4 +1,5 @@
 import { type BoardToken, toMapToken } from '../../domain/board/BoardToken';
+import { withOpenChasms } from '../../domain/board/chasm';
 import { distanceFeet } from '../../domain/board/distance';
 import type { Cell } from '../../domain/board/edges';
 import type { GridMap } from '../../domain/board/GridMap';
@@ -28,7 +29,7 @@ export function pushAway(
   const [mine, theirs] = [middle(from), middle(pushed)];
   const away = { x: Math.sign(theirs.x - mine.x), y: Math.sign(theirs.y - mine.y) };
   const bend = ({ x, y }: Cell) => (x - pushed.x - away.x) ** 2 + (y - pushed.y - away.y) ** 2;
-  const board = { ...map, tokens: tokens.map(toMapToken) };
+  const board = { ...withOpenChasms(map), tokens: tokens.map(toMapToken) };
   // Stryker disable next-line StringLiteral: equivalent, sides only matter to cross somebody
   const context = { remainingFeet: 0, allegiance: 'foe', occupants: new Map() } as const;
   const further = SIDES.flatMap((y) => SIDES.map((x) => ({ x: pushed.x + x, y: pushed.y + y })))

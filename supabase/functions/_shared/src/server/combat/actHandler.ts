@@ -15,6 +15,7 @@ import { planAction } from './actionPlan.ts';
 import { type AttackResult, planAttack } from './attackPlan.ts';
 import { type CastContext, type CastResult, planCast } from './castPlan.ts';
 import type { CombatRoller } from './combatRoller.ts';
+import type { FallResult } from './featureUse.ts';
 import type { Casters, CombatCampaign, CombatStore, Fighters } from './ports.ts';
 import { planSave, type SaveResult } from './savePlan.ts';
 import { isUp } from './standing.ts';
@@ -39,6 +40,7 @@ export type ActReply =
       moved?: boolean;
       /** The one a push sends somebody into. */
       trap?: Sprung;
+      fall?: FallResult;
       cast?: CastResult;
     }
   | ActRefusal;
@@ -68,6 +70,7 @@ type Planned = {
   sheltered?: string[];
   works?: boolean;
   moved?: boolean;
+  fall?: FallResult;
   cast?: CastResult;
 };
 

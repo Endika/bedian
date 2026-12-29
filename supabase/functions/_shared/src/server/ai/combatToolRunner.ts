@@ -160,6 +160,9 @@ export function castResult(call: ToolCall, reply: ActReply | EffectReply): ToolR
     : result;
 }
 
+const DOWN_THE_CHASM =
+  'it went over the edge and down the chasm: its damage is rolled and written already, and it lies prone down there, unless it took none. Tell the fall, and send no roll, apply_damage or set_condition for it. Without "fell" it is still up to fight and may climb out by walking';
+
 const WITH_HANDS = new Set<unknown>(['grapple', 'knock-down', 'push']);
 const NO_HANDS =
   'only a character does that with its bare hands: a creature uses an action of its stat block, or force_save with "abilityId", "dc" and "conditionId"';
@@ -181,7 +184,7 @@ function actResult(
       }[reply.error],
     );
   }
-  const { ok: _ok, attack, saves, sheltered, cast, trap, ...turn } = reply;
+  const { ok: _ok, attack, saves, sheltered, cast, trap, fall, ...turn } = reply;
   const critical = attack?.outcome === 'crit' && attack.fell === undefined;
   return succeed(
     call,
@@ -190,6 +193,12 @@ function actResult(
       ...attack,
       ...standing(attack),
       ...trapData(trap),
+      ...(fall && {
+        fellFeet: fall.feet,
+        ...present({ damage: fall.damage, fell: fall.fell }),
+        ...standing(fall),
+        fallNote: DOWN_THE_CHASM,
+      }),
       saves: JSON.stringify(eachStanding(saves)),
       ...(sheltered && { shelteredByAWall: JSON.stringify(sheltered) }),
       cast: JSON.stringify(

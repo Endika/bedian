@@ -1,4 +1,5 @@
 import { isShownToPlayers } from '../../domain/board/BoardToken';
+import { CHASM_DICE, CHASM_FEET, isOverChasm } from '../../domain/board/chasm';
 import { distanceFeet } from '../../domain/board/distance';
 import { SIZE_CATEGORIES } from '../../domain/board/GridMap';
 import { canFight } from '../../domain/board/vitalStatus';
@@ -11,7 +12,7 @@ import { GRAPPLED } from './lostHold';
 import type { Fighter } from './ports';
 import { pushAway } from './pushAway';
 import { clearLine } from './reach';
-import { easiestSave, resolveSaves, type SaveResult } from './saveResolution';
+import { easiestSave, resolveFall, resolveSaves, type SaveResult } from './saveResolution';
 
 const HOLDS = {
   grapple: { name: 'Agarre', conditionId: GRAPPLED },
@@ -89,14 +90,25 @@ export async function planHold(
   const { tokens, sheets, events, saves } = resolved;
   const works = (saves[0] as SaveResult).outcome === 'failure';
   const to = works && holdId === 'push' ? pushAway(board.map, board.tokens, token, target) : null;
+  const falls =
+    to && isOverChasm(board.map, { ...target, ...to }) && !isOverChasm(board.map, target);
+  const fall = falls
+    ? await resolveFall(ctx, target, fighters.get(target.id) as Fighter, CHASM_DICE)
+    : null;
+  if (fall && !fall.ok) return fall;
   return {
     ok: true,
     plan: {
-      tokens: to ? [{ id: target.id, to }] : tokens,
-      sheets,
+      tokens: to ? [{ ...fall?.tokens[0], id: target.id, to }] : tokens,
+      sheets: [...sheets, ...(fall?.sheets ?? [])],
       spent: [spentOn('action', token.id)],
-      events: [...said, ...events],
-      result: { saves, works, ...(works && holdId === 'push' && { moved: to !== null }) },
+      events: [...said, ...events, ...(fall?.events ?? [])],
+      result: {
+        saves,
+        works,
+        ...(works && holdId === 'push' && { moved: to !== null }),
+        ...(fall && { fall: { feet: CHASM_FEET, ...(fall.saves[0] as SaveResult) } }),
+      },
     },
   };
 }

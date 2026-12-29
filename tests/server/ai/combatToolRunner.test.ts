@@ -459,6 +459,25 @@ describe('take_action', () => {
     expect(data).not.toHaveProperty('trap');
   });
 
+  test('says how somebody went down a chasm, and whether it is still up', async () => {
+    const { combat, run } = setup();
+    const told = async (fell?: 'down') => {
+      const save = { tokenId: T2, total: null, natural: null, outcome: 'failure' as const };
+      const fall = { ...save, feet: 30, damage: 11, ...(fell && { fell }) };
+      combat.answers.act = { ok: true, round: 1, position: 2, works: true, moved: true, fall };
+      const push = { tokenId: T1, action: 'push', targetId: T2 };
+      return (await run(context('k'), call('take_action', push)))?.data;
+    };
+    const up = await told();
+    expect(up).toMatchObject({ moved: true, fellFeet: 30, damage: 11, targetFell: false });
+    expect(up?.fallNote).toContain('its damage is rolled and written already');
+    expect(up).not.toHaveProperty('fell');
+    expect(up).not.toHaveProperty('fall');
+    const down = await told('down');
+    expect(down).toMatchObject({ fellFeet: 30, fell: 'down' });
+    expect(down).not.toHaveProperty('targetFell');
+  });
+
   test('says of a creature with no hands in its list how it holds somebody, and only then', async () => {
     const { combat, run } = setup();
     combat.answers.act = { ok: false, error: 'unknown_attack' };

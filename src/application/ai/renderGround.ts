@@ -15,12 +15,15 @@ export const GROUND_RADIUS = 40;
 const rangeText = ([from, to]: readonly [number, number]): string =>
   from === to ? `${from}` : `${from}-${to}`;
 
+export const rowText = ({ y, ranges }: GroundRow): string =>
+  `${y}: ${ranges.map(rangeText).join(',')}`;
+
 export const renderGround = (rows: readonly GroundRow[]): string =>
   rows.length === 0
     ? ''
     : [
         'Ground near the party and the creatures in sight (row y: columns x where a creature can stand; any other cell here is not ground, never put a token there):',
-        ...rows.map(({ y, ranges }) => `${y}: ${ranges.map(rangeText).join(',')}`),
+        ...rows.map(rowText),
       ].join('\n');
 
 type Anchor = { x: number; y: number; size: number };

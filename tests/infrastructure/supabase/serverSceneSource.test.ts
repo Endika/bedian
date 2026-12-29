@@ -3,8 +3,9 @@ import { WALKS_ARE_MOVES } from '../../../src/application/ai/buildContext';
 import { validateNarration } from '../../../src/application/ai/narration';
 import { renderDossier } from '../../../src/application/ai/renderDossier';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
+import { setFloor } from '../../../src/application/board/editor/floor';
 import { encodeFog } from '../../../src/application/board/fogCodec';
-import { packMap } from '../../../src/application/board/mapCodec';
+import { MAP_SCHEMA_VERSION, packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
 import { ROLL_COLUMNS } from '../../../src/application/dice/RollMessage';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
@@ -1304,6 +1305,19 @@ describe('the ground the game master is told of', () => {
       });
     expect(await groundOf(world(true))).toBeNull();
     expect((await groundOf(world(false)))?.[0]).toBe('0: 0-52,54-59');
+  });
+
+  test('tells the chasms that the party knows, after the ground', async () => {
+    const map = (fog: boolean) => ({ ...setFloor(openMap(8, 5), [11, 12], 'chasm'), fog });
+    const told = async (fog: boolean) => {
+      const board = boardRow({
+        map_snapshot: JSON.parse(JSON.stringify(packMap(map(fog)))),
+        schema_version: MAP_SCHEMA_VERSION,
+      });
+      return sceneOf(await setup(worldWith({ boards: ok(board) })).load()) as string;
+    };
+    expect(await told(false)).toMatch(/4: 0-7\nA chasm 30 feet deep .*:\n1: 3-4/);
+    expect(await told(true)).not.toContain('A chasm');
   });
 });
 
