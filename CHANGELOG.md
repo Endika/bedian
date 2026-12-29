@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.365.1](https://github.com/Endika/bedian/compare/v0.365.0...v0.365.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* have the game master tell the table through a tool ([a3d55a7](https://github.com/Endika/bedian/commit/a3d55a73480b2265066d3b3ed4536abd0cea1ff2))
+
 ## [0.365.0](https://github.com/Endika/bedian/compare/v0.364.0...v0.365.0) (2026-12-28)
 
 
