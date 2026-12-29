@@ -68,8 +68,8 @@ describe('inkOn', () => {
 });
 
 test('the database accepts the ids of the palette and no other', () => {
-  const sql = readFileSync('supabase/migrations/20270510000000_die_colors.sql', 'utf8');
-  const lists = [...sql.matchAll(/die_color in \(([^)]*)\)/g)];
+  const sql = readFileSync('supabase/migrations/20270914000000_schema.sql', 'utf8');
+  const lists = [...sql.matchAll(/die_color = ANY \(ARRAY\[([^\]]*)\]/g)];
   expect(lists).toHaveLength(1);
   const ids = [...(lists[0]?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((match) => match[1]);
   expect(ids).toEqual(DIE_COLORS.map((color) => color.id));

@@ -827,7 +827,7 @@ A step that fails as `not_configured` (no model wired, as with `VITE_GM=off`) sh
 disponible aquí» and the screen does not call again. The banner above the chat says whose turn it is; «Reintentar»
 calls `retry_turn` and «He terminado de responder» calls `end_gm_answer` for the round on screen. The web calls the
 function through the same client as every other action, so with `VITE_GM=bridge` it goes to the local bridge. The
-trigger that opens the round from a message ships with this screen (migration `20270601000000_turn_open_on_action`).
+trigger that opens the round from a message is `turn_open_on_action`.
 
 ### With a copilot: proposals and the `approve_proposal` action
 
