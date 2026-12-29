@@ -75,8 +75,8 @@ describe('a hand on something of the map', () => {
     }
   });
 
-  test('sets nothing off for a creature that is not of the party', async () => {
-    const { touch } = setup([], { side: 'foe', ownerId: null });
+  test('sets nothing off for a creature that nobody sees', async () => {
+    const { touch } = setup([], { side: 'foe', ownerId: null, hidden: true });
     expect(await touch(3, 1)).toStrictEqual({ ok: true, trap: null });
   });
 

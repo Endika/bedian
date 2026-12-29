@@ -2,6 +2,7 @@ import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment'
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
+import { createLanded } from '../../../src/server/board/setOff';
 import type { ActSeat } from '../../../src/server/combat/actHandler';
 import { createActHandler } from '../../../src/server/combat/actHandler';
 import { createTurnHarm } from '../../../src/server/combat/aftermath';
@@ -25,6 +26,7 @@ import {
   createFakeCombats,
   createFakeFighters,
 } from '../../fakes/fakeCombats';
+import { createFakeTraps } from '../../fakes/fakeTrapStates';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { BOARD, board, boardToken } from '../board/boardFixtures';
 
@@ -204,7 +206,10 @@ export function world(
   const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
   const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
   const rng = sequenceRng(options.ties ?? Array.from({ length: 50 }, () => 0));
+  const traps = createFakeTraps();
+  const landed = createLanded({ store: boards, visionFor, traps: traps.deps });
   const aiDeps: AiCombatDeps = {
+    landed,
     store: boards,
     combats,
     fighters,
@@ -229,6 +234,7 @@ export function world(
     seats,
     dice,
     kept,
+    traps: traps.fake,
     flow,
     start: createStartHandler({
       store: boards,
@@ -252,6 +258,7 @@ export function world(
       combatFor,
       visionFor,
       sha256,
+      landed,
     }),
     endTurn: createEndTurnHandler({ roles: boards, combats, flow, combatFor, sha256 }),
     end: createEndHandler({ roles: boards, combats, combatFor }),

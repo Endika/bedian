@@ -35,6 +35,7 @@ import type { NoticeDeps } from '../server/board/noticing.ts';
 import { createPatchHandler } from '../server/board/patchHandler.ts';
 import type { LoadedBoard } from '../server/board/ports.ts';
 import { createSearchCore, type SearchSeat } from '../server/board/searchHandler.ts';
+import { createLanded } from '../server/board/setOff.ts';
 import { createTouch } from '../server/board/touchHandler.ts';
 import type { ActSeat } from '../server/combat/actHandler.ts';
 import { type AiCombatDeps, createAiCombat } from '../server/combat/aiCombat.ts';
@@ -107,7 +108,7 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     onLost: lostSpells.add,
   });
   const awards = createServerAwardStore(admin);
-  const combatDeps: AiCombatDeps = {
+  const combatDeps: Omit<AiCombatDeps, 'landed'> = {
     store: combatBoards,
     combats,
     fighters,
@@ -168,8 +169,10 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     }),
     traps,
   });
-  const touch = createTouch({ store: combatBoards, visionFor, traps });
-  const combatAs = (seat: ActSeat) => createAiCombat(combatDeps, seat);
+  const setOff = { store: combatBoards, visionFor, traps };
+  const touch = createTouch(setOff);
+  const landed = createLanded(setOff);
+  const combatAs = (seat: ActSeat) => createAiCombat({ ...combatDeps, landed }, seat);
   const restStore = composeRestStore(admin, deps.profiles);
   // Rests go through the button's own use case, so its rules hold for the model too.
   const rest = createApplyHandler({
