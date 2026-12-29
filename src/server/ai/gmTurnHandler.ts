@@ -298,6 +298,7 @@ export function playGmTurn<Tool extends { name: string }>(
     if (!changed) return null;
     changed = false;
     // An old scene is better than no answer.
+    // Stryker disable next-line ArrowFunction: equivalent, null and undefined are both no scene
     const fresh = await context.reload?.(boardId).catch(() => null);
     if (!fresh) return null;
     current = fresh;

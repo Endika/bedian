@@ -67,7 +67,7 @@ export type TurnPlay = ToolContext & {
   run: ToolRunner;
   /** By token id. */
   names?: Readonly<Record<string, string>> | undefined;
-  /** Read before each step but the first; null while the scene is as it was. */
+  /** Read before each step; null while the scene is as it was. */
   refresh?(): Promise<Pick<TurnPlay, 'blocks' | 'names'> | null>;
   /** A narration that only repeats one of these is dropped. */
   earlier?: readonly string[] | undefined;
@@ -272,7 +272,7 @@ export async function playTurn<Tool extends { name: string }>(
         : halt('unavailable');
     }
 
-    if (steps > 0) scene = (await play.refresh?.()) ?? scene;
+    scene = (await play.refresh?.()) ?? scene;
     const calledAt = now();
     const isLast = steps > 0 && steps === limits.maxSteps - 1;
     const mustTell =
