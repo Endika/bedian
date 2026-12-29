@@ -316,7 +316,16 @@ describe('a push over the edge of a chasm', () => {
     const immune = { immunities: ['bludgeoning'], resistances: [], vulnerabilities: [] };
     const w = await edge(undefined, { defences: immune });
     w.roll(12, 11);
+    const apply = vi.spyOn(w.combats, 'apply');
     expect(await w.hold('push')).toMatchObject({ fall: { damage: 0 } });
+    expect(apply.mock.calls[0]?.[0]).toMatchObject({
+      tokens: [{ id: GOB1, to: { x: 3, y: 1 } }],
+      sheets: [],
+    });
+    expect(Object.keys(apply.mock.calls[0]?.[0].tokens[0] ?? {}).sort()).toStrictEqual([
+      'id',
+      'to',
+    ]);
     expect(w.token(GOB1)).toMatchObject({ x: 3, hpCurrent: 30, conditions: [] });
   });
 
@@ -326,10 +335,28 @@ describe('a push over the edge of a chasm', () => {
       Object.assign(one.token(GOB1), { x: 3 });
     });
     w.roll(12);
+    const apply = vi.spyOn(w.combats, 'apply');
     const reply = await w.hold('push');
     expect(reply).toMatchObject({ moved: true });
     expect(reply).not.toHaveProperty('fall');
+    const [written] = apply.mock.calls[0] ?? [];
+    expect(written?.sheets).toStrictEqual([]);
+    expect(written?.events.every((event) => typeof event === 'object')).toBe(true);
     expect(w.token(GOB1)).toMatchObject({ x: 4, hpCurrent: 30, conditions: [] });
+  });
+
+  test('rolls in secret for somebody the group cannot see', async () => {
+    for (const hidden of [false, true]) {
+      const w = await edge((one) => {
+        one.token(GOB1).hidden = hidden;
+      });
+      w.roll(12, 11);
+      ok(await w.hold('push', GOB1, GM));
+      expect(w.requests().at(-1)).toMatchObject({
+        spec: '3d6',
+        visibility: hidden ? 'gm' : 'public',
+      });
+    }
   });
 
   test('writes nothing when its dice fail', async () => {

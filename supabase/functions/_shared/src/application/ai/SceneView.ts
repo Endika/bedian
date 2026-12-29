@@ -40,6 +40,7 @@ export type SceneView = {
   shortRest?: readonly string[];
   /** Already written; empty when there is none. */
   ground?: string;
+  chasms?: string;
   /** None when the reader may not be told their names. */
   rooms?: string;
   /** Already written; empty when there is none. */

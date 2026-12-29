@@ -119,6 +119,7 @@ export function renderScene(
     ...(scene.rooms ? [scene.rooms] : []),
     ...(scene.doors ? [scene.doors] : []),
     ...(scene.ground ? [scene.ground] : []),
+    ...(scene.chasms ? [scene.chasms] : []),
     ...renderRolls(scene, shown),
     ...renderAway(scene.away ?? []),
     ...renderSecrets(scene.tokens, monsters),
