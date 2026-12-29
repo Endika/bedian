@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.378.1](https://github.com/Endika/bedian/compare/v0.378.0...v0.378.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* heal only once with a feature that the server applies ([3e03dd4](https://github.com/Endika/bedian/commit/3e03dd4dbe6e104df93450464018b4e006c76bdf))
+
 ## [0.378.0](https://github.com/Endika/bedian/compare/v0.377.0...v0.378.0) (2026-12-29)
 
 
