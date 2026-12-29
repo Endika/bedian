@@ -159,6 +159,7 @@ export function castResult(call: ToolCall, reply: ActReply | EffectReply): ToolR
     : result;
 }
 
+const WITH_HANDS = new Set<unknown>(['grapple', 'knock-down', 'push']);
 const NO_HANDS =
   'only a character does that with its bare hands: a creature uses an action of its stat block, or force_save with "abilityId", "dc" and "conditionId"';
 
@@ -274,9 +275,7 @@ export function createCombatTools(combat: AiCombat, newKey: () => string) {
         return actResult(
           call,
           await combat.act(campaignId, key, args.tokenId as string, actionAct(args)),
-          args.action === 'grapple' || args.action === 'knock-down'
-            ? { unknown_attack: NO_HANDS }
-            : {},
+          WITH_HANDS.has(args.action) ? { unknown_attack: NO_HANDS } : {},
         );
       case 'start_combat': {
         const reply = await combat.start(campaignId, key, {

@@ -178,3 +178,42 @@ test('nothing is spent when the dice fail', async () => {
   expect(await w.hold()).toStrictEqual(refused('unavailable'));
   expect(w.row(ARIA).attacksMade).toBe(0);
 });
+
+describe('a push', () => {
+  test('moves whom it is done to one cell further, with the attack and no condition', async () => {
+    const w = await brawl();
+    Object.assign(w.token(GOB2), { x: 9 });
+    w.roll(12);
+    expect(await w.hold('push')).toMatchObject({ works: true, moved: true });
+    expect(w.token(GOB1)).toMatchObject({ x: 3, y: 1, conditions: [] });
+    expect(w.row(ARIA).attacksMade).toBe(1);
+  });
+
+  test('moves nobody who saves, and says nothing of it', async () => {
+    const w = await brawl();
+    w.roll(13);
+    const reply = await w.hold('push');
+    expect(reply).toMatchObject({ works: false });
+    expect(reply).not.toHaveProperty('moved');
+    expect(w.token(GOB1)).toMatchObject({ x: 2, y: 1 });
+  });
+
+  test('says that nothing gave way', async () => {
+    const w = await brawl();
+    const { map } = w.boards.board;
+    w.boards.board.map = {
+      ...map,
+      terrain: map.terrain.map((one, index) => (index % map.width === 3 ? 'impassable' : one)),
+    };
+    w.roll(12);
+    expect(await w.hold('push')).toMatchObject({ works: true, moved: false });
+    expect(w.token(GOB1)).toMatchObject({ x: 2, y: 1 });
+  });
+
+  test('is of no other of them', async () => {
+    const w = await brawl();
+    w.roll(12);
+    expect(await w.hold('knock-down')).not.toHaveProperty('moved');
+    expect(w.token(GOB1)).toMatchObject({ x: 2, y: 1 });
+  });
+});
