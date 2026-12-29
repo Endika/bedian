@@ -270,10 +270,14 @@ export async function playTurn<Tool extends { name: string }>(
     }
 
     const calledAt = now();
+    const isLast = steps > 0 && steps === limits.maxSteps - 1;
+    const mustTell =
+      isLast && blocks.length === 0 && !play.maySayNothing && !play.endsAtAcceptedNarration;
     const answer = await deps.gm.takeTurn({
       role: play.role,
       context: contextWith(play.blocks, feedback),
       tools: deps.tools,
+      ...(mustTell ? { mustTell } : {}),
     });
     if (!answer.ok) return halt(answer.error);
     steps += 1;

@@ -44,6 +44,21 @@ describe('the number of steps', () => {
     expect(requests).toHaveLength(3);
     expect(inserted).toHaveLength(3);
   });
+
+  test('keeps the last one to tell what happened, unless it is told already', async () => {
+    const asked = async (first: Step, maxSteps = 3) => {
+      const { handler, requests } = setup({
+        limits: { maxSteps },
+        steps: [first, always(), always()],
+      });
+      await handler(GM, body());
+      return requests.map(({ mustTell }) => mustTell);
+    };
+    expect(await asked(always())).toStrictEqual([undefined, undefined, true]);
+    expect(await asked(always(), 1)).toStrictEqual([undefined]);
+    const told = { ...always(), narration: say('Entráis.') };
+    expect(await asked(told)).toStrictEqual([undefined, undefined, undefined]);
+  });
 });
 
 describe('the time budget', () => {

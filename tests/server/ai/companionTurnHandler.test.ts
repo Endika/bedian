@@ -89,6 +89,7 @@ function setup(options: Options = {}) {
     role: string;
     context: readonly ContextBlock[];
     tools: readonly unknown[];
+    mustTell?: boolean;
   }[] = [];
   const inserted: NewAiCall[] = [];
   const queries: { userId: string | null }[] = [];
@@ -518,6 +519,13 @@ describe('the companion turn without the check of the request', () => {
     expect(requests[1]?.context.at(-1)?.content).toContain(
       '- m move_token (tokenId is "Aldara"): ',
     );
+  });
+
+  test('keeps the last step to tell what it did', async () => {
+    const always = { toolCalls: [rollCall('r')] };
+    const { deps, requests } = setup({ limits: { maxSteps: 2 }, steps: [always, always] });
+    await playCompanionTurn(deps, context(), scene);
+    expect(requests.map(({ mustTell }) => mustTell)).toStrictEqual([undefined, true]);
   });
 
   test('stays within the limits of the context, not those of the deps', async () => {

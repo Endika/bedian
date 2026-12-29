@@ -14,7 +14,7 @@ import { playTurn, type TurnReply, type TurnStop } from './turnLoop';
 
 /** Keeps a turn under an Edge Function's 150 s; the estimate is 10 000 tokens read, 1 000 written. */
 export const DEFAULT_TURN_LIMITS: TurnLimits = {
-  maxSteps: 4,
+  maxSteps: 6,
   maxCallsPerStep: 8,
   timeBudgetMs: 60_000,
   estimateMicrousd: 50_000,

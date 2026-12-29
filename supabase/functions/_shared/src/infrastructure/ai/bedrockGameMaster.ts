@@ -2,6 +2,7 @@
 import type {
   ContextBlock,
   GameMasterAI,
+  GameMasterRequest,
   GameMasterResult,
   GameMasterTurn,
   TurnRole,
@@ -28,7 +29,7 @@ const tellSpec = {
   toolSpec: {
     name: TELL,
     description:
-      'Everything the table hears goes in here, as the list of blocks the rules ask for, and never as text outside of a tool. Send it once, in the same answer as the last actions or by itself when there is nothing left to do; an empty list says nothing.',
+      'Everything the table hears goes in here, as the list of blocks the rules ask for, and never as text outside of a tool. Send every action you already know you need together in one answer, not one by one. Send this once, in the same answer as the last actions or by itself when there is nothing left to do; an empty list says nothing.',
     inputSchema: {
       json: {
         type: 'object',
@@ -46,7 +47,7 @@ const textBlock = (block: ContextBlock) => ({ text: block.content });
 function converseBody(
   config: BedrockConfig,
   context: readonly ContextBlock[],
-  tools: readonly GmTool[],
+  { tools, mustTell }: Pick<GameMasterRequest, 'tools' | 'mustTell'>,
 ) {
   const cacheable = context.filter((block) => block.cacheable);
   const rest = context.filter((block) => !block.cacheable);
@@ -55,7 +56,10 @@ function converseBody(
       ? { system: [...cacheable.map(textBlock), { cachePoint: { type: 'default' } }] }
       : {}),
     messages: [{ role: 'user', content: rest.map(textBlock) }],
-    toolConfig: { tools: [...tools.map(toolSpec), tellSpec], toolChoice: { any: {} } },
+    toolConfig: {
+      tools: [...tools.map(toolSpec), tellSpec],
+      toolChoice: mustTell ? { tool: { name: TELL } } : { any: {} },
+    },
     inferenceConfig: { maxTokens: config.maxOutputTokens },
   };
 }
@@ -129,8 +133,8 @@ export function createBedrockGameMaster(
   now: () => Date,
 ): GameMasterAI {
   return {
-    async takeTurn({ role, context, tools }): Promise<GameMasterResult> {
-      const reply = await callConverse(config, fetchUrl, now, converseBody(config, context, tools));
+    async takeTurn({ role, context, ...asked }): Promise<GameMasterResult> {
+      const reply = await callConverse(config, fetchUrl, now, converseBody(config, context, asked));
       return reply.ok ? readTurn(reply.payload, config.model, role) : reply;
     },
   };

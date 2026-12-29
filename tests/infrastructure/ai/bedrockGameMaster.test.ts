@@ -110,6 +110,15 @@ describe('the request', () => {
     });
   });
 
+  test('asks for the narration and nothing else when the turn must end', async () => {
+    const { master, calls } = answering(json(reply()));
+    await master.takeTurn(request({ mustTell: true }));
+    expect(JSON.parse(calls[0]?.init.body as string).toolConfig).toStrictEqual({
+      tools: [TELL],
+      toolChoice: { tool: { name: 'tell_the_table' } },
+    });
+  });
+
   test('has no system and no cache point when nothing is cacheable', async () => {
     const { master, calls } = answering(json(reply()));
     await master.takeTurn(request());

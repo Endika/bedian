@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { DEFAULT_TURN_LIMITS } from '../../../src/server/ai/gmTurnHandler';
 import { nextOf } from '../../../src/server/turn/advanceHandler';
 import { T1, T2 } from '../board/boardFixtures';
 import {
@@ -322,7 +323,9 @@ describe('a step that fails', () => {
 
   test('does not take a turn that the code refused for silence', async () => {
     const { handler, turns } = setup({
-      steps: Array.from({ length: 4 }, () => ({ narration: voice('unknown', 'x') })),
+      steps: Array.from({ length: DEFAULT_TURN_LIMITS.maxSteps }, () => ({
+        narration: voice('unknown', 'x'),
+      })),
     });
     await handler('u1', body);
     expect(turns.failed[0]).toMatchObject({ error: 'invalid_reply', retryable: true });

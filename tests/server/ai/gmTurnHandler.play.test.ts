@@ -375,6 +375,7 @@ describe('the turns without the check of the request', () => {
     );
     expect(reply).toStrictEqual({ ok: false, error: 'invalid_reply' });
     expect(requests).toHaveLength(2);
+    expect(requests[1]?.mustTell).toBeUndefined();
   });
 
   test('propose uses the other limits of the context', async () => {

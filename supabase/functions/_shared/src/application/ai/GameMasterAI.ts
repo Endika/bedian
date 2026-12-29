@@ -29,6 +29,8 @@ export type GameMasterRequest = {
   role: TurnRole;
   context: readonly ContextBlock[];
   tools: readonly GmTool[];
+  /** Nothing else is left to do in the turn: answer with the narration. */
+  mustTell?: boolean;
 };
 
 export type TokenUsage = {
