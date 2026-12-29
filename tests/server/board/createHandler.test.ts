@@ -100,6 +100,7 @@ const id = (n: number) => `a3000000-0000-4000-8000-${String(n).padStart(12, '0')
 
 function setup(deps: Partial<CreateHandlerDeps> = {}) {
   const roles = createFakeBoardStore(board());
+  roles.averages.set('orc', 15);
   roles.setRole('gm', 'gm');
   roles.setRole('u1', 'player');
   const boards = createFakeBoardCreator([CAMPAIGN]);
@@ -111,6 +112,7 @@ function setup(deps: Partial<CreateHandlerDeps> = {}) {
     library,
     townsfolk: { ofMap: async () => [] },
     profiles: roles,
+    bestiary: roles,
     visionFor,
     newId: newId({ n: 0 }),
     ...deps,
@@ -181,7 +183,7 @@ describe('making a board from a map', () => {
     ]);
   });
 
-  test('the tokens of the map become tokens of the board, with new ids and nobody to move them', async () => {
+  test('the tokens of the map become tokens of the board, with new ids, the hit points of their creature and nobody to move them', async () => {
     const { boards, create } = setup();
     await create('gm');
     expect(boards.made[0]?.tokens).toStrictEqual([
@@ -204,8 +206,8 @@ describe('making a board from a map', () => {
         light: null,
         visibleToParty: true,
         hidden: true,
-        hpCurrent: null,
-        hpMax: null,
+        hpCurrent: 15,
+        hpMax: 15,
         hpState: null,
         bars: [null, null, null],
         borderColor: null,
@@ -416,6 +418,7 @@ describe('making a board named after its map', () => {
         library,
         townsfolk: { ofMap: async () => [] },
         profiles: roles,
+        bestiary: roles,
         visionFor,
         newId: newId({ n: 0 }),
       })('gm', { campaignId: CAMPAIGN, mapId: MAP, name: null });

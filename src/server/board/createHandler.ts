@@ -17,6 +17,7 @@ import type { ByProfile } from '../ByProfile';
 import { parseCreateBody } from './boardBody';
 import { projectMapForPlayers } from './playerView';
 import type {
+  Bestiary,
   BoardCreator,
   CampaignProfiles,
   CampaignRoles,
@@ -25,6 +26,7 @@ import type {
   Townsfolk,
 } from './ports';
 import { observe } from './sight';
+import { withStartingHp } from './startingHp';
 
 export type CreateError =
   | 'invalid_request'
@@ -44,6 +46,7 @@ export type CreateHandlerDeps = {
   library: MapLibrary;
   townsfolk: Pick<Townsfolk, 'ofMap'>;
   profiles: CampaignProfiles;
+  bestiary: Bestiary;
   visionFor: ByProfile<VisionPolicy>;
   /** The library map's token ids are not reused, as a map may make many boards. */
   newId(): string;
@@ -108,6 +111,7 @@ export function createBoardMaker({
   library,
   townsfolk,
   profiles,
+  bestiary,
   visionFor,
   newId,
 }: CreateHandlerDeps) {
@@ -118,7 +122,7 @@ export function createBoardMaker({
     if (stored.tokens.length > MAX_BOARD_TOKENS) return { ok: false, error: 'map_too_crowded' };
     const profileId = await profiles.profileOf(request.campaignId);
     const vision = profileId === null ? null : visionFor(profileId);
-    if (!vision) return { ok: false, error: 'unavailable' };
+    if (profileId === null || !vision) return { ok: false, error: 'unavailable' };
 
     const ids = new Map(stored.tokens.map((token) => [token.id, newId()]));
     const whole = {
@@ -128,7 +132,7 @@ export function createBoardMaker({
         light.tokenId === null ? light : { ...light, tokenId: ids.get(light.tokenId) as string },
       ),
     };
-    const pieces: BoardToken[] = stored.tokens.map((token) => ({
+    const drawn: BoardToken[] = stored.tokens.map((token) => ({
       ...BLANK_TOKEN,
       id: ids.get(token.id) as string,
       side: token.side,
@@ -140,6 +144,7 @@ export function createBoardMaker({
       monsterId: isMonsterId(token.monsterId) ? token.monsterId : null,
       hidden: token.side === 'party' ? false : token.hidden,
     }));
+    const pieces = await withStartingHp(drawn, profileId, bestiary);
     const towns = await townsfolk.ofMap(request.campaignId, request.mapId);
     const people = placeTown(stored, {
       people: towns.flatMap((town) => town.people),

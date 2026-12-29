@@ -80,6 +80,7 @@ export function composeTravel(
         library: createServerMapLibrary(admin),
         townsfolk: createServerTownsfolk(admin),
         profiles: createServerProfiles(admin),
+        bestiary: createServerBestiary(profiles),
         visionFor,
         newId,
       }),
