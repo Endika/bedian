@@ -22,7 +22,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 export type SupabaseCopilotApi = {
   functions: { invoke(name: 'gm', options: { body: object }): Reply<unknown> };
   rpc(fn: 'discard_gm_proposal', args: { p_id: string }): Reply<boolean>;
-  rpc(fn: 'export_gm_proposals' | 'export_table_narrations'): Reply<unknown>;
+  rpc(fn: 'export_gm_proposals'): Reply<unknown>;
   /** RLS gives proposals only to a gm. */
   from(table: 'gm_proposals'): {
     select(columns: typeof PROPOSAL_COLUMNS): {
@@ -128,10 +128,8 @@ export function createSupabaseCopilot(api: SupabaseCopilotApi): CopilotGateway {
       guarded(async () => {
         const proposals = await api.rpc('export_gm_proposals');
         if (proposals.error) return failed(proposals.error);
-        const narrations = await api.rpc('export_table_narrations');
-        if (narrations.error) return failed(narrations.error);
-        return isRows(proposals.data) && isRows(narrations.data)
-          ? { ok: true, value: { proposals: proposals.data, narrations: narrations.data } }
+        return isRows(proposals.data)
+          ? { ok: true, value: { proposals: proposals.data } }
           : UNKNOWN;
       }),
   };

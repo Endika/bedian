@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -66,67 +66,61 @@ select ok(
 );
 
 select public.board_apply_patch((select board_id from made), '44444444-4444-4444-8444-444444444444',
-  'foe', false, 'Goblin', null, public.tmp_version(), 'AQ==', '{}', 3, 10);
+  'foe', false, 'Goblin', null, public.tmp_version(), 'AQ==', '{}', 3, 10, '{}', 0);
 select is(
   (select hp_current || '/' || hp_max from public.tokens where id = '44444444-4444-4444-8444-444444444444'),
   '3/10',
   'the patch sets the hit points'
 );
 select public.board_apply_patch((select board_id from made), '44444444-4444-4444-8444-444444444444',
-  'foe', false, 'Goblin', null, public.tmp_version(), 'AQ==', '{}', null, null);
+  'foe', false, 'Goblin', null, public.tmp_version(), 'AQ==', '{}', null, null, '{}', 0);
 select ok(
   (select hp_current is null and hp_max is null from public.tokens where id = '44444444-4444-4444-8444-444444444444'),
   'the patch takes them away with none'
 );
-select public.board_apply_patch((select board_id from made), '44444444-4444-4444-8444-444444444444',
-  'foe', false, 'Goblin', null, public.tmp_version(), 'AQ==', '{}');
-select ok(
-  (select hp_current is null and hp_max is null from public.tokens where id = '44444444-4444-4444-8444-444444444444'),
-  'a caller that does not know hit points leaves the token with none'
-);
 
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 5, null) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 5, null, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   '23514', null, 'a current value with no maximum is refused'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', null, 5) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', null, 5, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   '23514', null, 'a maximum with no current value is refused'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 0, 0) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 0, 0, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   '23514', null, 'a maximum of zero is refused'
 );
 select lives_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 1, 1) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 1, 1, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   'a maximum of one is accepted'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 10000, 10000) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 10000, 10000, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   '23514', null, 'a maximum of ten thousand is refused'
 );
 select lives_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 9999, 9999) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 9999, 9999, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   'a maximum of 9999 is accepted'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 10, 9) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 10, 9, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   '23514', null, 'more than the maximum is refused'
 );
 select lives_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', -9999, 9) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', -9999, 9, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   'minus 9999 is accepted'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', -10000, 9) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', -10000, 9, '{}', 0) $$,
     (select board_id from made), public.tmp_version()),
   '23514', null, 'minus ten thousand is refused'
 );
@@ -135,12 +129,12 @@ select ok(
   (select bool_and(prosecdef and proconfig = array['search_path=""']) from pg_proc where oid in (
      'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text, uuid)'::regprocedure,
      'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])'::regprocedure,
-     'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)'::regprocedure))
-  and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute')
-  and not has_function_privilege('authenticated', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute')
+     'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)'::regprocedure))
+  and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)', 'execute')
+  and not has_function_privilege('authenticated', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)', 'execute')
   and not has_function_privilege('authenticated', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute')
   and not has_function_privilege('authenticated', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text, uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute'),
+  and not has_function_privilege('anon', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)', 'execute'),
   'only the server sets hit points: the functions keep their empty search path and their grants'
 );
 
@@ -165,7 +159,7 @@ select throws_ok(
   '42501', null, 'a player cannot set hit points'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, 1, 'AQ==', '{}', 1, 1) $$,
+  format($$ select public.board_apply_patch(%L, '11111111-1111-4111-8111-111111111111', 'foe', false, 'Orco', null, 1, 'AQ==', '{}', 1, 1, '{}', 0) $$,
     current_setting('tmp.board')),
   '42501', null, 'nor through the function of the game master'
 );

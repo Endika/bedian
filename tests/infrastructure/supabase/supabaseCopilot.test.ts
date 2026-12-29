@@ -221,13 +221,9 @@ describe('a failure that has a code keeps it', () => {
     expect(await Promise.all([approve, discard])).toStrictEqual([BUDGET, BUDGET]);
   });
 
-  test('on either export, even when the rows that come with it are readable', async () => {
-    for (const failing of ['export_gm_proposals', 'export_table_narrations']) {
-      const { api } = fakeApi({
-        rpc: (fn) => (fn === failing ? { data: [], error: budgetError } : { data: [] }),
-      });
-      expect(await createSupabaseCopilot(api).exportMine()).toStrictEqual(BUDGET);
-    }
+  test('on the export, even when the rows that come with it are readable', async () => {
+    const { api } = fakeApi({ rpc: { data: [], error: budgetError } });
+    expect(await createSupabaseCopilot(api).exportMine()).toStrictEqual(BUDGET);
   });
 });
 
@@ -255,37 +251,24 @@ describe('discard', () => {
 });
 
 describe('exportMine', () => {
-  test('asks for both exports and keeps the rows as they are stored', async () => {
+  test('asks for the export and keeps the rows as they are stored', async () => {
     const { api, calls } = fakeApi({ rpc: { data: [{ id: 'x', odd: 1 }] } });
     expect(await createSupabaseCopilot(api).exportMine()).toStrictEqual({
       ok: true,
-      value: { proposals: [{ id: 'x', odd: 1 }], narrations: [{ id: 'x', odd: 1 }] },
+      value: { proposals: [{ id: 'x', odd: 1 }] },
     });
-    expect(calls).toStrictEqual([
-      { fn: 'export_gm_proposals', args: undefined },
-      { fn: 'export_table_narrations', args: undefined },
-    ]);
+    expect(calls).toStrictEqual([{ fn: 'export_gm_proposals', args: undefined }]);
   });
 
-  test('nothing to export is two empty lists', async () => {
+  test('nothing to export is an empty list', async () => {
     expect(
       await createSupabaseCopilot(fakeApi({ rpc: { data: [] } }).api).exportMine(),
-    ).toStrictEqual({ ok: true, value: { proposals: [], narrations: [] } });
+    ).toStrictEqual({ ok: true, value: { proposals: [] } });
   });
 
   test('rows that are not objects, or a failure, are not a partial export', async () => {
     for (const rpc of [{ data: 'x' }, { data: [1] }, { data: [null] }, { error: { code: 'x' } }]) {
       expect(await createSupabaseCopilot(fakeApi({ rpc }).api).exportMine()).toStrictEqual({
-        ok: false,
-        error: 'unknown',
-      });
-    }
-  });
-
-  test('rows of only one of the two exports are not an export', async () => {
-    for (const odd of ['export_gm_proposals', 'export_table_narrations']) {
-      const { api } = fakeApi({ rpc: (fn) => ({ data: fn === odd ? 'x' : [] }) });
-      expect(await createSupabaseCopilot(api).exportMine()).toStrictEqual({
         ok: false,
         error: 'unknown',
       });

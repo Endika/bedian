@@ -91,7 +91,7 @@ export function createFakeCopilot(): FakeCopilot {
       fake.calls.push('exportMine');
       return {
         ok: true,
-        value: { proposals: fake.proposal ? [fake.proposal] : [], narrations: fake.narrations_ },
+        value: { proposals: fake.proposal ? [fake.proposal] : [] },
       };
     },
   };

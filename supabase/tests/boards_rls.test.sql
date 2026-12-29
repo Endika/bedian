@@ -50,7 +50,7 @@ end;
 $$;
 grant execute on function public.tmp_affected(text) to authenticated;
 
-select has_index('public', 'boards', 'boards_campaign_id_idx', 'boards are indexed by campaign');
+select has_index('public', 'boards', 'boards_campaign_source_map_idx', 'boards are indexed by campaign');
 select has_index('public', 'tokens', 'tokens_board_id_idx', 'tokens are indexed by board');
 select is((select count(*)::int from pg_policies where tablename = 'boards'), 4, 'boards have a read policy and three for the game master');
 select is((select count(*)::int from pg_policies where tablename = 'tokens'), 1, 'tokens have a read policy and none to write: the board function writes them');

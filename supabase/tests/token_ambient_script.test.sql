@@ -72,7 +72,7 @@ select throws_ok(
 );
 
 select public.board_apply_patch((select board_id from made), '11111111-1111-4111-8111-111111111111',
-  'ambient', true, 'Guardia del puente norte', null, public.tmp_version(), 'AQ==', '{}');
+  'ambient', true, 'Guardia del puente norte', null, public.tmp_version(), 'AQ==', '{}', null, null, '{}', 0);
 select is(
   (select ambient_script || '/' || label from public.tokens where id = '11111111-1111-4111-8111-111111111111'),
   'guardia-de-ronda/Guardia del puente norte',
@@ -80,7 +80,7 @@ select is(
 );
 
 select public.board_apply_patch((select board_id from made), '11111111-1111-4111-8111-111111111111',
-  'neutral', true, 'Guardia del puente norte', null, public.tmp_version(), 'AQ==', '{}');
+  'neutral', true, 'Guardia del puente norte', null, public.tmp_version(), 'AQ==', '{}', null, null, '{}', 0);
 select is(
   (select side || '/' || coalesce(ambient_script, 'none') from public.tokens where id = '11111111-1111-4111-8111-111111111111'),
   'neutral/none',
@@ -91,8 +91,8 @@ select ok(
   (select bool_and(prosecdef and proconfig = array['search_path=""'])
      from pg_proc where oid in (
        'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])'::regprocedure,
-       'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)'::regprocedure))
-  and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute')
+       'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)'::regprocedure))
+  and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)', 'execute')
   and not has_function_privilege('authenticated', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute'),
   'the rewritten functions keep their empty search path and their grants'
 );

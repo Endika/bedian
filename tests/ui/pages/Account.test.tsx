@@ -177,7 +177,7 @@ describe('download my data', () => {
       rolls: [],
       rollSecrets: [],
       assets: [],
-      copilot: { proposals: [], narrations: [] },
+      copilot: { proposals: [] },
       gameEvents: [],
       gameSessions: [],
       characterWear: [],

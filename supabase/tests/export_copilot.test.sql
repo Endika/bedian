@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -32,19 +32,12 @@ select public.approve_gm_proposal((select id from public.gm_proposals where camp
   'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', '[{"kind":"narration","text":"Erin"}]', false);
 reset role;
 
--- Approving no longer writes a narration, so the history is made of rows written directly.
-insert into public.table_narrations (campaign_id, blocks, edited) values
-  ('a0000000-0000-0000-0000-000000000001', '[{"kind":"narration","text":"Hola"}]', false),
-  ('e0000000-0000-0000-0000-000000000001', '[{"kind":"narration","text":"Erin"}]', false);
-
 select ok(not has_function_privilege('anon', 'public.export_gm_proposals()', 'execute'), 'anon cannot export proposals');
-select ok(not has_function_privilege('anon', 'public.export_table_narrations()', 'execute'), 'nor narrations');
 select ok(has_function_privilege('authenticated', 'public.export_gm_proposals()', 'execute'), 'a signed-in person can ask for theirs');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
 select is((select count(*)::int from public.export_gm_proposals()), 2, 'a gm exports the proposals of their table, decided or not');
-select is((select count(*)::int from public.export_table_narrations()), 1, 'and its narrations');
 select is(
   (select array_agg(distinct campaign_id::text) from public.export_gm_proposals()),
   array['a0000000-0000-0000-0000-000000000001'],
@@ -53,19 +46,16 @@ select is(
 
 set local request.jwt.claims = '{"sub":"dddddddd-dddd-dddd-dddd-dddddddddddd","role":"authenticated"}';
 select is((select count(*)::int from public.export_gm_proposals()), 0, 'a player exports no proposal');
-select is((select count(*)::int from public.export_table_narrations()), 0, 'and no narration: the gm wrote them');
 
 set local request.jwt.claims = '{"sub":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","role":"authenticated"}';
-select is((select count(*)::int from public.export_table_narrations()), 1, 'another gm exports only their own narrations');
+select is((select count(*)::int from public.export_gm_proposals()), 1, 'another gm exports only their own');
 reset role;
 
 set local role service_role;
 select public.delete_account_of('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 reset role;
 select is((select count(*)::int from public.gm_proposals where campaign_id = 'a0000000-0000-0000-0000-000000000001'), 0, 'deleting the account deletes its proposals');
-select is((select count(*)::int from public.table_narrations where campaign_id = 'a0000000-0000-0000-0000-000000000001'), 0, 'and its narrations');
 select is((select count(*)::int from public.gm_proposals), 1, 'and leaves other tables'' proposals');
-select is((select count(*)::int from public.table_narrations), 1, 'and narrations');
 
 select * from finish();
 rollback;
