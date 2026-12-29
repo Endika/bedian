@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.380.0](https://github.com/Endika/bedian/compare/v0.379.1...v0.380.0) (2026-12-29)
+
+
+### Features
+
+* push somebody away on the board ([a299f95](https://github.com/Endika/bedian/commit/a299f95fac99086484ebb637f701a8b8a06383d7))
+
 ## [0.379.1](https://github.com/Endika/bedian/compare/v0.379.0...v0.379.1) (2026-12-29)
 
 
