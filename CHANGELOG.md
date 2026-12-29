@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.373.0](https://github.com/Endika/bedian/compare/v0.372.0...v0.373.0) (2026-12-29)
+
+
+### Features
+
+* fit the table and the sheet to a phone ([883bae8](https://github.com/Endika/bedian/commit/883bae8843c5088b9b55c2f799cc9e0ac7155d89))
+
+
+### Bug Fixes
+
+* let the letter be sent from a table ([b86a3c5](https://github.com/Endika/bedian/commit/b86a3c5a668bc1eb10fdfb0e40337da55380b0b0))
+
 ## [0.372.0](https://github.com/Endika/bedian/compare/v0.371.0...v0.372.0) (2026-12-29)
 
 
