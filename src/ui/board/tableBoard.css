@@ -933,7 +933,7 @@
   font-weight: 600;
 }
 
-.token-menu .token-menu-acts .token-menu-check {
+.token-menu .token-menu-check {
   display: flex;
   align-items: center;
   gap: var(--space-2);
