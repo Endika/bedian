@@ -73,16 +73,16 @@ describe('the call', () => {
       '',
       '--no-session-persistence',
       '--system-prompt',
-      'You are the engine of a tabletop role-playing game master. You answer only with the JSON asked for.',
+      'You are the engine of a tabletop role-playing game. You answer only with the JSON asked for.',
       '--json-schema',
-      JSON.stringify(replySchema([end])),
+      JSON.stringify(replySchema(request())),
     ]);
   });
 
   test('sends the whole prompt, the system part and then the rest, through standard input', async () => {
     const { master, calls } = setup(async () => done(output()));
     await master.takeTurn(request());
-    const { system, user } = buildPrompt(request().context, [end]);
+    const { system, user } = buildPrompt(request());
     expect(calls[0]?.stdin).toBe(`${system}\n\n${user}`);
   });
 });
@@ -96,6 +96,7 @@ describe('the answer', () => {
       ok: true,
       turn: {
         narration: REPLY.narration,
+        read: 'json',
         toolCalls: calls,
         usage: {
           inputTokens: 2,
@@ -145,7 +146,7 @@ describe('the failures', () => {
 
   test.each([
     ['a list whose text would read as a reply', JSON.stringify({ result: ['{"toolCalls":[]}'] })],
-    ['a result that is not a reply', JSON.stringify({ result: 'plain words' })],
+    ['a result with no list of calls', JSON.stringify({ result: '{"narration":[]}' })],
   ])('are an invalid reply for %s', async (_, stdout) => {
     expect(await turnOf(done(stdout))).toStrictEqual({ ok: false, error: 'invalid_reply' });
   });

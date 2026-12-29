@@ -283,7 +283,7 @@ describe('starting the bridge', () => {
       stop: 'done',
       blocks: [{ kind: 'narration', text: 'Hola' }],
     });
-    expect(logs).toStrictEqual([]);
+    expect(logs).toStrictEqual(['narration_read: json']);
   });
 
   test('goes a step of the round on with a lease of five minutes and a model that is wired', async () => {

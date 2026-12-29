@@ -60,11 +60,11 @@ describe('the request', () => {
     expect(calls[0]?.url).toBe('http://127.0.0.1:11434/api/chat');
     expect(calls[0]?.init.method).toBe('POST');
     expect(calls[0]?.init.headers).toStrictEqual({ 'content-type': 'application/json' });
-    const { system, user } = buildPrompt(request().context, [end]);
+    const { system, user } = buildPrompt(request());
     expect(JSON.parse(calls[0]?.init.body as string)).toStrictEqual({
       model: 'qwen3:4b-instruct',
       stream: false,
-      format: replySchema([end]),
+      format: replySchema(request()),
       options: { num_predict: 700, num_ctx: 9000 },
       messages: [
         { role: 'system', content: system },
@@ -82,6 +82,7 @@ describe('the answer', () => {
       ok: true,
       turn: {
         narration: REPLY.narration,
+        read: 'json',
         toolCalls: calls,
         usage: {
           inputTokens: 120,
