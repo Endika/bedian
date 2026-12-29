@@ -1,6 +1,9 @@
 # Database
 
 Postgres with versioned migrations in `supabase/migrations` and pgTAP tests in `supabase/tests`.
+`20270914000000_schema.sql` is the whole database as it stood that day, in place of the 134 migrations that
+built it; what comes later is a migration of its own. A database that ran the old ones keeps the last version
+and forgets the rest with `supabase migration repair --status reverted`, which only touches the list of versions.
 The web app talks to it only through the ports in `src/application` (`AuthGateway`,
 `AccountGateway`, `CharacterRepository`, `CampaignAccess`, `DiceGateway`, `BoardGateway`); the Supabase adapters live in `src/infrastructure/supabase`.
 
@@ -221,7 +224,7 @@ ever: events keep being written and belong to none.
     left as it is.
   - Each change is a notice (`table_notices`, kind `sessions`, trigger `table_notice_sessions`). The table is not
     published.
-- The summaries of a closed session (`20270701000000_session_summaries.sql`). `summary_state` also has `empty`: nothing was
+- The summaries of a closed session. `summary_state` also has `empty`: nothing was
   said, so no model was asked and both texts stay null. The table gains `summary_error` (why the last try failed: `out_of_budget`,
   `unavailable`, `timeout`, `invalid_reply`, `not_configured` or `too_long`; only while `failed`), `summary_by_hand` (a person wrote
   it: the model never writes over it) and the lease of the work, `summary_lease_id` and `summary_lease_until`. The lease columns
@@ -240,7 +243,7 @@ ever: events keep being written and belong to none.
     (trimmed; a blank one is none; at least one says something; 8 000 characters at most) in a closed session, at any time, and from
     then on the session is by hand: the lease is dropped, so what the server finishes later goes nowhere, and it is never claimed again.
     Players never write.
-- At a table the AI runs, a session in which the record has not grown for four hours is over (`20270823000000_close_idle_session.sql`).
+- At a table the AI runs, a session in which the record has not grown for four hours is over.
   It is closed when somebody comes back, as of its last line and by the AI: by `session_resume`, before it opens the next one for
   whoever writes, or by `session_close_idle(p_campaign)`, which the web calls when whoever runs the table opens it. The latter also
   answers the last closed session while nobody has asked for its summaries, and the web asks for them then. There is no scheduled job.
@@ -273,11 +276,11 @@ ever: events keep being written and belong to none.
 
 ## Who runs the table
 
-Changing the mode of the game master (`ia`, `copiloto`, `humano`) leaves a line in the record: `public.set_campaign_settings` (`20270703000000_gm_mode_line.sql`) writes a
+Changing the mode of the game master (`ia`, `copiloto`, `humano`) leaves a line in the record: `public.set_campaign_settings` writes a
 `gm_mode` line `{mode}` with `append_game_event`, in the same transaction as the update, for everyone and by the person who changed it, when the
 mode that is saved is not the one the table had. Saving the other settings with the same mode writes nothing, and a table that never changes it has no line
 (it is run by the AI from the start). The function takes the lock of the record first, the one `append_game_event` and the sessions take, so a change and
-`session_start` at once cannot hold each other up (the row of the campaign is locked after the record, never before). The migration starts from the `game_event_body_ok` of `20270630000000`. The chat shows the line as a
+`session_start` at once cannot hold each other up (the row of the campaign is locked after the record, never before). The chat shows the line as a
 separator («A partir de aquí dirige la IA», «A partir de aquí dirige quien hace de máster», with «, con la IA de copiloto» in that mode); the model and the summaries
 do not read it.
 
@@ -300,7 +303,7 @@ a grant or a policy for the browser: the function `rest` reads them for each per
   day moves to the next one.
 - The line `rest` is for everyone and says only what the group is shown: the name it knows each character by, the hit points
   gained, the exhaustion before and after, and who woke from being stable. It is a new kind: the reader of the web skips the kinds it
-  does not know. `game_event_body_ok` is the version of `20270703000000` with the new case (`game_event_rested_ok` checks each person).
+  does not know. `game_event_rested_ok` checks each person.
 - The notice `days` (trigger on `campaign_days`) says only that the day changed or that a short rest opened, closed or
   spent a die; whoever hears it asks `rest/view` and reads again the sheet it has open.
 
@@ -320,7 +323,6 @@ the next short rest (which sets it again, or to nothing when it was interrupted)
   were really gained. It answers `{spent, healed?, reason?}`: `replayed` (the key is in the record), `closed` (the character is not
   in the window) or `unfit` (no die of that size left, or no hit points); it writes nothing then.
 - The line `rest` is `long`, `short` or `spent` (one person, with the `die` it spent); `interrupted` marks a rest that was stopped.
-  `game_event_body_ok` is the version of `20270801000000` with those changes.
 - `export_character_wear()` gives a person what their characters have spent, `[{character_id, spent_hit_dice}]`, for the export
   of their data; the account export calls it through `GameLogGateway.exportWear` and puts the answer in `characterWear` (no file is downloaded if it fails). Deleting a character or an account takes `character_wear` with it.
 
@@ -334,7 +336,7 @@ rest; a long rest sets it back to 0. The server rolls the save and writes the co
   which clears them; asking for what it is changes nothing. It answers `{on}`.
 - `rest_apply` keeps its signature. The wear may also say `sleepless_nights`; one that does, for a table that does not ask the save, was read
   before the game master turned it off, and is `stale`.
-- The line of a rest may say `sleep_save: {total, dc}` of each person. `game_event_rested_ok` is the version of `20270804000000` with it.
+- The line of a rest may say `sleep_save: {total, dc}` of each person.
 - `export_character_wear()` also gives `sleepless_nights`.
 
 ## The turn of the table
@@ -467,7 +469,7 @@ server's: the database keeps the order and counts what is spent.
   a combat is on: a combat is the turn of the table, on its board.
 - While a combat is on, `turn_opens_round` and `turn_open` open an answer of the game master only for what the owner of a token of the
   slot in turn says or does in character.
-- The steps of the AI in a combat (migration `20270617000000_combat_steps`). `turn_states` keeps with the lease the combat it
+- The steps of the AI in a combat. `turn_states` keeps with the lease the combat it
   was claimed in and its kind (`step_combat_id`, `step_kind`: both null or both set; no foreign key, so they outlive the
   combat; the browser reads neither); `combat_enter_turn` lets them go with the lease. Outside a combat nothing changes: the
   claim has no `combat` key and the lease no combat.
@@ -489,7 +491,7 @@ server's: the database keeps the order and counts what is spent.
     turn (`turn_done`, no error shown, the table does not hang), an `answer` goes back to the players of the same turn with
     `last_error`, and a `close` only lets go of its lease. A step claimed before the combat is not tried again (it would begin
     the combat again): the first turn begins. One whose combat ended leaves the table with the players.
-  - Migration `20270620000000_combat_answers_and_proposals`. An `answer` that finishes reopens the turn (`combat_reopen_if_asked`:
+  - An `answer` that finishes reopens the turn (`combat_reopen_if_asked`:
     a new round of `turn_states`, the answer asked for again; also when the gm approves the proposal of an answer) when the owner of the turn spoke or acted in character after the
     step was claimed and nobody answered it (`answered_seq` is what the step covered). The proposal that a `foe` or an `answer`
     leaves in `review` is kept in `gm_combat_proposals` (`proposal_id` only, no policy, no grant); `approve_gm_proposal` discards
@@ -512,7 +514,7 @@ server's: the database keeps the order and counts what is spent.
   know who it is. `twin` ties the two lines written when the game master and the group see different things. The key
   `damage_type_id` of an attack is the type of its damage also when it missed, and the kind `combat_area` (`{who, damage_type_id?,
   shape: sphere|cone|line|cube, cells: 1..1024 whole numbers from 0 to 99999999, twin?}`) says which cells an area covers
-  (`20270722000000_combat_area_lines.sql`: the checks of `game_event_body_ok` and `game_events_kind_check`, and the list of
+  (in the checks of `game_event_body_ok` and `game_events_kind_check`, and the list of
   `combat_append_events`). Nothing writes either yet: the reader of the web knows them first, because an open tab that does not
   know a key loses the line. The helpers
   of the combat (`combat_lock`, `combat_enter_turn`, `combat_set_combatants`, `combat_append_events`, `combat_turn_user_acts`) are not
