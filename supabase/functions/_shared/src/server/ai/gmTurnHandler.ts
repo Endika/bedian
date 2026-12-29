@@ -10,7 +10,7 @@ import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner.ts';
 import { madeUp, wasWhole } from './oncePerSpell.ts';
 import { namedObjects, namesOf } from './proposalNames.ts';
 import type { ProposalStore } from './proposalPorts.ts';
-import { castsFromAside, saidToMove } from './saidToMove.ts';
+import { castsFromAside, saidToMove, saysDisengage } from './saidToMove.ts';
 import { fail, succeed, type ToolResult, type ToolRunner } from './toolResult.ts';
 import { playTurn, type TurnPlay, type TurnReply, type TurnStop } from './turnLoop.ts';
 
@@ -110,6 +110,9 @@ const ALL_REFUSED =
 const ASKS_FIRST: ReadonlySet<string> = new Set(['not_said_to_move', 'friends_there']);
 const NOT_SAID_TO_MOVE =
   'the player has not said that their character moves, and a walk may cost it a blow: it stays where it is. If their words do say that they move, step back or come closer, send it again with those words in "said", copied as they wrote them. Words that only strike, cast or aim at somebody, hand to hand too, say no walk. If there are none, move nobody: tell what cannot be done from there and ask whether they move or do something else';
+
+const DISENGAGE_FIRST =
+  '"destrabarse" is the action "disengage", and without it whoever they leave strikes them: send take_action with "disengage" first, or the feature of theirs that disengages with the bonus action, and then walk. If they have no action left, tell them so and ask; if they walk all the same, send this same call again';
 
 const CAST_FIRST =
   'they step aside to cast from there: send cast_spell first, with "sparesFriends" if they would hurt no friend, and only if it is refused walk to the first of its "cellsThatServe". If it is no spell of an area, send this same call again';
@@ -251,6 +254,14 @@ export function playGmTurn<Tool extends { name: string }>(
     castTried = true;
     return isCharacter(call.args.tokenId);
   };
+  let actionTried = false;
+  const walksUnderBlows = async (call: ToolCall): Promise<boolean> => {
+    const { wrote } = context;
+    if (actionTried || !context.endTurn || call.name !== 'move_token') return false;
+    if (!wrote || !saysDisengage(wrote)) return false;
+    actionTried = true;
+    return isCharacter(call.args.tokenId);
+  };
   let asksFirst = false;
   let endDoubted = false;
   const foesLeft = async (): Promise<string> =>
@@ -296,9 +307,11 @@ export function playGmTurn<Tool extends { name: string }>(
       if (left !== '') return fail(call, 'foes_standing', {}, stillStanding(left));
     }
     if (call.name === 'cast_spell') castTried = true;
+    if (call.name === 'take_action') actionTried = true;
     const sent = JSON.stringify([call.name, call.args]);
     if (handed.has(sent)) return fail(call, 'already_done', {}, ALREADY_DONE);
     if (await movesUnasked(call)) return fail(call, 'not_said_to_move', {}, NOT_SAID_TO_MOVE);
+    if (await walksUnderBlows(call)) return fail(call, 'disengage_first', {}, DISENGAGE_FIRST);
     if (await walksBlindly(call)) return fail(call, 'cast_first', {}, CAST_FIRST);
     if (await strikesFallen(call)) return fail(call, 'target_fell', {}, SPARED);
     if (await improvises(call)) return fail(call, 'maybe_a_spell', {}, MAYBE_A_SPELL);

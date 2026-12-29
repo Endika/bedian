@@ -23,6 +23,10 @@ export function saidToMove(quoted: string, wrote: string): boolean {
   return AGREES.test(wrote) || WALKS.some((walk) => ` ${words}`.includes(` ${walk}`));
 }
 
+/** Whether a player says, by its name in the rules, that they take the action that spares them the blows of leaving. */
+export const saysDisengage = (wrote: string): boolean =>
+  ` ${plainWords(wrote)}`.includes(' destrab');
+
 const ASIDE = [' apart', ' atras', ' retroced', ' retir', ' alej'];
 const CASTS = [' lanz', ' conjur', ' hechiz'];
 
