@@ -1058,6 +1058,13 @@ describe('a feature that heals, with no combat on', () => {
   };
   const no = (error: string) => ({ ok: false, error });
 
+  test('is unknown to someone with no sheet to read', async () => {
+    const w = resting(0);
+    w.fighters.of = async () => new Map();
+    expect(await w.use('lay-on-hands')).toStrictEqual(no('unknown_feature'));
+    expect(w.written).toStrictEqual([]);
+  });
+
   test('mends whoever is named, however far, and spends the points it gives', async () => {
     const w = resting(3);
     const reply = await w.use('lay-on-hands', { targetId: BRAN, amount: 5 });

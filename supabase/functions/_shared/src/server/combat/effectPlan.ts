@@ -356,7 +356,7 @@ async function useFeature(
   if (!mended.ok) return refuse(mended.error);
   const { change, sheet = null, uses = cost, events } = mended.done;
   return done({
-    tokens: change ? [change] : [],
+    tokens: [change],
     sheets: sheetsOf(characterId, sheet, { counterId: counter.id, max: counter.max, uses }),
     events: [...said, ...events],
     result: { poolLeft: pool - uses },

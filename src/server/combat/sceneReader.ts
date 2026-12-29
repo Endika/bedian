@@ -61,12 +61,12 @@ type Reading = {
   fighters: ReadonlyMap<string, Fighter>;
 };
 
-const healingOf = ({ features = [] }: Fighter): HealingLeft[] =>
-  features.flatMap(({ id, counter, spent, cost = 1 }) =>
+const healingOf = ({ features }: Fighter): HealingLeft[] =>
+  features?.flatMap(({ id, counter, spent, cost = 1 }) =>
     counter && isHealingFeature(id)
       ? [{ id, left: Math.max(0, counter.max - spent), max: counter.max, cost }]
       : [],
-  );
+  ) ?? [];
 
 /** The party counts copies too, or it would know which is real. */
 function hostileTo(token: BoardToken, other: BoardToken, lens: CombatLens): boolean {
