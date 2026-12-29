@@ -51,7 +51,7 @@ export type SceneData = {
   dossier: Dossier | 'unreadable' | null;
   scene: SceneView;
   tokens: BoardToken[];
-  map: GroundMap;
+  map: GroundMap & Pick<GridMap, 'floor'>;
   known: PartyMemory;
   seated: Seated[];
   /** With no session there are no summaries to ask for. */

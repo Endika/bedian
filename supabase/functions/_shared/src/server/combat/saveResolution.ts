@@ -150,8 +150,8 @@ const takenOf = (total: number, failed: boolean, halfOnSuccess: boolean) =>
 
 async function suffer(
   ctx: SaveContext,
-  { token, fighter }: Target,
-  save: Save,
+  { token, fighter }: Pick<Target, 'token' | 'fighter'>,
+  save: Pick<Save, 'halfOnSuccess' | 'conditionId'>,
   source: BoardToken | null,
   dealt: readonly Dealt[],
   thrown: Thrown,
@@ -199,6 +199,38 @@ async function suffer(
       ...(dealt.length > 0 ? { damage: amount } : {}),
       ...(harm?.fell ? { fell: harm.fell } : {}),
     },
+  };
+}
+
+/** No saving throw spares it; who loses nothing by it lands on its feet. Writes nothing. */
+export async function resolveFall(
+  ctx: SaveContext,
+  token: BoardToken,
+  fighter: Fighter,
+  dice: string,
+): Promise<Rolled<SaveOutcome>> {
+  const fall = [{ dice, damageTypeId: 'bludgeoning' }];
+  const damage = await rollDamage(ctx, fall, null, [token]);
+  if (!damage.ok) return damage;
+  const [{ damageTypeId, total }] = damage.dealt as [Dealt];
+  const hurts = lostBy(ctx.policy, fighter, damageTypeId, total) > 0;
+  // Stryker disable next-line BooleanLiteral: equivalent, a fall is always a failure
+  const save = { halfOnSuccess: false, conditionId: hurts ? 'prone' : null };
+  const thrown = { total: null, natural: null, outcome: 'failure' } as const;
+  const { events, ...left } = await suffer(
+    ctx,
+    { token, fighter },
+    save,
+    null,
+    damage.dealt,
+    thrown,
+  );
+  return {
+    ok: true,
+    events,
+    tokens: left.token ? [left.token] : [],
+    sheets: left.sheet ? [left.sheet] : [],
+    saves: [left.save],
   };
 }
 

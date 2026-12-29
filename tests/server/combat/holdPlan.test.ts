@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
+import { setFloor } from '../../../src/application/board/editor/floor';
 import type { SizeCategory, Zone } from '../../../src/domain/board/GridMap';
 import type { Fighter, FighterAttack } from '../../../src/server/combat/ports';
 import { withEdge } from '../../domain/board/moveFixtures';
 import { aria, bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
-import { ANA, ARIA, CAMPAIGN, GM, GOB1, GOB2, SHADE } from './world';
+import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, SHADE } from './world';
 
 const hands: FighterAttack = {
   source: 'weapon',
@@ -255,5 +256,87 @@ describe('a push', () => {
     const saved = await onto(13, byMaster);
     expect(saved.hurt).toStrictEqual([]);
     expect(saved.reply).not.toHaveProperty('trap');
+  });
+});
+
+describe('a push over the edge of a chasm', () => {
+  type World = Awaited<ReturnType<typeof brawl>>;
+  /** Aria at (1, 1), the goblin at (2, 1) and the chasm from (3, 1) on. */
+  const edge = async (change: (w: World) => void = () => undefined, theirs?: Partial<Fighter>) => {
+    const w = await brawl(theirs);
+    Object.assign(w.token(GOB2), { x: 9 });
+    w.boards.board.map = setFloor(w.boards.board.map, [43, 44], 'chasm');
+    change(w);
+    return w;
+  };
+
+  test('takes 3d6 and leaves whom it is done to lying down there, all in one write', async () => {
+    const w = await edge();
+    w.roll(12, 11);
+    expect(await w.hold('push')).toMatchObject({
+      works: true,
+      moved: true,
+      fall: { feet: 30, tokenId: GOB1, damage: 11 },
+    });
+    expect(w.requests().map(({ spec }) => spec)).toStrictEqual(['1d20+0', '3d6']);
+    expect(w.token(GOB1)).toMatchObject({ x: 3, y: 1, hpCurrent: 19, conditions: ['prone'] });
+    const told = w.lines().map((line) => bodyOf(line));
+    expect(told).toContainEqual(
+      expect.objectContaining({ what: 'damage', amount: 11, damage_type_id: 'bludgeoning' }),
+    );
+    expect(told).toContainEqual(
+      expect.objectContaining({ what: 'condition_on', condition_id: 'prone' }),
+    );
+  });
+
+  test('may be the end of it', async () => {
+    const w = await edge((one) => {
+      one.token(GOB1).hpCurrent = 5;
+    });
+    w.roll(12, 11);
+    expect(await w.hold('push')).toMatchObject({ fall: { fell: 'down' } });
+    expect(w.token(GOB1).hpCurrent).toBe(0);
+  });
+
+  test('takes the hit points of a character off its sheet', async () => {
+    const w = await edge((one) => {
+      Object.assign(one.token(GOB1), { x: 9 });
+      Object.assign(one.token(BRAN), { x: 2, hpCurrent: 20, hpMax: 20 });
+    });
+    w.roll(1, 11);
+    const apply = vi.spyOn(w.combats, 'apply');
+    ok(await w.hold('push', BRAN));
+    expect(apply.mock.calls[0]?.[0]).toMatchObject({
+      tokens: [{ id: BRAN, to: { x: 3, y: 1 }, hpCurrent: 9 }],
+      sheets: [{ current: 9 }],
+    });
+  });
+
+  test('leaves standing whoever takes nothing from it', async () => {
+    const immune = { immunities: ['bludgeoning'], resistances: [], vulnerabilities: [] };
+    const w = await edge(undefined, { defences: immune });
+    w.roll(12, 11);
+    expect(await w.hold('push')).toMatchObject({ fall: { damage: 0 } });
+    expect(w.token(GOB1)).toMatchObject({ x: 3, hpCurrent: 30, conditions: [] });
+  });
+
+  test('is no second fall for who is down there already', async () => {
+    const w = await edge((one) => {
+      Object.assign(one.token(ARIA), { x: 2 });
+      Object.assign(one.token(GOB1), { x: 3 });
+    });
+    w.roll(12);
+    const reply = await w.hold('push');
+    expect(reply).toMatchObject({ moved: true });
+    expect(reply).not.toHaveProperty('fall');
+    expect(w.token(GOB1)).toMatchObject({ x: 4, hpCurrent: 30, conditions: [] });
+  });
+
+  test('writes nothing when its dice fail', async () => {
+    const w = await edge();
+    w.roll(12);
+    w.dice.failOnRequest(w.dice.requests.length + 2, 'unavailable');
+    expect(await w.hold('push')).toStrictEqual(refused('unavailable'));
+    expect(w.token(GOB1)).toMatchObject({ x: 2, hpCurrent: 30 });
   });
 });

@@ -2,6 +2,7 @@ import { buildContext, type ContextBudget } from '../../application/ai/buildCont
 import { buildCompanionContext } from '../../application/ai/companionInstructions';
 import { speaksOf } from '../../application/ai/creatureTongue';
 import { placedAmbientOf, renderAmbient } from '../../application/ai/renderAmbient';
+import { describeChasms } from '../../application/ai/renderChasms';
 import { describeDoors } from '../../application/ai/renderDoors';
 import { describeGround } from '../../application/ai/renderGround';
 import type { PartyMember } from '../../application/ai/renderParty';
@@ -115,7 +116,14 @@ export function createServerSceneSource({
                 rooms: describeRooms(map, rooms, walking, knows),
                 doors: describeDoors(map, walking, knows, rooms),
               }),
-              ground: describeGround(map, shownAnchors(tokens), () => true),
+              ground: [
+                describeGround(map, shownAnchors(tokens), () => true),
+                ...(map.floor.includes('chasm')
+                  ? [describeChasms(map, walking, await data.known())]
+                  : []),
+              ]
+                .filter(Boolean)
+                .join('\n'),
             },
             ambient: renderAmbient(
               await scriptsOn(ambientScripts, townsfolk, campaignId, tokens),

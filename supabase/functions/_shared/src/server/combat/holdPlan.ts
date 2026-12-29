@@ -1,5 +1,6 @@
 // Generated from src/server/combat/holdPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { CHASM_DICE, CHASM_FEET, isOverChasm } from '../../domain/board/chasm.ts';
 import { distanceFeet } from '../../domain/board/distance.ts';
 import { SIZE_CATEGORIES } from '../../domain/board/GridMap.ts';
 import { canFight } from '../../domain/board/vitalStatus.ts';
@@ -12,7 +13,7 @@ import { GRAPPLED } from './lostHold.ts';
 import type { Fighter } from './ports.ts';
 import { pushAway } from './pushAway.ts';
 import { clearLine } from './reach.ts';
-import { easiestSave, resolveSaves, type SaveResult } from './saveResolution.ts';
+import { easiestSave, resolveFall, resolveSaves, type SaveResult } from './saveResolution.ts';
 
 const HOLDS = {
   grapple: { name: 'Agarre', conditionId: GRAPPLED },
@@ -90,14 +91,25 @@ export async function planHold(
   const { tokens, sheets, events, saves } = resolved;
   const works = (saves[0] as SaveResult).outcome === 'failure';
   const to = works && holdId === 'push' ? pushAway(board.map, board.tokens, token, target) : null;
+  const falls =
+    to && isOverChasm(board.map, { ...target, ...to }) && !isOverChasm(board.map, target);
+  const fall = falls
+    ? await resolveFall(ctx, target, fighters.get(target.id) as Fighter, CHASM_DICE)
+    : null;
+  if (fall && !fall.ok) return fall;
   return {
     ok: true,
     plan: {
-      tokens: to ? [{ id: target.id, to }] : tokens,
-      sheets,
+      tokens: to ? [{ ...fall?.tokens[0], id: target.id, to }] : tokens,
+      sheets: [...sheets, ...(fall?.sheets ?? [])],
       spent: [spentOn('action', token.id)],
-      events: [...said, ...events],
-      result: { saves, works, ...(works && holdId === 'push' && { moved: to !== null }) },
+      events: [...said, ...events, ...(fall?.events ?? [])],
+      result: {
+        saves,
+        works,
+        ...(works && holdId === 'push' && { moved: to !== null }),
+        ...(fall && { fall: { feet: CHASM_FEET, ...(fall.saves[0] as SaveResult) } }),
+      },
     },
   };
 }
