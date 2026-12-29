@@ -161,6 +161,13 @@ describe('what the model is given', () => {
     ]);
   });
 
+  test('the scene is asked for again once somebody has walked', async () => {
+    const { handler, loads } = setup({ steps: [{ toolCalls: [move('m1', T1, 3, 1)] }, {}] });
+    await handler(GM, body());
+    expect(loads).toHaveLength(2);
+    expect(loads[1]).toStrictEqual(loads[0]);
+  });
+
   test('every step after the first reads what happened to the calls so far, never cached', async () => {
     const { handler, requests } = setup({
       boardOverrides: { tokens: [boardToken({ id: T1, x: 1, y: 1 })] },

@@ -11,7 +11,7 @@ import {
   OPENING_INSTRUCTION,
 } from '../../../src/server/turn/openStoryHandler';
 import { T1 } from '../board/boardFixtures';
-import { CAMPAIGN, OWNER, rollCall, say, setup, voice } from './advanceSetup';
+import { CAMPAIGN, OWNER, rollCall, say, setup, voice, walk } from './advanceSetup';
 
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
 const body = { action: 'open', campaignId: CAMPAIGN };
@@ -153,6 +153,15 @@ describe('the opening', () => {
     ]);
     expect(reserved).toStrictEqual([OWNER]);
     expect(actors).toStrictEqual([{ kind: 'ai_gm' }]);
+  });
+
+  test('reads the scene again once somebody has walked', async () => {
+    const { handler, gmLoads } = build({
+      steps: [{ toolCalls: [walk] }, { narration: say('Hecho.') }],
+    });
+    await handler(OWNER, body);
+    expect(gmLoads).toHaveLength(2);
+    expect(gmLoads[1]).toStrictEqual(gmLoads[0]);
   });
 
   test('keys the rolls of the opening by the campaign', async () => {

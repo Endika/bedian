@@ -107,6 +107,12 @@ export const rollCall: RawToolCall = {
   arguments: { characterId: 'ch1', dice: '1d20+5>=15', reason: 'Stealth check' },
 };
 
+export const walk: RawToolCall = {
+  id: 'm1',
+  name: 'move_token',
+  arguments: { tokenId: T1, x: 2, y: 1 },
+};
+
 export function setup(options: Options = {}) {
   const combat = createFakeAiCombat();
   const boards = table();

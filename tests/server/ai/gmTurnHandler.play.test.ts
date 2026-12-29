@@ -8,7 +8,7 @@ import {
 } from '../../../src/server/ai/gmTurnHandler';
 import { fail, succeed } from '../../../src/server/ai/toolResult';
 import { FOE, HIDDEN_FOE, T1, T2 } from '../board/boardFixtures';
-import { BOARD, CAMPAIGN, GM, move, ok, rollCall, say, setup } from './gmTurnHarness';
+import { BOARD, CAMPAIGN, GM, move, ok, rollCall, type Step, say, setup } from './gmTurnHarness';
 
 describe('the turns without the check of the request', () => {
   const scene = { blocks: [], speakerIds: ['npc-1'] };
@@ -117,6 +117,91 @@ describe('the turns without the check of the request', () => {
     const done = 'the calls of this step that went well are done';
     expect(await feedbackOf('Cuerda', 'Llave')).toContain(done);
     expect(await feedbackOf('Cuerda')).not.toContain(done);
+  });
+
+  describe('that change what the party sees', () => {
+    const CRYPT = 'b0000000-0000-4000-8000-0000000000c1';
+    const travels = (id: string) => ({
+      id,
+      name: 'go_to_place',
+      arguments: { placeId: 'e0000000-0000-4000-8000-0000000000e1', leaveBy: 'inside' },
+    });
+    const block = (content: string) => ({ kind: 'scene' as const, content, cacheable: false });
+    const yard = { blocks: [block('yard')], speakerIds: ['npc-1'], names: { [T1]: 'Ana' } };
+    const crypt = { blocks: [block('crypt')], speakerIds: ['npc-2'], names: { [T1]: 'Eva' } };
+
+    const playing = async (
+      steps: Step[],
+      reload: (at: string) => Promise<typeof crypt | null> = async () => crypt,
+    ) => {
+      const { deps, requests } = setup({ steps });
+      const from: string[] = [];
+      const read: string[] = [];
+      const reply = await playGmTurn(
+        {
+          ...deps,
+          travel: async (_user, _campaign, at) => {
+            from.push(at);
+            return { ok: true, boardId: CRYPT, created: true, moved: 1 };
+          },
+        },
+        context({
+          userId: GM,
+          reload: (at: string) => {
+            read.push(at);
+            return reload(at);
+          },
+        }),
+        yard,
+      );
+      const seen = requests.map(({ context: [first] }) => first?.content);
+      return { reply: ok(reply), from, read, seen, requests };
+    };
+    const spoken = [{ kind: 'speech', speakerId: 'npc-2', text: 'Alto.' }];
+
+    test('read the place they arrive at, act on its board and let its people speak', async () => {
+      const { reply, from, read, seen } = await playing([
+        { toolCalls: [travels('g1'), travels('g2')] },
+        { toolCalls: [rollCall('r1')] },
+        { narration: spoken },
+      ]);
+      expect(seen).toStrictEqual(['yard', 'crypt', 'crypt']);
+      expect(from).toStrictEqual([BOARD, CRYPT]);
+      expect(read).toStrictEqual([CRYPT]);
+      expect(reply.blocks).toStrictEqual(spoken);
+    });
+
+    test('read the scene again after a walk, and not after one refused', async () => {
+      const walked = await playing([{ toolCalls: [move('m1', T1, 3, 1)] }, {}]);
+      expect([walked.read, walked.seen]).toStrictEqual([[BOARD], ['yard', 'crypt']]);
+      const refused = await playing([{ toolCalls: [move('m1', T1, 99, 1)] }, {}]);
+      expect([refused.read, refused.seen]).toStrictEqual([[], ['yard', 'yard']]);
+    });
+
+    test('names the tokens as the new scene does', async () => {
+      const { requests } = await playing([
+        { toolCalls: [move('m1', T1, 3, 1)] },
+        { toolCalls: [move('m2', T1, 2, 1)] },
+        {},
+      ]);
+      expect(requests[2]?.context.at(-1)?.content).toContain('m2 move_token (tokenId is "Eva")');
+    });
+
+    test.each([
+      ['is not there', async () => null],
+      ['cannot be read', async () => Promise.reject(new Error('down'))],
+    ])('go on with the old scene when the new one %s', async (_name, reload) => {
+      const steps = [{ toolCalls: [move('m1', T1, 3, 1)] }, { narration: say('Vais.') }];
+      const { reply, seen } = await playing(steps, reload);
+      expect(seen).toStrictEqual(['yard', 'yard']);
+      expect(reply.blocks).toStrictEqual(say('Vais.'));
+    });
+
+    test('go on without anybody to read it', async () => {
+      const { deps, requests } = setup({ steps: [{ toolCalls: [move('m1', T1, 3, 1)] }, {}] });
+      await playGmTurn(deps, context({ userId: GM }), yard);
+      expect(requests[1]?.context[0]?.content).toBe('yard');
+    });
   });
 
   test('hand over the same thing once, however many times they ask for it', async () => {

@@ -68,6 +68,8 @@ export type TurnPlay = ToolContext & {
   run: ToolRunner;
   /** By token id. */
   names?: Readonly<Record<string, string>> | undefined;
+  /** Read before each step but the first; null while the scene is as it was. */
+  refresh?(): Promise<Pick<TurnPlay, 'blocks' | 'names'> | null>;
   /** A narration that only repeats one of these is dropped. */
   earlier?: readonly string[] | undefined;
   /** Propose-only: the first accepted narration ends the turn; refused steps are dropped. */
@@ -219,6 +221,7 @@ export async function playTurn<Tool extends { name: string }>(
   let undone: readonly NarrationBlock[] = [];
   const startedAt = now();
   let steps = 0;
+  let scene: Pick<TurnPlay, 'blocks' | 'names'> = play;
 
   /** All the GM had to say was already told, and the turn did nothing. */
   const isSilent = (shaped: ShapedBlocks): boolean =>
@@ -270,13 +273,14 @@ export async function playTurn<Tool extends { name: string }>(
         : halt('unavailable');
     }
 
+    if (steps > 0) scene = (await play.refresh?.()) ?? scene;
     const calledAt = now();
     const isLast = steps > 0 && steps === limits.maxSteps - 1;
     const mustTell =
       isLast && blocks.length === 0 && !play.maySayNothing && !play.endsAtAcceptedNarration;
     const answer = await deps.gm.takeTurn({
       role: play.role,
-      context: contextWith(play.blocks, feedback),
+      context: contextWith(scene.blocks, feedback),
       tools: deps.tools,
       ...(mustTell ? { mustTell } : {}),
     });
@@ -312,7 +316,7 @@ export async function playTurn<Tool extends { name: string }>(
     tools.push(...results);
     feedback.push(
       ...results.map((result, index) =>
-        describe(result, whoOf(turn.toolCalls[index] as RawToolCall, play.names ?? {})),
+        describe(result, whoOf(turn.toolCalls[index] as RawToolCall, scene.names ?? {})),
       ),
     );
     const idle = !askedAgain && tools.length === 0 ? await play.ifIdle?.() : undefined;

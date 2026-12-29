@@ -67,11 +67,16 @@ export type GmTurnContext = {
   stepKey?: string | undefined;
   /** What players wrote that this step answers: the turn is not given up unless they say so. */
   wrote?: string | undefined;
+  /** The scene as it is now, on the board the party has gone to. */
+  reload?: ((boardId: string) => Promise<GmTurnScene | null>) | undefined;
   /** Only for a step that answers a player in their turn. */
   endTurn?: (() => void) | undefined;
 };
 
 const END_TURN = 'end_turn';
+
+/** What the party sees is another thing after these. */
+const CHANGES_SCENE: ReadonlySet<string> = new Set(['move_token', 'go_to_place']);
 
 /** A refused one is put right before the turn ends. */
 const ACTS: ReadonlySet<string> = new Set(['move_token', 'attack', 'force_save', 'take_action']);
@@ -168,6 +173,9 @@ export function playGmTurn<Tool extends { name: string }>(
 ): Promise<TurnReply> {
   const { combat } = context;
   const speakers = new Set(scene.speakerIds);
+  let current = scene;
+  let boardId = context.boardId;
+  let changed = false;
   const play = createToolRunner(deps);
   let refused = false;
   let cast = false;
@@ -258,7 +266,9 @@ export function playGmTurn<Tool extends { name: string }>(
       healingDoubted = true;
       return fail(call, 'maybe_uncast', {}, MAYBE_UNCAST);
     }
-    const result = await play(table, call);
+    const result = await play({ ...table, boardId }, call);
+    if (result.ok && CHANGES_SCENE.has(call.name)) changed = true;
+    if (typeof result.data.boardId === 'string') boardId = result.data.boardId;
     if (ACTS.has(call.name)) refused = !result.ok;
     if (result.ok && HANDS_OVER.has(call.name)) handed.add(sent);
     if (call.name === 'cast_spell') spellDoubted = true;
@@ -269,12 +279,12 @@ export function playGmTurn<Tool extends { name: string }>(
     if (result.ok && RESOLVES.has(call.name)) cast = false;
     if (result.ok && call.name === 'start_combat') began = true;
     if (result.ok && ROLLS.has(call.name)) rolled = true;
-    if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {
+    if (result.ok && call.name === 'reveal' && current.hiddenSpeakerIds?.includes(tokenId)) {
       speakers.add(tokenId);
     }
     const inSight = result.data.nowInSight;
     if (typeof inSight === 'string') {
-      const seen = scene.unseenSpeakerIds?.filter((id) => inSight.includes(id));
+      const seen = current.unseenSpeakerIds?.filter((id) => inSight.includes(id));
       seen?.forEach((id) => {
         speakers.add(id);
       });
@@ -283,6 +293,16 @@ export function playGmTurn<Tool extends { name: string }>(
       speakers.add(result.data.tokenId as string);
     }
     return result;
+  };
+  const refresh = async () => {
+    if (!changed) return null;
+    changed = false;
+    // An old scene is better than no answer.
+    const fresh = await context.reload?.(boardId).catch(() => null);
+    if (!fresh) return null;
+    current = fresh;
+    for (const id of fresh.speakerIds) speakers.add(id);
+    return fresh;
   };
   const ofCreature: ToolRunner = async (table, call) =>
     call.name === 'request_roll' ? fail(call, 'not_your_turn', {}, NOBODY_ROLLS) : run(table, call);
@@ -297,6 +317,7 @@ export function playGmTurn<Tool extends { name: string }>(
       validateNarration: (raw) => deps.validateNarration(raw, [...speakers]),
       run: combat?.plays ? restrictToCombatant(ofCreature, deps.combat, combat) : run,
       names: scene.names,
+      refresh,
       earlier: context.earlier,
       stepKey: context.stepKey,
       maySayNothing: combat?.plays === true,
@@ -368,10 +389,11 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
     if (!(await isGameMasterOfBoard(deps, userId, request.campaignId, request.boardId))) {
       return { ok: false, error: 'not_found' };
     }
-    const scene = await deps.scenes.load({ ...request, userId });
+    const reload = (boardId: string) => deps.scenes.load({ ...request, userId, boardId });
+    const scene = await reload(request.boardId);
     if (!scene) return { ok: false, error: 'not_found' };
     if (scene.gmMode === 'humano') return { ok: false, error: 'human_gm' };
-    const context = { ...request, userId, limits: deps.limits };
+    const context = { ...request, userId, limits: deps.limits, reload };
     return scene.gmMode === 'copiloto'
       ? proposeGmTurn(deps, context, scene)
       : playGmTurn(deps, context, scene);
