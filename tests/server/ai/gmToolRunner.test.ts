@@ -278,6 +278,8 @@ describe('move_token and the doors on the way', () => {
         stoppedAtX: 3,
         stoppedAtY: 0,
         stoppedBecause: 'no_movement_left',
+        walkNote:
+          'it did walk, and is now on that cell, where its movement ran out: tell how far it got, never that it stayed where it was',
       },
     });
     expect(far.states()).toStrictEqual(['open', 'closed']);
@@ -526,7 +528,7 @@ describe('move_token that ends short', () => {
       ...cost,
       attackedOnTheWay:
         '[{"by":"Rana","outcome":"hit","damage":8},{"by":"a creature not seen","outcome":"miss","damage":0}]',
-      note: 'narrate these attacks too',
+      note: 'narrate these attacks too: whoever walked is still up, and went on to where it stands now. You do not know the hit points it has left: tell no number of them',
     });
     stub.move = { ok: true, ...cost, provoked: [] };
     expect((await go()).data).toStrictEqual(cost);
@@ -1255,6 +1257,24 @@ describe('request_roll', () => {
     ]);
     expect(rolls.rows).toHaveLength(1);
     expect(rolls.rows[0]).toMatchObject({ actor_id: GM, purpose: 'Stealth check' });
+  });
+
+  test('leaves the saving throws against death of a combat to the server', async () => {
+    const save = call('request_roll', { ...args, check: 'death', dice: '1d20' });
+    const fought = setup();
+    fought.stub.fighting = true;
+    expect(await fought.run(context(), save)).toStrictEqual({
+      id: 'call-1',
+      name: 'request_roll',
+      ok: false,
+      code: 'rolled_by_the_server',
+      data: {},
+      detail:
+        'the server rolls the saving throw against death of whoever is dying as its turn comes, and counts it: roll none, and if the player asks, tell only how whoever is dying looks. If the player said that their turn is over, call end_turn',
+    });
+    expect(fought.bodies.roll).toStrictEqual([]);
+    expect((await fought.run(context(), call('request_roll', args))).ok).toBe(true);
+    expect((await setup().run(context(), save)).ok).toBe(true);
   });
 
   test('a roll the model hides is sealed: the model is told there is no result yet', async () => {

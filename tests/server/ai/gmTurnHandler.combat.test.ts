@@ -474,6 +474,48 @@ describe('the turns of a combat', () => {
     });
   });
 
+  describe('a creature told unconscious', () => {
+    const sleep = (over: object = {}): RawToolCall => ({
+      id: 'u1',
+      name: 'set_condition',
+      arguments: { tokenId: T1, conditionId: 'unconscious', on: true, ...over },
+    });
+    const doubts = async (calls: RawToolCall[], hpCurrent: number | null = 13, fighting = true) => {
+      const told = { narration: say('¿Qué más?') };
+      const { deps, combat, requests } = setup({
+        steps: [...calls.map((call) => ({ toolCalls: [call] })), told, told],
+      });
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      combat.answers.tokens = [
+        boardToken({ id: 'other', hpCurrent: 9, hpMax: 9 }),
+        boardToken({ id: T1, hpCurrent, hpMax: hpCurrent === null ? null : 20 }),
+      ];
+      const combatTurn = { combatId: 'k1', round: 1, position: 1, plays: false };
+      await playGmTurn(deps, context(fighting ? { combat: combatTurn } : {}), scene);
+      const read = JSON.stringify(requests.at(-1));
+      return { times: read.split('error not_fallen').length - 1, read };
+    };
+
+    test('with hit points left is doubted once', async () => {
+      const { times, read } = await doubts([sleep()]);
+      expect(times).toBe(1);
+      expect(read).toContain('this one has hit points left and is up. Tell it hurt at most');
+      expect((await doubts([sleep(), sleep()])).times).toBe(1);
+      expect((await doubts([sleep()], 1)).times).toBe(1);
+    });
+
+    test.each<[string, RawToolCall, (number | null)?, boolean?]>([
+      ['one at 0 hit points', sleep(), 0],
+      ['one with none to count', sleep(), null],
+      ['another condition', sleep({ conditionId: 'prone' })],
+      ['one that wakes up', sleep({ on: false })],
+      ['one out of a combat', sleep(), 13, false],
+      ['another call', attack('a1')],
+    ])('is not doubted for %s', async (_, call, hitPoints, fighting) => {
+      expect((await doubts([call], hitPoints, fighting)).times).toBe(0);
+    });
+  });
+
   describe('whose calls were all refused', () => {
     const fighting = (plays: boolean) =>
       context({
@@ -695,6 +737,15 @@ describe('the turns of a combat', () => {
         '- nothing was done: no call was sent, so nothing that the answer tells has happened',
       );
       expect(reply.blocks).toStrictEqual(done.narration);
+    });
+
+    test('a walk that they wrote is asked for by name', async () => {
+      const { requests } = await answer('Corro hasta la entrada.', [told, told]);
+      const read = JSON.stringify(requests[1]);
+      expect(read).toContain(
+        '- nothing was done: the player has written that their character moves, and it has not moved: send move_token now',
+      );
+      expect(read).not.toContain('no call was sent');
     });
 
     test('it is asked for only once', async () => {
