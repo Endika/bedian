@@ -137,6 +137,7 @@ export const SHARED_SOURCES = [
   'src/domain/campaign/distanceUnit.ts',
   'src/domain/campaign/dossier',
   'src/domain/campaign/proposal',
+  'src/domain/campaign/gmDoing.ts',
   'src/domain/campaign/replyLength.ts',
   'src/domain/campaign/sessionRequest.ts',
   'src/domain/campaign/tableSettings.ts',

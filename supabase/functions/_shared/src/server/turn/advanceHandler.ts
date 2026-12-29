@@ -4,10 +4,11 @@ import { boolean, fields, optional, reader } from '../../domain/shared/schema.ts
 import type { CompanionSceneSource } from '../ai/companionPorts.ts';
 import { type CompanionTurnPlayDeps, playCompanionTurn } from '../ai/companionTurnHandler.ts';
 import type { SceneSource, TurnLine } from '../ai/gmPorts.ts';
+import type { GmProgress } from '../ai/gmProgress.ts';
 import { type GmTurnHandlerDeps, playGmTurn, proposeGmTurn } from '../ai/gmTurnHandler.ts';
 import type { Clock } from '../ai/ports.ts';
 import { namesOf } from '../ai/proposalNames.ts';
-import type { TurnError, TurnReply } from '../ai/turnLoop.ts';
+import type { TurnError, TurnReply, TurnStop } from '../ai/turnLoop.ts';
 import type { BoardReader, CampaignRoles } from '../board/ports.ts';
 import { uuid } from '../body.ts';
 import type { AiCombat } from '../combat/aiCombat.ts';
@@ -74,6 +75,16 @@ const FAILURES: Record<TurnError, StepFailure> = {
   invalid_request: 'not_configured',
 };
 
+/** A turn that stopped here with nothing told left the players with no answer. */
+const CUT_SHORT: Partial<Record<TurnStop, StepFailure>> = {
+  max_steps: 'timeout',
+  time_budget: 'timeout',
+  timeout: 'timeout',
+  unavailable: 'unavailable',
+  invalid_reply: 'invalid_reply',
+  out_of_budget: 'out_of_budget',
+};
+
 /** The model failed, not the table, so another try may work. */
 const RETRYABLE: readonly StepFailure[] = ['unavailable', 'timeout', 'invalid_reply'];
 
@@ -128,9 +139,14 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     reply: TurnReply,
     actor: StepActor,
     { campaignId, boardId }: { campaignId: string; boardId: string },
+    mustAnswer = false,
   ): Promise<Outcome> => {
     if (!reply.ok) return { ok: false, error: FAILURES[reply.error] };
     if (reply.blocks.length === 0 && reply.refused) return { ok: false, error: 'invalid_reply' };
+    if (reply.blocks.length === 0 && mustAnswer) {
+      const cut = CUT_SHORT[reply.stop];
+      if (cut) return { ok: false, error: cut };
+    }
     const names = namesOf(await tokensAround(campaignId, boardId), reply.blocks, []);
     return { ok: true, events: eventsOf(reply.blocks, actor, names), proposalId: null };
   };
@@ -200,6 +216,13 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       endTurn: claim.combat?.kind === 'answer' ? endTurn : undefined,
       wrote: lastWritten(turns),
       reload,
+      onStep: async (progress: GmProgress) => {
+        try {
+          await deps.turns.progress(campaignId, claim.leaseId, progress);
+        } catch {
+          deps.log('advance_progress_threw');
+        }
+      },
     };
     if (claim.gmMode === 'copiloto') {
       const proposed = await proposeGmTurn(gmDeps, context, scene);
@@ -208,7 +231,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
         : { ok: false, error: FAILURES[proposed.error] };
     }
     const reply = await playGmTurn(gmDeps, context, scene);
-    return turnOf(reply, actor, base);
+    return turnOf(reply, actor, base, claim.combat?.kind !== 'foe');
   }
 
   async function attempt(

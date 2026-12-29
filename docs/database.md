@@ -375,6 +375,9 @@ companion acts once in the order of its seat, and the table is back with the pla
 - Retries: three attempts for a step, 10 s and then 30 s apart. `out_of_budget`, `no_board` and
   `not_configured` are never retried. When the game master's attempts run out the table goes back to
   the players with `last_error` and `answered_seq` unmoved; a companion's are skipped and the round goes on.
+- `doing`, `step` and `max_steps` say what the AI game master is busy with (a few fixed words that give nothing of the scene away),
+  written by `turn_progress` under the lease before each step and forgotten when another lease is taken. When it gives up on an answer,
+  `turn_tell_lost` leaves a `gm_lost` line for everybody, `{reason, doing?}`; the model never reads it.
 - `end_gm_answer(campaign, round)` (a game master only) ends a `person` step of that round and
   `retry_turn(campaign)` (any member) reopens a round that failed.
 - `approve_gm_proposal` and `discard_gm_proposal` take the lock of the record first and move the round

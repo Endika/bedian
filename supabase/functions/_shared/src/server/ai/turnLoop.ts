@@ -10,6 +10,7 @@ import type {
   SpokeEvent,
   TurnRole,
 } from './gmPorts.ts';
+import { doingAfter, type GmProgress } from './gmProgress.ts';
 import type { ToolContext, ToolResult, ToolRunner } from './toolResult.ts';
 import { type ShapedBlocks, shapeBlocks, supersede } from './turnShape.ts';
 
@@ -80,6 +81,8 @@ export type TurnPlay = ToolContext & {
   ifIdle?(): Promise<string | undefined>;
   /** True ends the turn: the results hold nothing the narration did not know. */
   closes?(results: readonly ToolResult[]): boolean;
+  /** Told before each step; it never stops the turn. */
+  onStep?: ((progress: GmProgress) => Promise<void>) | undefined;
   /** The keys of what its calls roll and write come from it and each call's place. */
   stepKey?: string | undefined;
 };
@@ -222,6 +225,7 @@ export async function playTurn<Tool extends { name: string }>(
   const startedAt = now();
   let steps = 0;
   let scene: Pick<TurnPlay, 'blocks' | 'names'> = play;
+  let sent: readonly RawToolCall[] | null = null;
 
   /** All the GM had to say was already told, and the turn did nothing. */
   const isSilent = (shaped: ShapedBlocks): boolean =>
@@ -274,10 +278,15 @@ export async function playTurn<Tool extends { name: string }>(
     }
 
     scene = (await play.refresh?.()) ?? scene;
-    const calledAt = now();
     const isLast = steps > 0 && steps === limits.maxSteps - 1;
     const mustTell =
       isLast && blocks.length === 0 && !play.maySayNothing && !play.endsAtAcceptedNarration;
+    await play.onStep?.({
+      doing: mustTell ? 'telling' : doingAfter(sent),
+      step: steps + 1,
+      maxSteps: limits.maxSteps,
+    });
+    const calledAt = now();
     const answer = await deps.gm.takeTurn({
       role: play.role,
       context: contextWith(scene.blocks, feedback),
@@ -287,6 +296,7 @@ export async function playTurn<Tool extends { name: string }>(
     if (!answer.ok) return halt(answer.error);
     steps += 1;
     const { turn } = answer;
+    sent = turn.toolCalls;
     await settle(deps, play, reserved.id, turn.usage, now() - calledAt);
 
     if (turn.read !== undefined) deps.log(`narration_read: ${turn.read}`);

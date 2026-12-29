@@ -161,6 +161,27 @@ describe('the game master of the AI', () => {
   });
 });
 
+describe('what the game master is doing', () => {
+  const steps = [{ narration: [], toolCalls: [walk] }, { narration: say('Andas.') }];
+  const maxSteps = DEFAULT_TURN_LIMITS.maxSteps;
+
+  test('is told to the table before each step, under the lease', async () => {
+    const { handler, turns } = setup({ steps });
+    await handler('u1', body);
+    expect(turns.told).toStrictEqual([
+      { leaseId: LEASE, progress: { doing: 'reading', step: 1, maxSteps } },
+      { leaseId: LEASE, progress: { doing: 'moving', step: 2, maxSteps } },
+    ]);
+  });
+
+  test('never stops the step when it cannot be told: the failure is logged', async () => {
+    const { handler, turns, logs } = setup({ steps, progressThrows: true });
+    await handler('u1', body);
+    expect(turns.finished[0]?.events).toHaveLength(1);
+    expect(logs).toStrictEqual(['advance_progress_threw', 'advance_progress_threw']);
+  });
+});
+
 describe('the townsfolk', () => {
   const BOARD_ID = 'b0000000-0000-4000-8000-000000000001';
 
@@ -340,6 +361,60 @@ describe('a step that fails', () => {
     await handler('u1', body);
     expect(turns.failed[0]).toMatchObject({ error: 'invalid_reply', retryable: true });
     expect(turns.finished).toStrictEqual([]);
+  });
+
+  test.each([
+    ['unavailable', 'unavailable', true],
+    ['timeout', 'timeout', true],
+    ['invalid_reply', 'invalid_reply', true],
+    ['out_of_budget', 'out_of_budget', false],
+  ] as const)(
+    'does not take a turn cut short by %s with nothing told for an answer',
+    async (error, failure, retryable) => {
+      const { handler, turns } = setup({
+        steps: [{ narration: [], toolCalls: [walk] }, { error }],
+      });
+      await handler('u1', body);
+      expect(turns.failed).toStrictEqual([
+        { campaignId: CAMPAIGN, leaseId: LEASE, error: failure, retryable },
+      ]);
+      expect(turns.finished).toStrictEqual([]);
+    },
+  );
+
+  test('nor one that spent every step on calls', async () => {
+    const { handler, turns } = setup({
+      steps: Array.from({ length: DEFAULT_TURN_LIMITS.maxSteps }, () => ({
+        narration: [],
+        toolCalls: [walk],
+      })),
+    });
+    await handler('u1', body);
+    expect(turns.failed[0]).toMatchObject({ error: 'timeout', retryable: true });
+    expect(turns.told.slice(-2).map(({ progress }) => progress.doing)).toStrictEqual([
+      'moving',
+      'telling',
+    ]);
+  });
+
+  test('keeps what was told before it was cut short', async () => {
+    const { handler, turns } = setup({
+      steps: [{ narration: say('Andas.'), toolCalls: [walk] }, { error: 'unavailable' }],
+    });
+    await handler('u1', body);
+    expect(turns.failed).toStrictEqual([]);
+    expect(turns.finished[0]?.events).toHaveLength(1);
+  });
+
+  test('lets a creature or a companion end a cut turn in silence', async () => {
+    const steps = [{ narration: [], toolCalls: [walk] }, { error: 'unavailable' as const }];
+    const combat = { combatId: CAMPAIGN, round: 1, position: 0, kind: 'foe' as const };
+    const foe = setup({ claim: { ...gmClaim(), combat }, steps });
+    await foe.handler('u1', body);
+    expect(foe.turns.failed).toStrictEqual([]);
+    const friend = setup({ claim: companionClaim, steps });
+    await friend.handler('u1', body);
+    expect(friend.turns.failed).toStrictEqual([]);
   });
 
   test('keeps the lines of a turn whose first answer was refused and the second was not', async () => {

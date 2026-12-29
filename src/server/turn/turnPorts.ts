@@ -1,5 +1,6 @@
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import type { TurnLine } from '../ai/gmPorts';
+import type { GmProgress } from '../ai/gmProgress';
 import type { EventActor } from '../gamelog/ports';
 
 export type StepActor = Exclude<EventActor, { kind: 'person' }>;
@@ -62,6 +63,8 @@ export type TurnStore = {
     error: StepFailure,
     retryable: boolean,
   ): Promise<TurnPosition | null>;
+  /** For the table to see; nothing changes if the lease is no longer held. */
+  progress(campaignId: string, leaseId: string, progress: GmProgress): Promise<void>;
   position(campaignId: string): Promise<TurnPosition | null>;
   /** Null if none. */
   activeBoard(campaignId: string): Promise<string | null>;

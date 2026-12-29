@@ -1,6 +1,7 @@
 // Generated from src/server/turn/turnPorts.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { GmMode } from '../../domain/campaign/tableSettings.ts';
 import type { TurnLine } from '../ai/gmPorts.ts';
+import type { GmProgress } from '../ai/gmProgress.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 
 export type StepActor = Exclude<EventActor, { kind: 'person' }>;
@@ -63,6 +64,8 @@ export type TurnStore = {
     error: StepFailure,
     retryable: boolean,
   ): Promise<TurnPosition | null>;
+  /** For the table to see; nothing changes if the lease is no longer held. */
+  progress(campaignId: string, leaseId: string, progress: GmProgress): Promise<void>;
   position(campaignId: string): Promise<TurnPosition | null>;
   /** Null if none. */
   activeBoard(campaignId: string): Promise<string | null>;
