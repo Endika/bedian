@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.369.0](https://github.com/Endika/bedian/compare/v0.368.0...v0.369.0) (2026-12-29)
+
+
+### Features
+
+* warn of an adventure too hard for the group and fit its foes ([85c2b6f](https://github.com/Endika/bedian/commit/85c2b6f4d070086d77190b4792a78b335c63ac0e))
+
+
+### Bug Fixes
+
+* tell no deed whose calls were all refused ([d95b963](https://github.com/Endika/bedian/commit/d95b963447869e3f0e4f92f975aea9d07ddab8b7))
+
 ## [0.368.0](https://github.com/Endika/bedian/compare/v0.367.0...v0.368.0) (2026-12-29)
 
 
