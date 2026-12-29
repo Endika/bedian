@@ -287,6 +287,15 @@ describe('the turns of a combat', () => {
       return ok(await playGmTurn(deps, fighting(plays), scene)).blocks;
     };
 
+    test('ask a creature for no last word', async () => {
+      const { deps, requests, combat } = setup({
+        steps: [swing('a1', 'Uno.'), swing('a2', 'Dos.')],
+      });
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      await playGmTurn(deps, fighting(true), scene);
+      expect(requests.map(({ mustTell }) => mustTell)).toStrictEqual([undefined, undefined]);
+    });
+
     test('do not tell a blow of a creature that never came', async () => {
       expect(
         await playing(true, [swing('a1', 'El goblin ataca.'), swing('a2', 'El goblin insiste.')]),

@@ -98,6 +98,7 @@ export function setup(options: Options = {}) {
     role: string;
     context: readonly ContextBlock[];
     tools: readonly unknown[];
+    mustTell?: boolean;
   }[] = [];
   const inserted: NewAiCall[] = [];
   const queries: { userId: string | null }[] = [];

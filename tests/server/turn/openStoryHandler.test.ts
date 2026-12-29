@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { GmScene } from '../../../src/server/ai/gmPorts';
+import { DEFAULT_TURN_LIMITS } from '../../../src/server/ai/gmTurnHandler';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { GameEventStore, NewGameEvent } from '../../../src/server/gamelog/ports';
 import {
@@ -223,7 +224,9 @@ describe('what goes wrong', () => {
   });
 
   test('a narration the code refuses at every step is an invalid reply', async () => {
-    const { handler, appended } = build({ steps: Array(4).fill({ narration: 'x' }) });
+    const { handler, appended } = build({
+      steps: Array(DEFAULT_TURN_LIMITS.maxSteps).fill({ narration: 'x' }),
+    });
     expect(await handler(OWNER, body)).toStrictEqual({ ok: false, error: 'invalid_reply' });
     expect(appended).toStrictEqual([]);
   });

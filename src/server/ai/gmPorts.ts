@@ -54,6 +54,7 @@ export type GameMasterPort<Tool> = {
     role: TurnRole;
     context: readonly ContextBlock[];
     tools: readonly Tool[];
+    mustTell?: boolean;
   }): Promise<GameMasterAnswer>;
 };
 
