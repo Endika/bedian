@@ -247,7 +247,7 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
     gap: 0;
-    flex: 1 0 43rem;
+    flex: 1 0 30rem;
     min-height: 0;
   }
 
@@ -265,7 +265,7 @@
   }
 
   .table-stage:has(> .combat-panel) > .table-board-area {
-    height: clamp(12rem, 26dvh, 26rem);
+    height: clamp(9rem, 26dvh, 26rem);
   }
 
   .table-stage[data-split='board'] > .table-board-area.table-panel {
@@ -307,6 +307,15 @@
   .table-stage > .combat-panel {
     grid-row: 1;
     margin-bottom: var(--space-1);
+  }
+
+  .table-chat .chat-log {
+    min-height: 3.5rem;
+  }
+
+  .table-stage[data-sheet-alone='true'] > .combat-panel,
+  .table-stage[data-sheet-alone='true'] .turn-bar {
+    display: none;
   }
 
   .table-stage > .table-split {
@@ -368,6 +377,11 @@
     flex: 1 1 auto;
   }
 
+  /* What happened to the summary is in the menu. */
+  .shell[data-table='true'] .table-menu:not([data-open='true']) .session-summary {
+    display: none;
+  }
+
   .table-header .table-board-menu {
     flex: 0 1 auto;
     min-width: 0;
@@ -398,6 +412,8 @@
 }
 
 .table-sheet {
+  /* What it hides stays inside, or the page would grow to reach it. */
+  position: relative;
   min-width: 0;
 }
 

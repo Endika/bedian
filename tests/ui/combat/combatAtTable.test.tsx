@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { describe, expect, test, vi } from 'vitest';
 import { openMap } from '../../domain/board/moveFixtures';
 import {
@@ -123,6 +123,17 @@ describe('the combat at the table, narrow', () => {
     await table('player', createFakeCombat(group));
     expect(await screen.findByRole('region', { name: 'Combate Asalto 3' })).toBeTruthy();
     expect(screen.queryAllByRole('tab')).toStrictEqual([]);
+  });
+
+  test('says whose turn it is once, and also in the chat on a wide one', async () => {
+    narrow();
+    await table('player', createFakeCombat(group));
+    await screen.findByRole('region', { name: 'Combate Asalto 3' });
+    expect(document.querySelector('.chat-turn')).toBeNull();
+    cleanup();
+    vi.restoreAllMocks();
+    await table('player', createFakeCombat(group));
+    await waitFor(() => expect(document.querySelector('.chat-turn')).not.toBeNull());
   });
 });
 

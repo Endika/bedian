@@ -41,6 +41,14 @@ function mount(rest: FakeRest, onSpent = vi.fn(), asks = false) {
   return { tableEvents, onSpent };
 }
 
+const NEEDS = {
+  rations: 6,
+  waterskins: { full: 1, total: 1 },
+  daysWithoutFood: 0,
+  hungerLevels: 0,
+  thirstLevels: 0,
+};
+
 const settle = () => act(async () => {});
 
 describe('asking for a rest from the block', () => {
@@ -72,6 +80,16 @@ describe('the block of hit dice of a sheet', () => {
     expect(await screen.findByRole('heading', { name: 'Descanso' })).toBeTruthy();
     expect(screen.getByText('Dados de golpe: 2 de 3 (d8), 0 de 2 (d10)')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test.each([
+    ['folded while there is nothing to do', { open: false }, false],
+    ['open during a short rest', { open: true }, true],
+    ['open when the table counts food and water', { open: false, needs: NEEDS }, true],
+  ])('is %s', async (_, over, shown) => {
+    mount(createFakeRest({ hitDiceOf: { c1: view(over) } }));
+    const heading = await screen.findByRole('heading', { name: 'Descanso' });
+    expect(heading.closest('details')?.open).toBe(shown);
   });
 
   test('says the food and water of the character when the table counts them', async () => {

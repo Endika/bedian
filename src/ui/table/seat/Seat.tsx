@@ -96,7 +96,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
     fighting: combat.view !== null,
   });
   const { tabs, tab, alone, openTab, split, reading } = layout;
-  const { boardVisible, panelVisible, chatVisible, mapGivesWay } = layout;
+  const { boardVisible, panelVisible, chatVisible, mapGivesWay, sheetAlone } = layout;
   const [boardShown, setBoardShown] = useState(false);
   const [boards, setBoards] = useState<readonly BoardSummary[]>([]);
   const [boardChoice, setBoardChoice] = useState<BoardChoice | null>(null);
@@ -183,6 +183,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
         data-reading={reading}
         data-split={split}
         data-map-small={mapGivesWay}
+        data-sheet-alone={sheetAlone}
       >
         {combat.view === null ? null : (
           <CombatPanel
@@ -281,7 +282,9 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             start={quick ? <QuickStart campaignId={campaignId} onStarted={arrive} /> : undefined}
           />
         </BoardArea>
-        {wide ? null : <SplitHandle split={split} unread={unread} onSplit={layout.setSplit} />}
+        {wide || sheetAlone ? null : (
+          <SplitHandle split={split} unread={unread} onSplit={layout.setSplit} />
+        )}
         <Panel of="chat" shown={chatVisible} alone={alone}>
           <ChatPanel
             campaignId={campaignId}
@@ -298,7 +301,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             companions={companions}
             queued={gmMode !== 'humano' && turn.state.phase !== 'players'}
             thinking={thinking}
-            turnNote={turnNote}
+            turnNote={!wide && combat.view !== null ? null : turnNote}
             onReading={() => layout.setAbsorbed(true)}
             active={chatVisible}
             rolling={
