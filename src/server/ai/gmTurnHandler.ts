@@ -102,6 +102,9 @@ const NOT_GIVEN_UP =
 const ONLY_TOLD =
   'no call was sent, so nothing that the answer tells has happened: no blow, no spell, no step and no end of the turn. Send now the calls of what the player does, and end_turn if they give the turn up; if they only speak, tell it again with no deed in it';
 
+const WALK_THEM =
+  'the player has written that their character moves, and it has not moved: send move_token now, with their words in "said", to the place they name; it walks as far as it gets, though it does not reach it in this turn. A blow that it may take on the way is theirs to risk: do not ask about it. Then do the rest of what they wrote';
+
 const ALL_REFUSED =
   'every call was refused, so nothing that the answer tells has happened: nobody has walked, opened, struck or taken anything. Send now the calls that do what the player said, move_token first for who has to walk; if it cannot be done, tell only that';
 
@@ -137,6 +140,9 @@ const MAYBE_UNCAST =
 
 const MAYBE_A_SPELL =
   'if this is a spell that its sheet lists as "whole", call cast_spell alone, which does all of it with the numbers of the sheet; for any other spell of level 1 or more call cast_spell first. If it is no spell, or a cantrip that is not whole, send this same call again';
+
+const NOT_FALLEN =
+  'a blow only brings down who is left at 0 hit points, and the server does it: this one has hit points left and is up. Tell it hurt at most. Only if a spell of sleep, a poison or the like puts it to sleep, send this same call again';
 
 const SPARED =
   'at this table no foe strikes a character who lies at 0 hit points: it turns to someone still standing, or robs, captures or leaves the fallen';
@@ -282,9 +288,18 @@ export function playGmTurn<Tool extends { name: string }>(
       .map(({ label, hpCurrent }) => `${label} has ${hpCurrent} hit points left`);
     return up.length === 0 ? undefined : `${up.join(', ')}${UP_AND_FIGHTING}`;
   };
+  const { wrote = '' } = context;
   /** A question may well be answered with nothing done. */
-  const wantsDeeds = !!context.wrote && !context.wrote.includes('?');
+  const wantsDeeds = wrote !== '' && !wrote.includes('?');
   const acts = context.endTurn !== undefined && wantsDeeds;
+  let fallDoubted = false;
+  const fallsWithLife = async ({ name, args }: ToolCall): Promise<boolean> => {
+    if (fallDoubted || !context.combat || name !== 'set_condition') return false;
+    if (args.conditionId !== 'unconscious' || args.on !== true) return false;
+    const tokens = await deps.combat.tokens(context.campaignId);
+    fallDoubted = tokens.some(({ id, hpCurrent }) => id === args.tokenId && (hpCurrent ?? 0) > 0);
+    return fallDoubted;
+  };
   let healingDoubted = false;
   let spellDoubted = false;
   const improvises = async (call: ToolCall): Promise<boolean> => {
@@ -313,6 +328,7 @@ export function playGmTurn<Tool extends { name: string }>(
     if (await walksUnderBlows(call)) return fail(call, 'disengage_first', {}, DISENGAGE_FIRST);
     if (await walksBlindly(call)) return fail(call, 'cast_first', {}, CAST_FIRST);
     if (await strikesFallen(call)) return fail(call, 'target_fell', {}, SPARED);
+    if (await fallsWithLife(call)) return fail(call, 'not_fallen', {}, NOT_FALLEN);
     if (await improvises(call)) return fail(call, 'maybe_a_spell', {}, MAYBE_A_SPELL);
     const tokenId = call.args.tokenId as string;
     const unrolled = call.name === 'apply_damage' && call.args.dice === undefined && !rolled;
@@ -389,7 +405,7 @@ export function playGmTurn<Tool extends { name: string }>(
       ifIdle: async (allRefused, asks) => {
         if (asksFirst) return asks ? undefined : ASK_THEM;
         if (allRefused) return wantsDeeds ? ALL_REFUSED : undefined;
-        if (acts) return ONLY_TOLD;
+        if (acts) return saidToMove(wrote, wrote) ? WALK_THEM : ONLY_TOLD;
         return combat?.plays ? upInTurn() : undefined;
       },
       closes,

@@ -70,9 +70,18 @@ export const trapData = (sprung: Sprung | null | undefined): ResultData => {
   };
 };
 
+const DID_WALK =
+  'it did walk, and is now on that cell, where its movement ran out: tell how far it got, never that it stayed where it was';
+
 const outOfMovement = (end: Cell, short: boolean): ResultData =>
   short
-    ? { stopped: true, stoppedAtX: end.x, stoppedAtY: end.y, stoppedBecause: 'no_movement_left' }
+    ? {
+        stopped: true,
+        stoppedAtX: end.x,
+        stoppedAtY: end.y,
+        stoppedBecause: 'no_movement_left',
+        walkNote: DID_WALK,
+      }
     : {};
 
 type AttackLine = {
@@ -82,7 +91,8 @@ type AttackLine = {
 };
 
 const FALLS = new Set<unknown>(['down', 'dying', 'dead'] satisfies Fall[]);
-const ATTACKS_TOO = 'narrate these attacks too';
+const ATTACKS_TOO =
+  'narrate these attacks too: whoever walked is still up, and went on to where it stands now. You do not know the hit points it has left: tell no number of them';
 const FELL_ON_THE_WAY =
   'narrate these attacks too, and that they bring down whoever walked: it lies at 0 hit points where it stopped and does nothing more in this turn';
 

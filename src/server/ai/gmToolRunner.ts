@@ -87,6 +87,9 @@ const OUT_OF_REACH =
 const STILL_OUTSIDE =
   'the character has not gone through: if they said so, call move_token to a cell at the other side before you tell it';
 
+const NO_DEATH_SAVE =
+  'the server rolls the saving throw against death of whoever is dying as its turn comes, and counts it: roll none, and if the player asks, tell only how whoever is dying looks. If the player said that their turn is over, call end_turn';
+
 const NO_WALL =
   'nothing stands between those two cells, or they are more than 6 cells apart: give a cell at each side of the wall';
 
@@ -103,6 +106,11 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     (await combatTools(context, call)) ?? fail(call, 'not_available_yet');
 
   const { requestRoll, rollEffect } = createRollTools(deps, targets, keyOf, fight);
+
+  const askForRoll: ToolRunner = async (context, call) =>
+    call.args.check === 'death' && (await deps.combats.current(context.campaignId)) !== null
+      ? fail(call, 'rolled_by_the_server', {}, NO_DEATH_SAVE)
+      : requestRoll(context, call);
 
   const reveal = onToken(async (context, call, board, token) => {
     if (!token.hidden) return fail(call, 'not_hidden');
@@ -290,7 +298,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     ['touch', touch],
     ['spawn_token', spawnToken],
     ['search', search],
-    ['request_roll', requestRoll],
+    ['request_roll', askForRoll],
     ['go_to_place', goToPlace],
     ['rest', rest],
     ['give_homebrew', giveHomebrew],

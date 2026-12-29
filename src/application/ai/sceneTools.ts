@@ -65,7 +65,7 @@ export const SCENE_TOOLS: readonly GmTool[] = [
       characterId: id('The character who rolls'),
       dice: DICE,
       check: text(
-        'What a check or a saving throw is of: the id of a skill ("athletics"), of an ability with no skill ("str"), "save-" and an ability ("save-dex"), or "death" for a saving throw against death. The server adds the bonus of the sheet to "dice", which is then "1d20", or "2d20kh1" with advantage and "2d20kl1" with disadvantage',
+        'What a check or a saving throw is of: the id of a skill ("athletics"), of an ability with no skill ("str"), "save-" and an ability ("save-dex"), or "death" for a saving throw against death, but not in a combat, where the server rolls it as the turn of whoever is dying comes. The server adds the bonus of the sheet to "dice", which is then "1d20", or "2d20kh1" with advantage and "2d20kl1" with disadvantage',
         MAX_LABEL_LENGTH,
         false,
       ),
