@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.375.1](https://github.com/Endika/bedian/compare/v0.375.0...v0.375.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* have the bridge play by the rules of production ([9e3997c](https://github.com/Endika/bedian/commit/9e3997c3825096b442239af5dbb0b372e14f6311))
+
 ## [0.375.0](https://github.com/Endika/bedian/compare/v0.374.2...v0.375.0) (2026-12-29)
 
 
