@@ -38,6 +38,13 @@ const bestiary: Foe[] = [
   foe('bat', 0, 'beast'),
   foe('cube', 5, 'ooze', 'large'),
   foe('ooze', 3, 'ooze'),
+  foe('statue', 2, 'construct'),
+  foe('golem', 2, 'construct'),
+  { ...foe('imp', 2, 'fiend'), sizes: ['small', 'medium'] },
+  foe('hound', 1, 'fiend', 'large'),
+  { ...foe('quasit', 0.5, 'fiend'), sizes: ['tiny', 'small'] },
+  foe('hag', 3, 'fey'),
+  foe('blink-dog', 1, 'fey'),
   foe('jelly', 2, 'ooze'),
 ];
 
@@ -117,15 +124,41 @@ describe('fitting a fight to the group', () => {
     const monster = { monsterId: 'doppelganger', count: 1 };
     expect(fitted(200, { ...monster, name: 'Maelis' }).foes).toBe('1 × SPY (Maelis)');
     expect(fitted(200, monster).foes).toBe('1 × DEATH-DOG (DOPPELGANGER)');
+    expect(fitted(200, { monsterId: 'hag', count: 1, name: 'Junco' }).foes).toBe('1 × SPY (Junco)');
   });
 
   test('weakens the chief, not its guard, and never twins them', () => {
     expect(
-      fitted(150, { monsterId: 'skeleton', count: 1 }, { monsterId: 'wight', count: 1 }).foeList,
+      fitted(100, { monsterId: 'skeleton', count: 1 }, { monsterId: 'wight', count: 1 }).foeList,
     ).toStrictEqual([
       { monsterId: 'skeleton', count: 1 },
-      { monsterId: 'shadow', count: 1, name: 'WIGHT' },
+      { monsterId: 'zombie', count: 1, name: 'WIGHT' },
     ]);
+  });
+
+  test('begins with the first of two alike', () => {
+    expect(
+      fitted(150, { monsterId: 'zombie', count: 2 }, { monsterId: 'skeleton', count: 2 }).foeList,
+    ).toStrictEqual([
+      { monsterId: 'zombie', count: 1 },
+      { monsterId: 'skeleton', count: 2 },
+    ]);
+    expect(
+      fitted(800, { monsterId: 'ghast', count: 1 }, { monsterId: 'bone-horse', count: 1 }).foeList,
+    ).toStrictEqual([
+      { monsterId: 'ghoul', count: 1, name: 'GHAST' },
+      { monsterId: 'bone-horse', count: 1 },
+    ]);
+  });
+
+  test('leaves a foe as it is when its kind has only others as strong', () => {
+    expect(fitted(10, { monsterId: 'statue', count: 1 }).foeList).toStrictEqual([
+      { monsterId: 'statue', count: 1 },
+    ]);
+  });
+
+  test('a foe of several sizes is like any that shares one', () => {
+    expect(fitted(200, { monsterId: 'imp', count: 1 }).foes).toBe('1 × QUASIT (IMP)');
   });
 
   test('lets the guard go when nobody can be weaker', () => {

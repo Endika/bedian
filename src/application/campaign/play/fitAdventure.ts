@@ -28,6 +28,7 @@ async function measure(deps: FitDeps, campaignId: string): Promise<Measured | nu
     deps.dossiers.load(campaignId),
     deps.ending.read(campaignId),
   ]);
+  // Stryker disable next-line OptionalChaining: equivalent, what it would throw is caught as null
   if (!stored.ok || !stored.value?.dossier || !table.ok || table.value.party.length === 0) {
     return null;
   }
