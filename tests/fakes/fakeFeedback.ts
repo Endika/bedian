@@ -45,6 +45,14 @@ export function createFakeFeedback({
         for (const opinion of all) if (opinion.id === id) opinion.settled = settled;
         return null;
       }),
+    remove: async (id) =>
+      answer(() => {
+        all.splice(
+          all.findIndex((opinion) => opinion.id === id),
+          1,
+        );
+        return null;
+      }),
     exportMine: async () => answer(() => all),
   };
 }

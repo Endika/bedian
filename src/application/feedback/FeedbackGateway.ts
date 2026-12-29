@@ -27,5 +27,7 @@ export type FeedbackGateway = {
   /** The newest first; for anyone but a reader, only their own. */
   list(): Promise<FeedbackResult<Opinion[]>>;
   settle(id: string, settled: boolean): Promise<FeedbackResult<null>>;
+  /** For good, only for a reader and once settled. */
+  remove(id: string): Promise<FeedbackResult<null>>;
   exportMine(): Promise<FeedbackResult<object[]>>;
 };

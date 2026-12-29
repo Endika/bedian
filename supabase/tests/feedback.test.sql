@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -15,6 +15,7 @@ set local role anon;
 select throws_ok($$ select * from public.feedback $$, '42501', null, 'without an account nobody reads');
 select throws_ok($$ select public.send_feedback('bug', 'x', null) $$, '42501', null, 'nor sends');
 select throws_ok($$ select public.settle_feedback(gen_random_uuid(), true) $$, '42501', null, 'nor settles');
+select throws_ok($$ select public.delete_feedback(gen_random_uuid()) $$, '42501', null, 'nor deletes');
 select throws_ok($$ select public.reads_feedback() $$, '42501', null, 'nor asks who reads');
 select throws_ok($$ select * from public.export_feedback() $$, '42501', null, 'nor takes any away');
 
@@ -31,6 +32,7 @@ select throws_ok($$ select public.send_feedback('bug', 'x', '[]') $$, '23514', n
 select throws_ok($$ select public.send_feedback('bug', 'x', jsonb_build_object('a', repeat('x', 400000))) $$, '23514', null, 'and not a huge one');
 select is(public.reads_feedback(), false, 'a person is not a reader');
 select is(public.settle_feedback((select id from public.feedback where kind = 'bug'), true), false, 'and cannot settle even their own');
+select is(public.delete_feedback((select id from public.feedback where kind = 'bug')), false, 'nor delete it');
 select throws_ok($$ insert into public.feedback (user_id, kind, message) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'bug', 'x') $$, '42501', null, 'nobody writes the table directly');
 select throws_ok($$ update public.feedback set message = 'x' $$, '42501', null, 'nor changes it');
 select throws_ok($$ insert into public.feedback_readers values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') $$, '42501', null, 'nobody makes themselves a reader');
@@ -47,10 +49,15 @@ select is(public.settle_feedback((select id from public.feedback where kind = 'b
 select is((select array_agg(kind) from public.feedback where settled_at is not null), array['bug'], 'only that one');
 select public.settle_feedback((select id from public.feedback where kind = 'bug'), false);
 select is((select count(*)::int from public.feedback where settled_at is not null), 0, 'and open it again');
+select is(public.delete_feedback((select id from public.feedback where kind = 'bug')), false, 'one that waits is not deleted');
+select public.settle_feedback((select id from public.feedback where kind = 'bug'), true);
+select is(public.delete_feedback((select id from public.feedback where kind = 'bug')), true, 'a settled one is');
+select is((select array_agg(kind order by kind) from public.feedback), array['idea', 'praise'], 'only that one');
+select is(public.delete_feedback(gen_random_uuid()), false, 'and one that is not there is not deleted');
 
 select pg_temp.become('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
-select is((select count(*)::int from public.export_feedback()), 3, 'a person takes away what they sent');
-select throws_ok($$ select public.send_feedback('idea', 'x', null) from generate_series(1, 18) $$, '54000', null, 'twenty a day is the most');
+select is((select count(*)::int from public.export_feedback()), 2, 'a person takes away what they sent');
+select throws_ok($$ select public.send_feedback('idea', 'x', null) from generate_series(1, 19) $$, '54000', null, 'twenty a day is the most');
 
 reset role;
 delete from auth.users where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';

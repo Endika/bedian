@@ -108,6 +108,13 @@ test('settles one, unless the database did not', async () => {
   expect(await feedback(data(false)).gateway.settle('f1', true)).toStrictEqual(UNKNOWN);
 });
 
+test('removes one, unless the database did not', async () => {
+  const { gateway, calls } = feedback(data(true));
+  expect(await gateway.remove('f1')).toStrictEqual({ ok: true, value: null });
+  expect(calls).toStrictEqual([['delete_feedback', { p_id: 'f1' }]]);
+  expect(await feedback(data(false)).gateway.remove('f1')).toStrictEqual(UNKNOWN);
+});
+
 test('takes away the rows of the person as they are stored', async () => {
   const { gateway, calls } = feedback(data([ROW]));
   expect(await gateway.exportMine()).toStrictEqual({ ok: true, value: [ROW] });
