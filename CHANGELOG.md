@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.376.0](https://github.com/Endika/bedian/compare/v0.375.2...v0.376.0) (2026-12-29)
+
+
+### Features
+
+* ask a player before walking their character in a combat ([247ca79](https://github.com/Endika/bedian/commit/247ca7973845697c4dbf352d441162e2c2b5dcba))
+
 ## [0.375.2](https://github.com/Endika/bedian/compare/v0.375.1...v0.375.2) (2026-12-29)
 
 
