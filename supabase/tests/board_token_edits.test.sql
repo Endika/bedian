@@ -99,7 +99,7 @@ delete from public.tokens where label = 'Rata';
 -- Patching
 select is(
   public.board_apply_patch((select board_id from made), '11111111-1111-4111-8111-111111111111', 'neutral', true, 'Sombra', null,
-    public.tmp_version(), 'AQ==', '{}'),
+    public.tmp_version(), 'AQ==', '{}', null, null, '{}', 0),
   public.tmp_version(),
   'patching answers the version of the board'
 );
@@ -110,35 +110,35 @@ select is(
   'it writes the side, the flag, the label and the owner, and the sight no longer has the token in view'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, %L, 'foe', false, 'x', null, %s, 'AQ==', '{}') $$,
+  format($$ select public.board_apply_patch(%L, %L, 'foe', false, 'x', null, %s, 'AQ==', '{}', null, null, '{}', 0) $$,
     (select board_id from made), '11111111-1111-4111-8111-111111111111', public.tmp_version() + 1),
   '40001',
   null,
   'patching on a version other than the board''s is refused'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, %L, 'foe', false, 'x', null, %s, 'AQ==', '{}') $$,
+  format($$ select public.board_apply_patch(%L, %L, 'foe', false, 'x', null, %s, 'AQ==', '{}', null, null, '{}', 0) $$,
     (select board_id from made), '99999999-9999-4999-8999-999999999999', public.tmp_version()),
   'P0002',
   null,
   'patching a token that is not there is refused'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, %L, 'enemy', false, 'x', null, %s, 'AQ==', '{}') $$,
+  format($$ select public.board_apply_patch(%L, %L, 'enemy', false, 'x', null, %s, 'AQ==', '{}', null, null, '{}', 0) $$,
     (select board_id from made), '11111111-1111-4111-8111-111111111111', public.tmp_version()),
   '23514',
   null,
   'a side the table does not know is refused'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, %L, 'foe', false, repeat('x', 41), null, %s, 'AQ==', '{}') $$,
+  format($$ select public.board_apply_patch(%L, %L, 'foe', false, repeat('x', 41), null, %s, 'AQ==', '{}', null, null, '{}', 0) $$,
     (select board_id from made), '11111111-1111-4111-8111-111111111111', public.tmp_version()),
   '23514',
   null,
   'a label that is too long is refused'
 );
 select throws_ok(
-  format($$ select public.board_apply_patch(%L, %L, 'foe', false, 'x', null, %s, 'AQ==', '{}') $$,
+  format($$ select public.board_apply_patch(%L, %L, 'foe', false, 'x', null, %s, 'AQ==', '{}', null, null, '{}', 0) $$,
     '0a000000-0000-0000-0000-0000000000ff', '11111111-1111-4111-8111-111111111111', 1),
   'P0002',
   null,
@@ -204,16 +204,16 @@ select ok(
        'public.board_lock_at(uuid, int)'::regprocedure,
        'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])'::regprocedure,
        'public.board_apply_remove(uuid, uuid, int, jsonb, int, text, uuid[])'::regprocedure,
-       'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)'::regprocedure)),
+       'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)'::regprocedure)),
   'they run as their owner with an empty search path'
 );
 select ok(
   has_function_privilege('service_role', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute')
     and has_function_privilege('service_role', 'public.board_apply_remove(uuid, uuid, int, jsonb, int, text, uuid[])', 'execute')
-    and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute')
+    and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)', 'execute')
     and not has_function_privilege('authenticated', 'public.board_lock_at(uuid, int)', 'execute')
     and not has_function_privilege('anon', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute')
-    and not has_function_privilege('authenticated', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute'),
+    and not has_function_privilege('authenticated', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int, text[], int)', 'execute'),
   'only the service role calls the writes, and no signed-in person the lock they share'
 );
 

@@ -218,7 +218,7 @@ column added later does not reach an old client.
 The `roll` function (and the game master's rolls in `gm`) also write into the record, after the roll
 is stored and without ever failing it: a `roll` event (sealed for a hidden roll, with its result for
 an open one) under the roll's own `requestKey`, and a `roll_revealed` event when a gm reveals one.
-Rolls, `table_narrations` and the companions' chronicle are read from their own tables as before.
+Rolls and the companions' chronicle are read from their own tables as before.
 
 ## The `board` function
 
@@ -841,25 +841,21 @@ campaign, enforced by a unique index).
 
 `gm_proposals` is readable only by a gm of the campaign (RLS) and is written only by the function's
 service role (`create_gm_proposal`, `approve_gm_proposal`). `discard_gm_proposal` is the only RPC the
-gm calls directly, and `gm_proposal_waiting` tells any member whether one is pending, never what is
-in it, so the players see «El máster está pensando…».
+gm calls directly.
 
 `POST /functions/v1/gm` with `{ action: 'approve_proposal', campaignId, proposalId, texts? }`
 approves it. `texts` replaces the text of each block (same count, validated as a narration against
-the speakers of the proposal). The approval marks the proposal approved, publishes the blocks to
-`table_narrations` (readable by the whole table, with only the names of whoever speaks) and, in the
-same transaction, to the record of the table: a `narration` event for each narration block that stays and a
+the speakers of the proposal). The approval marks the proposal approved, publishes the blocks, in
+the same transaction, to the record of the table: a `narration` event for each narration block that stays and a
 `speech` event (`{token_id, name, text}`) for each speech block, as the gm who approves and visible to all, and
 then
 runs the stored calls as the gm, each validated again, through the same tool runner as a turn. The
 answer is `{ ok, tools }`. A proposal that is no longer pending, or a person who is not the gm, gets
 `404 not_found`.
 
-The web app uses `CopilotGateway` (`Services.copilot`): `CopilotPanel` for the gm and
-`NarrationLog` for everyone; `NarrationLog` hides the narrations that the record already tells (the same
-instant as a `narration` or `speech` event of a person), so a table that reads the record shows each one once. If the round
+The web app uses `CopilotGateway` (`Services.copilot`): `CopilotPanel` for the gm. If the round
 of the table waits for the proposal (`turn_states`), approving it hands the round to the companions and
-discarding it leaves the answer to the gm in person. Proposals and published narrations are not part of the data export.
+discarding it leaves the answer to the gm in person. The proposals are part of the data export.
 The table does not ask for a proposal by itself yet: the gm does, from the panel.
 
 ### Playing the game master locally

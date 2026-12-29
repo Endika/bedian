@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(33);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -84,15 +84,6 @@ select is(
   (select conditions::text || ' ' || exhaustion from public.tokens where id = '22222222-2222-4222-8222-222222222222'),
   '{} 0',
   'empty conditions and no exhaustion take them away'
-);
-select public.board_apply_patch((select board_id from made), '22222222-2222-4222-8222-222222222222',
-  'foe', false, 'Orco', null, public.tmp_version(), 'AQ==', '{}', 5, 9, array['prone'], 1);
-select public.board_apply_patch((select board_id from made), '22222222-2222-4222-8222-222222222222',
-  'foe', false, 'Orco', null, public.tmp_version(), 'AQ==', '{}', 4, 9);
-select is(
-  (select conditions::text || ' ' || exhaustion || ' ' || hp_current from public.tokens where id = '22222222-2222-4222-8222-222222222222'),
-  '{prone} 1 4',
-  'the patch from before them leaves them as they are'
 );
 select public.board_apply_patch((select board_id from made), '11111111-1111-4111-8111-111111111111',
   'party', false, 'Aldara', null, public.tmp_version(), 'AQ==', '{}', null, null, array['prone'], 0);

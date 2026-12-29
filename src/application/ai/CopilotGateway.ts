@@ -32,5 +32,4 @@ export type CopilotGateway = {
 /** Rows as stored: the export keeps them whatever their shape. */
 export type ExportedCopilot = {
   proposals: readonly object[];
-  narrations: readonly object[];
 };

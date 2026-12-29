@@ -70,7 +70,7 @@ select is(
 );
 
 select public.board_apply_patch((select board_id from made), '33333333-3333-4333-8333-333333333333',
-  'foe', true, 'Goblin jefe', null, public.tmp_version(), 'AQ==', '{}');
+  'foe', true, 'Goblin jefe', null, public.tmp_version(), 'AQ==', '{}', null, null, '{}', 0);
 select is(
   (select monster_id from public.tokens where id = '33333333-3333-4333-8333-333333333333'),
   'goblin-warrior',
