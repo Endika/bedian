@@ -58,7 +58,7 @@ describe('the call', () => {
       '',
       '--no-session-persistence',
       '--system-prompt',
-      'You are the engine of a tabletop role-playing game master. You answer only with the JSON asked for.',
+      'You are the engine of a tabletop role-playing game. You answer only with the JSON asked for.',
     ]);
     expect(claudeArgs({ type: 'object' }).slice(-2)).toStrictEqual([
       '--json-schema',

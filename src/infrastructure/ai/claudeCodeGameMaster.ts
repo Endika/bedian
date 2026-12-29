@@ -1,4 +1,9 @@
-import type { GameMasterAI, GameMasterResult, TokenUsage } from '../../application/ai/GameMasterAI';
+import type {
+  GameMasterAI,
+  GameMasterResult,
+  TokenUsage,
+  TurnRole,
+} from '../../application/ai/GameMasterAI';
 import { isObject } from '../../domain/shared/schema';
 import { buildPrompt, type JsonReply, readReply, replySchema } from './jsonReply';
 import { count } from './jsonShape';
@@ -14,7 +19,7 @@ export const CLAUDE_CODE_MODEL = 'claude-code';
 const PLAYED_MODEL = 'claude-sonnet-4-6';
 
 const ROLE =
-  'You are the engine of a tabletop role-playing game master. You answer only with the JSON asked for.';
+  'You are the engine of a tabletop role-playing game. You answer only with the JSON asked for.';
 
 /** No tools, MCP servers, settings or session on disk. */
 export const claudeArgs = (schema?: object): string[] => [
@@ -48,7 +53,7 @@ export function claudeUsage(reported: unknown): TokenUsage {
   };
 }
 
-function readTurn(stdout: string): GameMasterResult {
+function readTurn(stdout: string, role: TurnRole): GameMasterResult {
   let payload: unknown = null;
   try {
     payload = JSON.parse(stdout);
@@ -58,7 +63,7 @@ function readTurn(stdout: string): GameMasterResult {
   if (!isObject(payload)) return invalid;
   if (payload.is_error === true) return { ok: false, error: 'unavailable' };
   const reply: JsonReply | null =
-    typeof payload.result === 'string' ? readReply(payload.result) : null;
+    typeof payload.result === 'string' ? readReply(payload.result, role) : null;
   if (reply === null) return invalid;
   return { ok: true, turn: { ...reply, usage: claudeUsage(payload.usage) } };
 }
@@ -66,17 +71,17 @@ function readTurn(stdout: string): GameMasterResult {
 /** For the developer's machine; the prompt goes in through stdin. */
 export function createClaudeCodeGameMaster(run: ClaudeRun): GameMasterAI {
   return {
-    async takeTurn({ context, tools }): Promise<GameMasterResult> {
-      const { system, user } = buildPrompt(context, tools);
+    async takeTurn({ role, ...asked }): Promise<GameMasterResult> {
+      const { system, user } = buildPrompt(asked);
       let outcome: ClaudeRunResult;
       try {
-        outcome = await run(claudeArgs(replySchema(tools)), `${system}\n\n${user}`);
+        outcome = await run(claudeArgs(replySchema(asked)), `${system}\n\n${user}`);
       } catch {
         return { ok: false, error: 'unavailable' };
       }
       if (outcome.timedOut) return { ok: false, error: 'timeout' };
       if (outcome.exitCode !== 0) return { ok: false, error: 'unavailable' };
-      return readTurn(outcome.stdout);
+      return readTurn(outcome.stdout, role);
     },
   };
 }

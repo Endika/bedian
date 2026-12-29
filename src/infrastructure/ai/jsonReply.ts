@@ -1,10 +1,17 @@
-import type { ContextBlock } from '../../application/ai/GameMasterAI';
+import type {
+  GameMasterRequest,
+  GameMasterTurn,
+  TurnRole,
+} from '../../application/ai/GameMasterAI';
 import type { GmTool, RawToolCall } from '../../application/ai/toolSpec';
 import { isObject } from '../../domain/shared/schema';
+import { readNarration } from './narrationReply';
 import { blockSchema, type JsonSchema, toolInputSchema } from './toolSchema';
 
 /** For models without tool calling of their own. */
-export type JsonReply = { narration: unknown; toolCalls: RawToolCall[] };
+export type JsonReply = Pick<GameMasterTurn, 'narration' | 'read' | 'toolCalls'>;
+
+type Asked = Pick<GameMasterRequest, 'context' | 'tools' | 'mustTell'>;
 
 const idSchema: JsonSchema = { type: 'string', minLength: 1 };
 
@@ -19,13 +26,13 @@ const callSchema = (tool: GmTool): JsonSchema => ({
   additionalProperties: false,
 });
 
-/** So a provider that can constrain its output does. */
-export const replySchema = (tools: readonly GmTool[]): JsonSchema => ({
+/** So a provider that can constrain its output does; when it must tell, there is no call to send. */
+export const replySchema = ({ tools, mustTell }: Omit<Asked, 'context'>): JsonSchema => ({
   type: 'object',
   properties: {
     narration: { type: 'array', items: blockSchema },
     toolCalls:
-      tools.length === 0
+      tools.length === 0 || mustTell
         ? { type: 'array', maxItems: 0 }
         : { type: 'array', items: { anyOf: tools.map(callSchema) } },
   },
@@ -37,27 +44,33 @@ const catalogue = (tool: GmTool): string =>
   `- ${tool.name}: ${tool.description}\n  arguments: ${JSON.stringify(toolInputSchema(tool))}`;
 
 const INSTRUCTIONS = [
-  'You are the game master of a tabletop role-playing game. Answer with one JSON object and nothing else:',
+  'Answer with one JSON object and nothing else:',
   '{"narration": [blocks], "toolCalls": [calls]}',
   'A block is {"kind":"narration","text":"..."} or {"kind":"speech","speakerId":"...","text":"..."}.',
   'A call is {"id":"a short id of your own","name":"a tool name","arguments":{...}}; use no other tool than these:',
 ].join('\n');
 
+/** What a model with tools of its own is told by the one it speaks with. */
+const TELLING =
+  'Everything the table hears goes in "narration", and never your own thoughts. Send every action you already know you need together in one answer, not one by one. Narrate once, in the same answer as the last actions or by itself when there is nothing left to do; an empty list says nothing.';
+
+const MUST_TELL = 'Nothing is left to do in this turn: send no calls, only the narration.';
+
 /** The stable context goes after the instructions and catalogue; the changing one apart. */
-export function buildPrompt(
-  context: readonly ContextBlock[],
-  tools: readonly GmTool[],
-): { system: string; user: string } {
+export function buildPrompt({ context, tools, mustTell }: Asked): {
+  system: string;
+  user: string;
+} {
   const text = (cacheable: boolean) =>
     context
       .filter((block) => block.cacheable === cacheable)
       .map((block) => block.content)
       .join('\n\n');
   return {
-    system: [INSTRUCTIONS, ...tools.map(catalogue), text(true)]
+    system: [INSTRUCTIONS, ...tools.map(catalogue), TELLING, text(true)]
       .filter((part) => part !== '')
       .join('\n\n'),
-    user: text(false),
+    user: mustTell ? `${text(false)}\n\n${MUST_TELL}` : text(false),
   };
 }
 
@@ -66,19 +79,24 @@ function readCall(item: unknown): RawToolCall | null {
   return { id: item.id, name: item.name, arguments: item.arguments };
 }
 
-/** Null when it is not an object with a list of well formed calls. */
-export function readReply(text: string): JsonReply | null {
+/**
+ * Null when it is an object without a list of well formed calls. What is no such object is read as the
+ * words of the model, so that it is asked again, or heard if it is a companion.
+ */
+export function readReply(text: string, role: TurnRole): JsonReply | null {
   let payload: unknown = null;
   try {
     payload = JSON.parse(text);
   } catch {
-    // Not JSON: there is no reply.
+    // Not JSON: words.
   }
-  if (!isObject(payload) || !Array.isArray(payload.toolCalls)) return null;
+  if (!isObject(payload)) return { ...readNarration(text, role), toolCalls: [] };
+  if (!Array.isArray(payload.toolCalls)) return null;
   const toolCalls = payload.toolCalls.map(readCall);
   if (toolCalls.includes(null)) return null;
   return {
     narration: 'narration' in payload ? payload.narration : [],
+    read: 'json',
     toolCalls: toolCalls as RawToolCall[],
   };
 }
