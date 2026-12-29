@@ -183,7 +183,7 @@ export function AiDraftPanel({ campaignId, begun, onDrafted, onCancel }: Props) 
         </div>
         {begun ? null : (
           <fieldset class="dossier-ai-ideas">
-            <legend>¿Sin ideas? Prueba con una:</legend>
+            <legend>¿Sin ideas? Prueba con una, o inventa tu propio mundo:</legend>
             {SUGGESTIONS.map((text) => (
               <button
                 key={text}

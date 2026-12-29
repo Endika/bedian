@@ -13,6 +13,9 @@ export const SUGGESTIONS: readonly string[] = [
   'Aventura corta de 2 horas en un pantano',
   'Misterio en un monasterio en la nieve',
   'Rescate en una mina abandonada',
+  'Piratas en un archipiélago que flota sobre las nubes',
+  'Una ciudad bajo el mar donde nadie recuerda la superficie',
+  'Robo en un tren que cruza un desierto de cristal',
 ];
 
 export type DraftForm = { count: string; levels: readonly string[] };

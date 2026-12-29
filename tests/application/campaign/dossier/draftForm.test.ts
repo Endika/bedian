@@ -42,11 +42,14 @@ const form = (over: Partial<DraftForm> = {}): DraftForm => ({
 });
 
 describe('SUGGESTIONS', () => {
-  test('offers three ideas', () => {
+  test('offers ideas of here and of other worlds', () => {
     expect(SUGGESTIONS).toStrictEqual([
       'Aventura corta de 2 horas en un pantano',
       'Misterio en un monasterio en la nieve',
       'Rescate en una mina abandonada',
+      'Piratas en un archipiélago que flota sobre las nubes',
+      'Una ciudad bajo el mar donde nadie recuerda la superficie',
+      'Robo en un tren que cruza un desierto de cristal',
     ]);
   });
 });
