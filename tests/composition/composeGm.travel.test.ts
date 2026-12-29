@@ -218,6 +218,7 @@ describe('go_to_place through the whole game master turn', () => {
           boardId: NEW,
           created: true,
           moved: 1,
+          whereNote: expect.any(String),
           hiddenFoes: 0,
           missingFoes: 3,
           people: 1,

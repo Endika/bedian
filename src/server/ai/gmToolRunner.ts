@@ -60,6 +60,17 @@ export type ToolRunnerDeps = MoveToolDeps &
 const MAP_ASKED_FOR =
   'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, with no word of the map or the table, and do not call it again';
 
+const ALREADY_HERE =
+  'the party is in that place already: whoever goes further into it walks there with move_token';
+
+const ARRIVED =
+  'they stand where the board shows them now, and have gone no further: if they said they went further in, call move_token for each before you tell it';
+
+const WHY_NOT: Readonly<Record<string, string>> = {
+  place_has_no_map: MAP_ASKED_FOR,
+  already_here: ALREADY_HERE,
+};
+
 const SIDES: Readonly<Record<string, Side>> = {
   north: 'top',
   south: 'bottom',
@@ -179,17 +190,13 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       (call.args.companionIds ?? []) as string[],
     );
     if (!reply.ok) {
-      return fail(
-        call,
-        reply.error,
-        {},
-        reply.error === 'place_has_no_map' ? MAP_ASKED_FOR : undefined,
-      );
+      return fail(call, reply.error, {}, WHY_NOT[reply.error]);
     }
     return succeed(call, {
       boardId: reply.boardId,
       created: reply.created,
       moved: reply.moved,
+      whereNote: ARRIVED,
       ...(reply.stayed === undefined ? {} : { stayed: reply.stayed }),
       ...reply.prepared,
     });

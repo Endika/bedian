@@ -119,6 +119,47 @@ describe('the turns without the check of the request', () => {
     expect(await feedbackOf('Cuerda')).not.toContain(done);
   });
 
+  describe('that are all refused', () => {
+    const astray = move('m1', T1, 99, 99);
+    const enters = say('Ana entra en la cripta.');
+    const playing = async (wrote: string | undefined, steps: readonly Step[]) => {
+      const { deps, requests } = setup({ steps });
+      const reply = await playGmTurn(deps, context({ userId: GM, wrote }), scene);
+      return { blocks: ok(reply).blocks, requests };
+    };
+
+    test('leave nothing to tell: the deed is asked for once more', async () => {
+      const { blocks, requests } = await playing('Entro en la cripta.', [
+        { toolCalls: [astray] },
+        { narration: enters },
+        { toolCalls: [move('m2', T1, 3, 1)] },
+        { narration: say('Ana da un paso.') },
+      ]);
+      expect(JSON.stringify(requests[2])).toContain(
+        '- nothing was done: every call was refused, so nothing that the answer tells has happened',
+      );
+      expect(blocks).toStrictEqual(say('Ana da un paso.'));
+    });
+
+    test('are asked for only once', async () => {
+      const steps = [{ toolCalls: [astray] }, { narration: enters }, { narration: enters }];
+      expect((await playing('Entro en la cripta.', steps)).requests).toHaveLength(3);
+    });
+
+    test.each([
+      ['a question', '¿Puedo entrar?'],
+      ['nobody', undefined],
+    ])('are let be when they answer %s', async (_who, wrote) => {
+      const steps = [{ toolCalls: [astray] }, { narration: enters }];
+      expect((await playing(wrote, steps)).requests).toHaveLength(2);
+    });
+
+    test('are let be when another call went well', async () => {
+      const steps = [{ toolCalls: [astray, move('m2', T1, 3, 1)] }, { narration: enters }];
+      expect((await playing('Entro en la cripta.', steps)).requests).toHaveLength(2);
+    });
+  });
+
   describe('that change what the party sees', () => {
     const CRYPT = 'b0000000-0000-4000-8000-0000000000c1';
     const travels = (id: string) => ({
