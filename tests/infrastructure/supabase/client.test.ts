@@ -234,3 +234,32 @@ test('the towns api asks the database for the people of a board', async () => {
     ['POST', `${URL_BASE}/rest/v1/rpc/board_town`],
   ]);
 });
+
+test('the feedback api calls its functions and reads its table', async () => {
+  const requests = stubFetch();
+  const { feedback } = createSupabaseApis(URL_BASE, 'anon-key', unwatched);
+  await feedback.rpc('reads_feedback');
+  await feedback
+    .from('feedback')
+    .select('id, kind, message, created_at, settled_at, moment')
+    .order('created_at', { ascending: false })
+    .limit(1);
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    ['POST', `${URL_BASE}/rest/v1/rpc/reads_feedback`],
+    [
+      'GET',
+      `${URL_BASE}/rest/v1/feedback?select=id%2Ckind%2Cmessage%2Ccreated_at%2Csettled_at%2Cmoment&order=created_at.desc&limit=1`,
+    ],
+  ]);
+});
+
+test('every call goes through who watches', async () => {
+  stubFetch();
+  const seen: string[] = [];
+  const { gm } = createSupabaseApis(URL_BASE, 'anon-key', (send) => async (input, init) => {
+    seen.push(String(input));
+    return send(input, init);
+  });
+  await gm.functions.invoke('gm', { body: {} });
+  expect(seen).toStrictEqual([`${URL_BASE}/functions/v1/gm`]);
+});
