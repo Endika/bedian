@@ -989,6 +989,8 @@ describe('move_token with others along', () => {
 });
 
 describe('go_to_place', () => {
+  const whereNote =
+    'they stand where the board shows them now, and have gone no further: if they said they went further in, call move_token for each before you tell it';
   const PLACE = KNOWN_PLACE;
   const go = () => call('go_to_place', { placeId: PLACE });
 
@@ -999,7 +1001,7 @@ describe('go_to_place', () => {
       id: 'call-1',
       name: 'go_to_place',
       ok: true,
-      data: { boardId: 'b-new', created: true, moved: 3 },
+      data: { boardId: 'b-new', created: true, moved: 3, whereNote },
     });
     expect(bodies.travel).toStrictEqual([[GM, BOARD_CAMPAIGN, board().id, PLACE, []]]);
   });
@@ -1108,6 +1110,7 @@ describe('go_to_place', () => {
       boardId: 'b-new',
       created: true,
       moved: 3,
+      whereNote,
       hiddenFoes: 2,
       missingFoes: 1,
       people: 3,
@@ -1124,7 +1127,7 @@ describe('go_to_place', () => {
     });
   });
 
-  test('refuses by the code of the reason, with no data, so the model narrates without changing', async () => {
+  test('refuses by the code of the reason, and says how to go further into where they are already', async () => {
     const { run, stub } = setup();
     stub.travel = { ok: false, error: 'already_here' };
     expect(await run(context(), go())).toStrictEqual({
@@ -1133,6 +1136,8 @@ describe('go_to_place', () => {
       ok: false,
       code: 'already_here',
       data: {},
+      detail:
+        'the party is in that place already: whoever goes further into it walks there with move_token',
     });
   });
 

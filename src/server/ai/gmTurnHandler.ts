@@ -101,6 +101,9 @@ const NOT_GIVEN_UP =
 const ONLY_TOLD =
   'no call was sent, so nothing that the answer tells has happened: no blow, no spell, no step and no end of the turn. Send now the calls of what the player does, and end_turn if they give the turn up; if they only speak, tell it again with no deed in it';
 
+const ALL_REFUSED =
+  'every call was refused, so nothing that the answer tells has happened: nobody has walked, opened, struck or taken anything. Send now the calls that do what the player said, move_token first for who has to walk; if it cannot be done, tell only that';
+
 /** Words a player gives up the turn with (the table's button does it otherwise). */
 const GIVES_UP =
   /(?<!\p{L})((termin|acab)(o|amos|ad[oa]|ar)(?! con)|finali(zo|zamos|zar)|(pas(o|amos)|cedo|list[oa]|fin)(?=\s*(\p{P}|$|(el|mi) turno))|nada m[aá]s|es todo|ya est[aá]|(end|pass) my turn|done)(?!\p{L})/iu;
@@ -232,7 +235,8 @@ export function playGmTurn<Tool extends { name: string }>(
     return up.length === 0 ? undefined : `${up.join(', ')}${UP_AND_FIGHTING}`;
   };
   /** A question may well be answered with nothing done. */
-  const acts = context.endTurn !== undefined && !!context.wrote && !context.wrote.includes('?');
+  const wantsDeeds = !!context.wrote && !context.wrote.includes('?');
+  const acts = context.endTurn !== undefined && wantsDeeds;
   let healingDoubted = false;
   let spellDoubted = false;
   const improvises = async (call: ToolCall): Promise<boolean> => {
@@ -324,8 +328,11 @@ export function playGmTurn<Tool extends { name: string }>(
       stepKey: context.stepKey,
       onStep: context.onStep,
       maySayNothing: combat?.plays === true,
-      ...(combat?.plays ? { ifIdle: upInTurn } : {}),
-      ...(acts ? { ifIdle: async () => ONLY_TOLD } : {}),
+      ifIdle: async (allRefused) => {
+        if (allRefused) return wantsDeeds ? ALL_REFUSED : undefined;
+        if (acts) return ONLY_TOLD;
+        return combat?.plays ? upInTurn() : undefined;
+      },
       closes,
     },
   );

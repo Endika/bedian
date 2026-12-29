@@ -76,8 +76,8 @@ export type TurnPlay = ToolContext & {
   endsAtAcceptedNarration?: boolean;
   /** When nobody waits for an answer (a creature's turn), what did not happen is never told. */
   maySayNothing?: boolean;
-  /** Said once to a turn that did nothing; undefined lets it be. */
-  ifIdle?(): Promise<string | undefined>;
+  /** Said once to a turn that did nothing, or had it all `refused`; undefined lets it be. */
+  ifIdle?(refused: boolean): Promise<string | undefined>;
   /** True ends the turn: the results hold nothing the narration did not know. */
   closes?(results: readonly ToolResult[]): boolean;
   /** Told before each step; it never stops the turn. */
@@ -328,7 +328,8 @@ export async function playTurn<Tool extends { name: string }>(
         describe(result, whoOf(turn.toolCalls[index] as RawToolCall, scene.names ?? {})),
       ),
     );
-    const idle = !askedAgain && tools.length === 0 ? await play.ifIdle?.() : undefined;
+    const isIdle = results.length === 0 && !tools.some(({ ok }) => ok);
+    const idle = !askedAgain && isIdle ? await play.ifIdle?.(tools.length > 0) : undefined;
     if (idle) {
       askedAgain = true;
       feedback.push(`- nothing was done: ${idle}`);
