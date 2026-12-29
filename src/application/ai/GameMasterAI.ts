@@ -12,6 +12,8 @@ export type TurnRole = 'gm' | 'companion';
 
 /** A code with no text of the model in it. */
 export type NarrationRead =
+  | 'tool'
+  | 'aside'
   | 'json'
   | 'fence'
   | 'slice'

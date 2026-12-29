@@ -52,6 +52,26 @@ const request = (over: Partial<GameMasterRequest> = {}): GameMasterRequest => ({
   ...over,
 });
 
+const TELL = {
+  toolSpec: {
+    name: 'tell_the_table',
+    description: expect.stringContaining('never as text'),
+    inputSchema: {
+      json: {
+        type: 'object',
+        properties: {
+          blocks: {
+            type: 'array',
+            items: expect.objectContaining({ required: ['kind', 'text'] }),
+          },
+        },
+        required: ['blocks'],
+        additionalProperties: false,
+      },
+    },
+  },
+};
+
 const turnOf = async (payload: unknown, role: 'gm' | 'companion' = 'gm') => {
   const { master } = answering(json(payload));
   return master.takeTurn(request({ role }));
@@ -85,7 +105,7 @@ describe('the request', () => {
     expect(JSON.parse(calls[0]?.init.body as string)).toStrictEqual({
       system: [{ text: 'rules' }, { text: 'scene' }, { cachePoint: { type: 'default' } }],
       messages: [{ role: 'user', content: [{ text: 'turns' }, { text: 'more' }] }],
-      toolConfig: { tools: [] },
+      toolConfig: { tools: [TELL], toolChoice: { any: {} } },
       inferenceConfig: { maxTokens: 1234 },
     });
   });
@@ -95,7 +115,7 @@ describe('the request', () => {
     await master.takeTurn(request());
     expect(JSON.parse(calls[0]?.init.body as string)).toStrictEqual({
       messages: [{ role: 'user', content: [{ text: 'scene' }] }],
-      toolConfig: { tools: [] },
+      toolConfig: { tools: [TELL], toolChoice: { any: {} } },
       inferenceConfig: { maxTokens: 1234 },
     });
   });
@@ -152,7 +172,9 @@ describe('the request', () => {
             },
           },
         },
+        TELL,
       ],
+      toolChoice: { any: {} },
     });
   });
 
@@ -239,6 +261,52 @@ describe('the answer', () => {
       ok: true,
       turn: { narration: 'Érase una vez', read: 'refused:not_json' },
     });
+  });
+
+  const use = (name: string, input: unknown, toolUseId = name) => ({
+    toolUse: { toolUseId, name, input },
+  });
+  const tell = (blocks: unknown) => use('tell_the_table', { blocks });
+  const saying = (...content: unknown[]) => reply({ output: { message: { content } } });
+  const LINE = { kind: 'narration', text: 'Uno.' };
+  const OTHER = { kind: 'narration', text: 'Dos.' };
+
+  test('tells what the game master sends to tell, apart from what it does and from what it thinks', async () => {
+    expect(
+      await turnOf(saying({ text: 'Hidden: the count' }, tell([LINE]), use('end_combat', {}))),
+    ).toMatchObject({
+      turn: {
+        narration: [LINE],
+        read: 'tool',
+        toolCalls: [{ id: 'end_combat', name: 'end_combat', arguments: {} }],
+      },
+    });
+  });
+
+  test('keeps in order all it sends to tell, a list written as text too', async () => {
+    expect(await turnOf(saying(tell([LINE]), tell([OTHER])))).toMatchObject({
+      turn: { narration: [LINE, OTHER], toolCalls: [] },
+    });
+    expect(await turnOf(saying(tell(JSON.stringify([LINE]))))).toMatchObject({
+      turn: { narration: [LINE], read: 'json' },
+    });
+  });
+
+  test('leaves for validation to refuse what is not a list to tell', async () => {
+    for (const bad of [tell(LINE), use('tell_the_table', 'x')]) {
+      const result = await turnOf(saying(bad, tell([OTHER])));
+      expect(result.ok && Array.isArray(result.turn.narration)).toBe(false);
+    }
+  });
+
+  test('takes the prose of the game master beside an action for a thought, not for a refusal', async () => {
+    const thought = { text: 'I should roll first.' };
+    expect(await turnOf(saying(thought, use('end_combat', {})))).toMatchObject({
+      turn: { narration: [], read: 'aside', toolCalls: [{ name: 'end_combat' }] },
+    });
+    expect(
+      await turnOf(saying({ text: JSON.stringify([LINE]) }, use('end_combat', {}))),
+    ).toMatchObject({ turn: { narration: [LINE], read: 'json' } });
   });
 
   test('ignores blocks that are neither text nor a tool call', async () => {
