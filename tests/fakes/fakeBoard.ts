@@ -202,6 +202,7 @@ export function createFakeBoard(
     library,
     townsfolk: { ofMap: async () => [] },
     profiles: store,
+    bestiary: store,
     visionFor,
     newId: () => `a2000000-0000-4000-8000-${String(++created).padStart(12, '0')}`,
   };

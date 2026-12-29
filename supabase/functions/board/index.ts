@@ -228,6 +228,7 @@ const boardMaking = {
   library,
   townsfolk,
   profiles: createServerProfiles(admin),
+  bestiary,
   visionFor,
   newId: () => crypto.randomUUID(),
 };
