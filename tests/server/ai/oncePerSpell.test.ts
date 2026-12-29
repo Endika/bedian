@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
 import { oncePerSpell } from '../../../src/server/ai/oncePerSpell';
-import { succeed } from '../../../src/server/ai/toolResult';
+import { fail, succeed } from '../../../src/server/ai/toolResult';
 
 const context = { userId: 'gm', campaignId: 'c', boardId: 'b' };
 const call = (name: string, args: ToolCall['args'] = {}): ToolCall => ({ id: 'x', name, args });
@@ -52,5 +52,40 @@ test('a spell that only spends its slot is still to be resolved', async () => {
   const run = table();
   await run(context, whole);
   await run(context, call('cast_spell'));
+  expect(await run(context, call('heal'))).toMatchObject({ ok: true });
+});
+
+test.each([
+  'second-wind',
+  'lay-on-hands',
+  'bonus-strike',
+  'flurry-of-blows',
+  'flurry-strike',
+  'breath-cone',
+  'breath-line',
+  'fires-burn',
+])('healing after "%s" is doubted once', async (action) => {
+  const run = table();
+  await run(context, call('take_action', { action }));
+  expect(await run(context, call('heal'))).toMatchObject({
+    ok: false,
+    code: 'spell_applied',
+    detail:
+      'the feature just used has rolled and applied all of its damage or healing already. Only if this comes from something else, send this same call again',
+  });
+  expect(await run(context, call('heal'))).toMatchObject({ ok: true });
+});
+
+test.each(['channel-divinity', 'dash'])('what "%s" does is still to be applied', async (action) => {
+  const run = table();
+  await run(context, call('take_action', { action }));
+  expect(await run(context, call('heal'))).toMatchObject({ ok: true });
+});
+
+test('a feature that was refused has healed nobody', async () => {
+  const run = oncePerSpell(async (_context, asked) =>
+    asked.name === 'take_action' ? fail(asked, 'out_of_range') : succeed(asked, {}),
+  );
+  await run(context, call('take_action', { action: 'lay-on-hands' }));
   expect(await run(context, call('heal'))).toMatchObject({ ok: true });
 });
