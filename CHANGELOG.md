@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.379.1](https://github.com/Endika/bedian/compare/v0.379.0...v0.379.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* hold the game master to what has happened in a fight ([0ab1fdd](https://github.com/Endika/bedian/commit/0ab1fdd59a177f8be2f98df7b2454a05c4ec780e))
+
 ## [0.379.0](https://github.com/Endika/bedian/compare/v0.378.2...v0.379.0) (2026-12-29)
 
 
