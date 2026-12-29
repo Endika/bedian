@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.365.4](https://github.com/Endika/bedian/compare/v0.365.3...v0.365.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* read the scene again once the party has moved ([8999c8b](https://github.com/Endika/bedian/commit/8999c8b81c20c9166f8c803af76bd7fc0119fd17))
+
 ## [0.365.3](https://github.com/Endika/bedian/compare/v0.365.2...v0.365.3) (2026-12-29)
 
 
